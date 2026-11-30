@@ -20960,6 +20960,14 @@ function renderAuxiliares(){
       ${sa.editable&&!h.cerrado&&MODO==='admin'?`<button class="btn btn-sm" onclick="cdEditarSaldoInicial()"><i class="ti ti-edit"></i>Saldo inicial</button>`:''}
     </div>
     <div class="cd-hoja">${cdHojaHTML(h,true)}</div>
+    <div style="margin-top:1rem;border:1.5px solid #FFD43B;background:#FFF9DB;border-radius:8px;padding:.6rem .8rem">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:.35rem">
+        <b style="font-size:12px"><i class="ti ti-notes"></i> Notas del día</b>
+        <span id="cd-nota-estado" style="font-size:11px;color:var(--text3)">${(contData.cajaDiariaNotas||{})[cdFecha]?.por?'Última edición: '+(contData.cajaDiariaNotas||{})[cdFecha].por:''}</span>
+      </div>
+      <textarea id="cd-nota-dia" rows="3" style="width:100%;padding:8px;border:1px solid #FFE066;border-radius:6px;font-size:13px;background:#fff" placeholder="Ej. Custodia de chequera No. 1234 a 1250 en caja fuerte; billete de $100 dañado; pendiente depósito…" oninput="cdNotaCambio()" onblur="if(document.getElementById('cd-nota-estado')?.textContent==='Sin guardar…')cdGuardarNotaDia()">${String(((contData.cajaDiariaNotas||{})[cdFecha]||{}).texto||'').replace(/</g,'&lt;')}</textarea>
+      <div style="display:flex;justify-content:flex-end;margin-top:.35rem"><button class="btn btn-sm btn-primary" onclick="cdGuardarNotaDia()"><i class="ti ti-device-floppy"></i>Guardar nota</button></div>
+    </div>
     <p style="font-size:11px;color:var(--text2);margin-top:1rem"><i class="ti ti-info-circle"></i> Las ventas y reservas del día entran solas. Con <i class="ti ti-edit"></i> podés cambiar en qué columna cayó el dinero o quién lo recibió. Al cerrar el día, el saldo final pasa a ser el saldo anterior del día siguiente.</p>
   </div>
   <div class="card" style="margin-top:1.5rem">
@@ -21298,6 +21306,19 @@ async function cdReabrirDia(){
   c.anulado=true;c.reabiertoPor=getNombreUsuario();c.reabiertoHora=new Date().toLocaleString('es-NI');
   await saveOne('contable',{id:'main',...contData});renderAuxiliares();
 }
+
+// ======================== NOTAS DEL DÍA (Cash in Hand) ========================
+// Texto libre por día (custodia de chequera, observaciones…). Sale al final del reporte impreso.
+// Se puede escribir aunque el día esté cerrado: es solo una observación, no mueve saldos.
+function cdNotaCambio(){const e=document.getElementById('cd-nota-estado');if(e){e.textContent='Sin guardar…';e.style.color='#E67700';}}
+async function cdGuardarNotaDia(){
+  const t=document.getElementById('cd-nota-dia')?.value||'';
+  contData.cajaDiariaNotas=contData.cajaDiariaNotas||{};
+  contData.cajaDiariaNotas[cdFecha]={texto:t,por:getNombreUsuario(),fecha:hoyLocal()};
+  const e=document.getElementById('cd-nota-estado');if(e){e.textContent='✅ Guardada';e.style.color='var(--green)';}
+  await saveOne('contable',{id:'main',...contData});
+}
+
 function cdImprimir(fecha){
   const h=cdCalcular(fecha);
   const sa=h.saldoAnterior;
@@ -21311,6 +21332,7 @@ function cdImprimir(fecha){
       <span style="background:#FFF3BF;padding:3px 8px;font-weight:700;margin-left:8px">Caja fuerte: ${fmtD(sa.cajafuerte)}</span>
       ${h.cerrado&&!h.cjSinSaldo?`<span style="background:#FFF3BF;padding:3px 8px;font-weight:700;margin-left:8px">Cash Julio M: ${fmtD(sa.cashjulio)}</span>`:''}</div>
     <div class="cd-hoja">${cdHojaHTML(h,false)}</div>
+    ${(()=>{const t=String(((contData.cajaDiariaNotas||{})[fecha]||{}).texto||'').trim();return t?`<div style="margin-top:12px;border:1px solid #CED4DA;border-radius:6px;padding:8px 10px;font-size:12px"><b>Notas del día:</b><div style="white-space:pre-wrap;margin-top:4px">${t.replace(/</g,'&lt;')}</div></div>`:'';})()}
     <div style="display:flex;justify-content:space-around;margin-top:50px;font-size:11px">
       <div style="text-align:center;border-top:1px solid #000;width:200px;padding-top:4px">Elaborado por</div>
       <div style="text-align:center;border-top:1px solid #000;width:200px;padding-top:4px">Revisado por</div></div>
