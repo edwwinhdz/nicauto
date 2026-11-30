@@ -4286,7 +4286,9 @@ function mergeContableArrays(remoto,local,base3v){
       // desactualizada tiene un número menor, no debe pisar el más avanzado. EXCEPCIÓN: si el
       // Administrador autorizó explícitamente un retroceso intencional (ej. para reconstruir
       // una rendición anterior), se respeta lo que él decidió.
-      if(local._permitirRetrocederRendicion){
+      // Solo vale si ESTA sesión lo activó ahora mismo (el flag quedó pegado en el servidor desde julio y
+      // desactivaba la protección para todos: así una pantalla vieja regresó la RDC-052 a la 051 el 26/11).
+      if(local._permitirRetrocederRendicion&&window._retrocesoRendicionEnEstaSesion){
         resultado[clave]=valLocal;
       } else if(valRemoto.numeroActual>valLocal.numeroActual)resultado[clave]=valRemoto;
       else if(valLocal.numeroActual>valRemoto.numeroActual)resultado[clave]=valLocal;
@@ -4343,6 +4345,11 @@ const TABLAS_SISTEMA=['vehiculos','clientes','ventas','bitacora','contable','veh
 let _respaldoDeHoyEnProceso=false;
 let _respaldoYaChequeadoEnEstaSesion=false; // evita competir por recursos con el guardado real
 async function respaldarContableSiHaceFalta(){
+  // DESACTIVADO (27/11/2026): desde el 11/09 este respaldo fallaba siempre (descargaba ~60 MB, con
+  // los PDF de Políticas y los respaldos viejos) y le gastaba recursos a la computadora. Ahora el
+  // respaldo lo hace el propio servidor de Supabase CADA HORA (tabla respaldos_auto, tarea
+  // automática "respaldo-nicauto-cada-hora"), sin que ninguna computadora descargue nada.
+  return;
   if(_respaldoDeHoyEnProceso||_respaldoYaChequeadoEnEstaSesion)return;
   _respaldoYaChequeadoEnEstaSesion=true; // esta sesión ya no lo va a volver a chequear
   const hoy=hoyLocal();
@@ -7956,7 +7963,7 @@ function renderVtasTotals(data){
   // pero SOLO los del mes actual (no el histórico completo) — así el resultado refleja lo
   // que corresponde a este período, no reclamos de meses anteriores ya cerrados.
   const mesActualVtas=mesActualLocal();
-  const totReclamosVtas=(contData.gastos||[]).filter(g=>esGastoReclamo(g)&&(g.fecha||'').slice(0,7)===mesActualVtas).reduce((s,g)=>s+Number(g.monto||0),0);
+  const totReclamosVtas=(contData.gastos||[]).filter(g=>esGastoReclamo(g)&&!esCuentaDeBalanceOPatrimonio(g.cat)&&(g.fecha||'').slice(0,7)===mesActualVtas).reduce((s,g)=>s+Number(g.monto||0),0);
   const totCostosFijos=getTotalCostosFijos();
   const totComDir=comisionesDirectasAbiertas().reduce((s,c)=>s+Number(c.monto||0),0);
   const totGanReembolso=totGan+totReembolso+totComDir;
@@ -8023,7 +8030,7 @@ function calcularTotalesVentas(data){
   const totReembolso=ventasPropias.length*REEMBOLSO_POR_CARRO;
   const totVentaConReembolso=totVenta+totReembolso;
   const mesActualVtas=mesActualLocal();
-  const totReclamosVtas=(contData.gastos||[]).filter(g=>esGastoReclamo(g)&&(g.fecha||'').slice(0,7)===mesActualVtas).reduce((s,g)=>s+Number(g.monto||0),0);
+  const totReclamosVtas=(contData.gastos||[]).filter(g=>esGastoReclamo(g)&&!esCuentaDeBalanceOPatrimonio(g.cat)&&(g.fecha||'').slice(0,7)===mesActualVtas).reduce((s,g)=>s+Number(g.monto||0),0);
   const totCostosFijos=getTotalCostosFijos();
   const totComDir=comisionesDirectasDeMeses(new Set(data.map(v=>(v.fecha||'').slice(0,7)))).reduce((s,c)=>s+Number(c.monto||0),0);
   const totGanReembolso=totGan+totReembolso+totComDir;
@@ -19626,11 +19633,11 @@ async function reabrirRendicionParaReconstruir(){
   // Esta es una excepción intencional (autorizada por el Administrador) a la regla de que el
   // número de rendición nunca retrocede — sin esta bandera, la fusión de datos bloquearía el
   // cambio por considerarlo un retroceso accidental.
-  contData._permitirRetrocederRendicion=true;
+  contData._permitirRetrocederRendicion=true;window._retrocesoRendicionEnEstaSesion=true;
   window._clavesVaciadoIntencional=['rendicionMovs'];
   await saveOne('contable',{id:'main',...contData});
   window._clavesVaciadoIntencional=[];
-  delete contData._permitirRetrocederRendicion;
+  contData._permitirRetrocederRendicion=false;window._retrocesoRendicionEnEstaSesion=false;
   alert(`✅ ${fmtRDC(numeroAReconstruir)} está abierta de nuevo. Agregá los gastos y fondos recibidos con los botones normales, y cuando termines dale "Cerrar y crear ${fmtRDC(numeroAReconstruir+1)}".\n\n⚠️ Importante: cuando la cierres, te va a preguntar si querés continuar con la rendición que tenías en pausa — decile que sí para no perder lo que ya tenías en ${fmtRDC(numActual)}.`);
   renderRendicionCuentas();
 }
@@ -20939,6 +20946,7 @@ function renderAuxiliares(){
       <button class="btn btn-sm btn-danger" onclick="cdAbrirMov('egreso')"><i class="ti ti-minus"></i>Salida</button>`:''}
     <button class="btn btn-sm" onclick="cdRestablecerTamanos()" title="Las columnas y filas del reporte se ajustan arrastrando el borde (como en Excel). Esto vuelve todo al tamaño original."><i class="ti ti-arrows-diagonal-minimize-2"></i>Restablecer tamaño</button>
     <button class="btn btn-sm" onclick="cdImprimir('${cdFecha}')"><i class="ti ti-printer"></i>Imprimir</button>
+    <button class="btn btn-sm" style="color:var(--purple);border-color:var(--purple)" onclick="abrirReciboManual()" title="Hacer un recibo a mano (ingreso o pago) e imprimirlo"><i class="ti ti-receipt"></i>Hacer recibo</button>
     ${!h.cerrado?`<button class="btn btn-sm" style="background:var(--green);color:#fff;border-color:var(--green)" onclick="cdCerrarDia()"><i class="ti ti-lock"></i>Cerrar día</button>`
       :(MODO==='admin'?`<button class="btn btn-sm" onclick="cdReabrirDia()"><i class="ti ti-lock-open"></i>Reabrir</button>`:'')}
   </div>
@@ -21783,7 +21791,7 @@ function imprimirProforma(){
   .label{font-weight:700;font-size:11px}
   .value{font-size:12px}
   .total-box{font-size:18px;font-weight:900;text-align:right;padding:6px 10px}
-  .field-label{font-weight:700;text-align:center;font-size:11px;color:#CC0000}
+  .field-label{font-weight:700;text-align:center;font-size:11px;color:#0B2A5B}
   .field-value{text-align:center;font-size:13px;font-weight:700}
   .section-header{background:#f0f0f0;font-weight:700;font-size:11px;padding:4px 6px}
   @media print{body{padding:10px}@page{margin:10mm}}
@@ -21914,7 +21922,7 @@ function imprimirProforma(){
   <tr class="no-border">
     <td style="width:45%;text-align:center;border:none">
       <div style="border-top:1px solid #333;padding-top:4px;font-weight:700;font-size:12px;text-transform:uppercase">${vendedor}</div>
-      <div style="color:#CC0000;font-size:11px">Ventas Nicauto</div>
+      <div style="color:#0B2A5B;font-size:11px">Ventas Nicauto</div>
     </td>
     <td style="width:10%;border:none"></td>
     <td style="width:45%;text-align:center;border:none">
@@ -26322,6 +26330,56 @@ function tieneCargoAlistamiento(vehiculoId,monto){
   if(!vh)return false;
   return(vh.reparaciones||[]).some(r=>Math.abs(Number(r.costo||0)-monto)<0.01);
 }
+
+// ======================== CUADRAR CLASIFICACIONES DE RECLAMOS ========================
+// El ER cuenta como "Reclamos de clientes" solo los gastos que son gasto real (no cuentas de
+// balance). Si un gasto dice "reclamo" pero quedó en CxC o en Inventario, el auxiliar lo avisa y
+// deja decidir: pasarlo a Reclamos de Clientes, o confirmar que está bien donde está.
+function reclamosCuadreAvisoHTML(argsAux){
+  const fuera=(window._reclamosFuera||[]).filter(g=>!g.reclamoRevisado);
+  const ok=(window._reclamosFuera||[]).filter(g=>g.reclamoRevisado);
+  if(!fuera.length&&!ok.length)return `<div style="background:#EBFBEE;border:1px solid #B2F2BB;border-radius:8px;padding:.5rem .75rem;font-size:12px;margin-bottom:.6rem">✅ Clasificaciones cuadradas: el total de esta cuenta es igual al del Estado de Resultados.</div>`;
+  const t=fuera.reduce((s,g)=>s+Number(g.monto||0),0);
+  const puede=MODO==='admin'||MODO==='coordinador';
+  return `<div style="background:${fuera.length?'#FFF4E6':'#F8F9FA'};border:1px solid ${fuera.length?'#FFC078':'#DEE2E6'};border-radius:8px;padding:.6rem .75rem;font-size:12px;margin-bottom:.6rem">
+    ${fuera.length?`<b>⚠️ ${fuera.length} gasto${fuera.length===1?'':'s'} dice${fuera.length===1?'':'n'} "reclamo" pero está${fuera.length===1?'':'n'} en otra cuenta (${fmtD(t)})</b> — no suman aquí ni en el Estado de Resultados.`:''}
+    ${ok.length?`<div style="color:var(--text3);margin-top:${fuera.length?'4px':'0'}">${ok.length} confirmado${ok.length===1?'':'s'} como correcto${ok.length===1?'':'s'} fuera de Reclamos (ej. lo paga el cliente): ${fmtD(ok.reduce((s,g)=>s+Number(g.monto||0),0))}.</div>`:''}
+    ${puede?`<button class="btn btn-sm" style="margin-top:6px;color:#E8590C;border-color:#E8590C" onclick="abrirCuadreReclamos(${argsAux})"><i class="ti ti-scale"></i> Cuadrar clasificaciones</button>`:''}
+  </div>`;
+}
+function abrirCuadreReclamos(cuenta,desde,hasta){
+  const lista=window._reclamosFuera||[];
+  document.getElementById('cuadre-rec-ov')?.remove();
+  const ov=document.createElement('div');ov.id='cuadre-rec-ov';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:3500;display:flex;align-items:flex-start;justify-content:center;padding:6vh 1rem;overflow:auto';
+  ov.innerHTML=`<div style="background:var(--surface,#fff);border-radius:12px;width:min(860px,100%);padding:1rem 1.2rem;box-shadow:0 20px 50px rgba(0,0,0,.3)">
+    <h3 style="margin:0 0 .3rem;font-size:16px"><i class="ti ti-scale" style="color:#E8590C"></i> Cuadrar clasificaciones de reclamos</h3>
+    <p style="font-size:12px;color:var(--text2);margin:0 0 .8rem">Estos gastos dicen "reclamo" pero están en otra cuenta. Elegí qué hacer con cada uno:<br>
+      • <b>Pasar a Reclamos</b>: es un gasto de NICAUTO por un reclamo (cuenta en el Estado de Resultados).<br>
+      • <b>Está bien así</b>: por ejemplo, lo paga el cliente (CxC) — queda donde está y ya no se vuelve a avisar.</p>
+    <table class="tbl" style="font-size:12px"><thead><tr><th>Fecha</th><th>Descripción</th><th>Cuenta actual</th><th style="text-align:right">Monto</th><th style="text-align:center">Acción</th></tr></thead><tbody>
+      ${lista.map(g=>`<tr style="${g.reclamoRevisado?'opacity:.55':''}"><td>${g.fecha||''}</td><td>${String(g.desc||'').replace(/^\[[^\]]*\]\s*/,'')}</td><td><span class="badge badge-gray">${g.cat||'—'}</span></td><td style="text-align:right">${fmtD(g.monto)}</td>
+        <td style="white-space:nowrap;text-align:center"><button class="btn btn-sm btn-primary" onclick="cuadreReclamoAccion('${g.id}','reclamo','${cuenta.replace(/'/g,"\\'")}','${desde}','${hasta}')">Pasar a Reclamos</button>
+        ${g.reclamoRevisado?`<button class="btn btn-sm" onclick="cuadreReclamoAccion('${g.id}','reabrir','${cuenta.replace(/'/g,"\\'")}','${desde}','${hasta}')">Volver a revisar</button>`:`<button class="btn btn-sm" onclick="cuadreReclamoAccion('${g.id}','ok','${cuenta.replace(/'/g,"\\'")}','${desde}','${hasta}')">Está bien así</button>`}</td></tr>`).join('')||'<tr><td colspan="5" style="text-align:center;color:var(--text3)">Nada que cuadrar</td></tr>'}
+    </tbody></table>
+    <div style="display:flex;justify-content:flex-end;margin-top:.8rem"><button class="btn" onclick="document.getElementById('cuadre-rec-ov').remove()">Cerrar</button></div>
+  </div>`;
+  ov.addEventListener('click',e=>{if(e.target===ov)ov.remove();});
+  document.body.appendChild(ov);
+}
+async function cuadreReclamoAccion(id,accion,cuenta,desde,hasta){
+  if(!(MODO==='admin'||MODO==='coordinador'))return;
+  const g=(contData.gastos||[]).find(x=>x.id===id);if(!g)return;
+  if(accion==='reclamo'){g.catAnteriorCuadre=g.cat;g.cat='Reclamos de Clientes';g.reclamoRevisado=false;}
+  else if(accion==='ok')g.reclamoRevisado=true;
+  else g.reclamoRevisado=false;
+  g.ultimaEdicionPor=getNombreUsuario();
+  await saveOne('contable',{id:'main',...contData});
+  document.getElementById('cuadre-rec-ov')?.remove();
+  try{abrirAuxiliarCuenta(cuenta,desde,hasta);}catch(e){}
+  setTimeout(()=>{if((window._reclamosFuera||[]).length)abrirCuadreReclamos(cuenta,desde,hasta);},250);
+}
+
 function esGastoReclamo(g){
   return esCategoriaReclamo(g&&g.cat)||/\breclamos?\b/i.test(String((g&&g.desc)||''));
 }
@@ -29089,7 +29147,9 @@ function abrirAuxiliarCuenta(cuenta,desde,hasta){
     movimientos.sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
   } else {
     titulo='Auxiliar — '+cuenta;
-    movimientos=gastos.filter(g=>g.cat===cuenta||(esCategoriaReclamo(cuenta)&&esGastoReclamo(g))).map(g=>({...g,signo:'-',color:'var(--red)'}));
+    movimientos=gastos.filter(g=>g.cat===cuenta||(esCategoriaReclamo(cuenta)&&esGastoReclamo(g)&&!esCuentaDeBalanceOPatrimonio(g.cat))).map(g=>({...g,signo:'-',color:'var(--red)'}));
+    // Para "Cuadrar clasificaciones": gastos que dicen "reclamo" pero están en otra cuenta (CxC, Inventario…)
+    if(esCategoriaReclamo(cuenta))window._reclamosFuera=gastos.filter(g=>esGastoReclamo(g)&&esCuentaDeBalanceOPatrimonio(g.cat));
   }
   // Los gastos (cualquier cuenta que no sea Caja/Banco/Inventario/CxC/CxP/Ventas/Costo/Comisión)
   // se pueden reclasificar directo desde acá, sin tener que ir a la tabla de Gastos completa.
@@ -29148,6 +29208,7 @@ function abrirAuxiliarCuenta(cuenta,desde,hasta){
       <div><label style="font-size:10px;display:block">Monto US$</label><input type="number" step="0.01" id="aux-mov-usd" style="padding:4px;width:90px"></div>
       <button class="btn btn-sm btn-primary" onclick="agregarMovCuentaPers('${cuentaJS}','${hasta}')"><i class="ti ti-plus"></i> Agregar registro</button>
     </div>`:''}
+    ${esCategoriaReclamo(cuenta)?reclamosCuadreAvisoHTML(argsAux):''}
     ${puedeReclasificar?`<p style="font-size:11px;color:var(--text3);margin-bottom:.5rem"><i class="ti ti-info-circle"></i> Si algún gasto quedó en la cuenta equivocada, cambiala directo en el desplegable de esa fila.</p>`:''}
     <div style="max-height:420px;overflow-y:auto">
       <table class="tbl" style="font-size:12px">
@@ -30688,6 +30749,110 @@ function editarDeduccionComSemanal(desde,nombre){
   comSemGuardar();
 }
 
+
+
+// ======================== RECIBOS HECHOS A MANO (Cash in Hand) ========================
+// Formato de recibo para llenar e imprimir cuando hace falta uno "a mano". Solo imprime y guarda
+// una copia en contData.recibosManuales para poder reimprimirlo; NO mueve la caja (para eso está
+// Ingreso manual / Salida).
+function rmSiguienteNumero(){
+  const l=(contData.recibosManuales||[]).filter(r=>!r.anulado).map(r=>parseInt(String(r.numero||'').replace(/\D/g,''),10)||0);
+  return 'RM-'+String((l.length?Math.max(...l):0)+1).padStart(4,'0');
+}
+function abrirReciboManual(id){
+  const r=id?(contData.recibosManuales||[]).find(x=>x.id===id):null;
+  document.getElementById('rm-ov')?.remove();
+  const ov=document.createElement('div');ov.id='rm-ov';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:3000;display:flex;align-items:flex-start;justify-content:center;padding:4vh 1rem;overflow:auto';
+  const v=(k,d)=>String(r?.[k]??d??'').replace(/"/g,'&quot;');
+  const lista=(contData.recibosManuales||[]).filter(x=>!x.anulado).slice().sort((a,b)=>String(b.numero).localeCompare(String(a.numero))).slice(0,15);
+  ov.innerHTML=`<div style="background:var(--surface,#fff);border-radius:12px;width:min(620px,100%);padding:1.1rem 1.2rem;box-shadow:0 20px 50px rgba(0,0,0,.3)">
+    <h3 style="margin:0 0 .8rem;font-size:16px"><i class="ti ti-receipt" style="color:var(--purple)"></i> ${r?'Recibo '+r.numero:'Hacer recibo'}</h3>
+    <div class="form-row">
+      <div class="form-group"><label>Tipo de recibo</label><select id="rm-tipo" onchange="document.getElementById('rm-lbl-quien').textContent=this.value==='egreso'?'Pagado a':'Recibí de'">
+        <option value="ingreso" ${r?.tipo!=='egreso'?'selected':''}>Recibo de ingreso (nos pagan)</option>
+        <option value="egreso" ${r?.tipo==='egreso'?'selected':''}>Recibo de egreso (pagamos)</option></select></div>
+      <div class="form-group"><label>No. de recibo</label><input id="rm-num" value="${v('numero',rmSiguienteNumero())}"></div>
+      <div class="form-group"><label>Fecha</label><input type="date" id="rm-fecha" value="${v('fecha',cdFecha||hoyLocal())}"></div>
+    </div>
+    <div class="form-group"><label id="rm-lbl-quien">${r?.tipo==='egreso'?'Pagado a':'Recibí de'}</label><input id="rm-quien" value="${v('quien')}" placeholder="Nombre completo"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Moneda</label><select id="rm-moneda"><option value="USD" ${r?.moneda!=='NIO'?'selected':''}>Dólares (US$)</option><option value="NIO" ${r?.moneda==='NIO'?'selected':''}>Córdobas (C$)</option></select></div>
+      <div class="form-group"><label>Cantidad</label><input id="rm-monto" type="text" inputmode="decimal" value="${v('monto')}" placeholder="0.00"></div>
+      <div class="form-group"><label>Forma de pago</label><select id="rm-forma">${['Efectivo','Transferencia','Depósito','Cheque','Tarjeta','Canje'].map(f=>`<option ${r?.forma===f?'selected':''}>${f}</option>`).join('')}</select></div>
+    </div>
+    <div class="form-group"><label>En concepto de</label><textarea id="rm-concepto" rows="2" placeholder="Ej. abono a cuenta, anticipo de reserva del Toyota Yaris 2024…">${r?.concepto||''}</textarea></div>
+    <div class="form-row">
+      <div class="form-group"><label>Referencia / No. transferencia (opcional)</label><input id="rm-ref" value="${v('ref')}"></div>
+      <div class="form-group"><label>Vehículo (opcional)</label><input id="rm-veh" value="${v('vehiculo')}" placeholder="Marca modelo año / placa"></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:.6rem;flex-wrap:wrap">
+      ${r?`<button class="btn btn-danger" style="margin-right:auto" onclick="anularReciboManual('${r.id}')"><i class="ti ti-trash"></i>Anular</button>`:''}
+      <button class="btn" onclick="document.getElementById('rm-ov').remove()">Cerrar</button>
+      <button class="btn btn-primary" onclick="guardarReciboManual('${r?r.id:''}')"><i class="ti ti-printer"></i>Guardar e imprimir</button>
+    </div>
+    ${lista.length?`<div style="margin-top:1rem;border-top:1px solid var(--border);padding-top:.6rem">
+      <div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:.3rem">Últimos recibos hechos a mano</div>
+      <table class="tbl" style="font-size:11.5px"><tbody>${lista.map(x=>`<tr style="cursor:pointer" onclick="abrirReciboManual('${x.id}')"><td>${x.numero}</td><td>${(x.fecha||'').split('-').reverse().join('/')}</td><td>${x.tipo==='egreso'?'Pago a':'De'} ${x.quien}</td><td style="text-align:right">${x.moneda==='NIO'?'C$ ':'US$ '}${Number(x.monto).toLocaleString('en-US',{minimumFractionDigits:2})}</td><td><button class="btn btn-sm" onclick="event.stopPropagation();imprimirReciboManual('${x.id}')"><i class="ti ti-printer"></i></button></td></tr>`).join('')}</tbody></table></div>`:''}
+  </div>`;
+  ov.addEventListener('click',e=>{if(e.target===ov)ov.remove();});
+  document.body.appendChild(ov);
+}
+async function guardarReciboManual(id){
+  const g=k=>(document.getElementById(k)?.value||'').trim();
+  const monto=parseFloat(g('rm-monto').replace(/[^0-9.]/g,''));
+  if(!g('rm-quien')){alert('Escribí el nombre.');return;}
+  if(!monto||monto<=0){alert('Escribí la cantidad.');return;}
+  if(!g('rm-concepto')){alert('Escribí el concepto.');return;}
+  contData.recibosManuales=contData.recibosManuales||[];
+  const datos={tipo:g('rm-tipo'),numero:g('rm-num')||rmSiguienteNumero(),fecha:g('rm-fecha')||hoyLocal(),quien:g('rm-quien'),moneda:g('rm-moneda'),monto,forma:g('rm-forma'),concepto:g('rm-concepto'),ref:g('rm-ref'),vehiculo:g('rm-veh')};
+  let r=id?contData.recibosManuales.find(x=>x.id===id):null;
+  if(r)Object.assign(r,datos,{editadoPor:getNombreUsuario()});
+  else{r={id:uid(),...datos,creadoPor:getNombreUsuario(),creado:hoyLocal()};contData.recibosManuales.push(r);}
+  document.getElementById('rm-ov')?.remove();
+  imprimirReciboManual(r.id);
+  await saveOne('contable',{id:'main',...contData});
+}
+async function anularReciboManual(id){
+  const r=(contData.recibosManuales||[]).find(x=>x.id===id);if(!r)return;
+  if(!confirm(`¿Anular el recibo ${r.numero}?`))return;
+  r.anulado=true;r.anuladoPor=getNombreUsuario();
+  document.getElementById('rm-ov')?.remove();
+  await saveOne('contable',{id:'main',...contData});
+}
+function imprimirReciboManual(id){
+  const r=(contData.recibosManuales||[]).find(x=>x.id===id);if(!r)return;
+  const nio=r.moneda==='NIO';
+  const fm=x=>(nio?'C$ ':'US$ ')+Number(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const n=Math.round(Number(r.monto)*100);
+  const letras=numeroALetrasES(Math.floor(n/100))+(nio?' CÓRDOBAS':' DÓLARES')+' CON '+String(n%100).padStart(2,'0')+'/100';
+  const fF=f=>String(f||'').split('-').reverse().join('/');
+  const eg=r.tipo==='egreso';
+  const uno=copia=>`<div class="rec">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #0f172a;padding-bottom:8px">
+      <div><div style="font-size:22px;font-weight:900">NICAUTO</div><div style="font-size:13px;font-weight:700">${eg?'RECIBO DE EGRESO':'RECIBO DE INGRESO'}</div></div>
+      <div style="text-align:right"><div style="font-size:11px;color:#475569">No.</div><div style="font-size:18px;font-weight:900;color:#C92A2A">${r.numero}</div><div style="font-size:11px;color:#475569">${copia}</div></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin:12px 0 4px;font-size:13px"><span>Fecha: <b>${fF(r.fecha)}</b></span><span style="border:2px solid #0f172a;border-radius:6px;padding:4px 12px;font-size:16px;font-weight:900">${fm(r.monto)}</span></div>
+    <div class="ln"><span>${eg?'Pagado a':'Recibí de'}:</span><b>${r.quien}</b></div>
+    <div class="ln"><span>La cantidad de:</span><b style="font-size:12px">${letras}</b></div>
+    <div class="ln"><span>En concepto de:</span><b>${r.concepto}</b></div>
+    ${r.vehiculo?`<div class="ln"><span>Vehículo:</span><b>${r.vehiculo}</b></div>`:''}
+    <div class="ln"><span>Forma de pago:</span><b>${r.forma}${r.ref?' — Ref. '+r.ref:''}</b></div>
+    <div style="display:flex;justify-content:space-around;margin-top:46px;font-size:11px">
+      <div style="border-top:1px solid #000;width:200px;text-align:center;padding-top:4px">${eg?'Entregué conforme':'Recibí conforme'}<br>NICAUTO</div>
+      <div style="border-top:1px solid #000;width:200px;text-align:center;padding-top:4px">${eg?'Recibí conforme':'Entregué conforme'}<br>${r.quien}</div>
+    </div>
+  </div>`;
+  const w=window.open('','_blank');if(!w){alert('Permití las ventanas emergentes para imprimir.');return;}
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Recibo ${r.numero}</title><style>
+    body{font-family:Arial,sans-serif;margin:0;color:#0f172a}.rec{padding:10mm 14mm;height:128mm;box-sizing:border-box}
+    .rec+.rec{border-top:1px dashed #94a3b8}.ln{display:flex;gap:8px;border-bottom:1px solid #cbd5e1;padding:7px 0;font-size:13px}.ln span{color:#475569;min-width:120px}
+    @page{size:letter portrait;margin:6mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>
+    ${uno('ORIGINAL')}${uno('COPIA')}
+    <script>setTimeout(()=>window.print(),300)<\/script></body></html>`);
+  w.document.close();
+}
 
 // ======================== RECIBO DE PAGO DE COMISIONES (por ejecutivo) ========================
 function numeroALetrasES(n){
