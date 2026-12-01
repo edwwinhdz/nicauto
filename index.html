@@ -189,6 +189,7 @@ textarea{resize:vertical;min-height:60px}
 /* NO-DELETE MODE */
 body.no-delete .btn-danger{display:none!important}
 body.no-delete .confirmDelete{display:none!important}
+body.no-delete button:has(> .ti-trash),body.no-delete .btn:has(> .ti-trash-x){display:none!important}
 
 /* OPERACIONES */
 .ops-tab{display:block}
@@ -4411,7 +4412,7 @@ async function listarRespaldosContable(){
 // datos por sobrescritura concurrente). Se fusionan por ID — no borra ni duplica nada actual.
 const RECUPERACION_18JUL = JSON.parse(`{"cuentas": [{"id": "id1783362028093tt1", "desc": "CxC Banco: Venta Toyota  Rush  2024 (M 378 759) [Consig.] | Ref: id1783362027261e9d", "tipo": "CxC-Banco", "fecha": "2026-07-03", "monto": 14400, "saldo": 14400, "vence": "", "estado": "Pendiente", "persona": ""}, {"id": "id1783441284090kar", "desc": "Reserva: Hyundai  Tucson  2024 | VehID:id17829691510963ij | Ref: 214", "tipo": "CxP-Reserva", "fecha": "2026-07-06", "monto": 1000, "saldo": 0, "vence": "", "estado": "Pagada", "persona": "Eduardo Giacoman "}, {"id": "id17835346387916ie", "desc": "Reserva: Toyota  Hilux  2023 | VehID:id1782941635690m2s | Ref: ROC217", "tipo": "CxP-Reserva", "fecha": "2026-07-08", "monto": 2000, "saldo": 2000, "vence": "", "estado": "Pendiente", "persona": "Julio Gabriel "}, {"id": "id1783619256994vmi", "desc": "CxC Banco: Venta Toyota  Hilux  2020 (M 316 446) | Ref: 140356574 / 140358062", "tipo": "CxC-Banco", "fecha": "2026-07-08", "monto": 18000, "saldo": 18000, "vence": "", "estado": "Pendiente", "persona": ""}, {"id": "id1784070457239dt7", "desc": "[Desde Rendición Operaciones] Prestamo a Walter — Registrado por Jordan Lopez", "tipo": "CxC-Tercero", "fecha": "2026-07-14", "monto": 100, "saldo": 100, "estado": "Pendiente Validación", "persona": "Walter Lavador", "creadoPor": "Jordan Lopez", "origenRendicionId": "id1784070457239wzg"}, {"id": "id1784330421334ar4", "desc": "CxC Banco: Venta Hyundai  Tucson  2024 (M 381 589) | Ref: 246", "tipo": "CxC-Banco", "fecha": "2026-07-17", "monto": 17000, "saldo": 17000, "vence": "", "estado": "Pendiente", "persona": ""}], "rendicionHistorial": [{"numero": 1, "fechaCierre": "2026-07-01", "saldoInicial": 608.1, "fondoRecibido": 28500, "totalGastos": 4270, "saldoFinal": 24838.1, "movs": [{"id": "id17828558472280nw", "desc": "Pago de placa, matricula y circulacion Ford Explorer 2016 Roja", "pago": "Efectivo", "fecha": "2026-06-30", "monto": 700, "placa": "M 279806", "clasif": "Gastos Operativos", "proveedor": "Banpro"}, {"id": "id1782855919919l4w", "desc": "Reparacion de dos fisuras de rin mercedez benz Blanco Tio", "pago": "Efectivo", "fecha": "2026-06-30", "monto": 2000, "placa": "Tio Ricardo", "clasif": "Gastos JM", "proveedor": "Noe Llantas"}, {"id": "id1782855985574mir", "desc": "Tuercas y armado de llantas Mitsubishi L200 Plata 2025", "pago": "Efectivo", "fecha": "2026-06-30", "monto": 1220, "placa": "CH 42120", "clasif": "Gastos Operativos", "proveedor": "Noe Llantas"}, {"id": "id1782856125157esq", "desc": "Cambio de neumatico moto Yamaha Crux Oficina", "pago": "Efectivo", "fecha": "2026-06-30", "monto": 350, "placa": "M 291343", "clasif": "Admón", "proveedor": "Vulcanizacion"}], "id": "rendicion-2026-01"}, {"numero": 2, "fechaCierre": "2026-07-04", "saldoInicial": 24838.1, "fondoRecibido": 0, "totalGastos": 24655, "saldoFinal": 183.09999999999854, "movs": [{"id": "id1782921032826kmk", "desc": "Gasolina Ford Explorer 2013 Reclamo Erik", "pago": "Tarjeta", "fecha": "2026-07-01", "monto": 500, "placa": "Reclamo", "clasif": "Admón", "proveedor": "Gasolinera"}, {"id": "id1782921110107bgb", "desc": "Insumos de limpieza oficina, insumos Cafe Azucar, platos, Cucharas, Vasos cafe y agua", "pago": "Tarjeta", "fecha": "2026-07-01", "monto": 8545, "placa": "Oficina", "clasif": "Admón", "proveedor": "Pali"}, {"id": "id1782932863873wrj", "desc": "Compras para instalacion de timbre", "pago": "Tarjeta", "fecha": "2026-07-01", "monto": 200, "placa": "Oficina", "clasif": "Admón", "proveedor": "Ferreteria Linda"}, {"id": "id1782937791492d7f", "desc": "Pago de mano de obra instalacion de timbre", "pago": "Transferencia", "fecha": "2026-07-01", "monto": 700, "placa": "Oficina", "clasif": "Admón", "proveedor": "Rabel Electricista"}, {"id": "id1782941288900hpf", "desc": "Gasolina Mitsubishi L200 2025 Plata", "pago": "Efectivo", "fecha": "2026-07-01", "monto": 300, "placa": "CH 42120", "clasif": "Gastos Operativos", "proveedor": "Gasolinera"}, {"id": "id1782945297557gs4", "desc": "cargador de Iphone", "pago": "Efectivo", "fecha": "2026-07-01", "monto": 1110, "placa": "Jefe", "clasif": "Gastos JM", "proveedor": "Celulares"}, {"id": "id1782945493788nqv", "desc": "Compra y cambio Filtro de combustible, compra y cambio de conectores de sensor de radar y calibracion Mitsubishi L200 2023 Gris", "pago": "Transferencia", "fecha": "2026-07-01", "monto": 5700, "placa": "CZ 22265", "clasif": "Gastos Operativos", "proveedor": "Cristian Mecanico"}, {"id": "id17829455555444v9", "desc": "Diesel Mitsubishi L200 2023 Gris", "pago": "Efectivo", "fecha": "2026-07-01", "monto": 300, "placa": "CZ 22265", "clasif": "Gastos Operativos", "proveedor": "Gasolinera"}, {"id": "id178294674810204x", "desc": "Bombillos campanas Carro Giacoman", "pago": "Transferencia", "fecha": "2026-07-01", "monto": 2000, "placa": "Giacoman", "clasif": "Admón", "proveedor": "El Buen Precio"}, {"id": "id1782946809729j6y", "desc": "Polvera y kit clavo Nissan Tiida 2013 Blanco", "pago": "Transferencia", "fecha": "2026-07-01", "monto": 1100, "placa": "Proyecto", "clasif": "Gastos Operativos", "proveedor": "El Buen Precio"}, {"id": "id1782946892717lat", "desc": "Balinera de Alternador Camion de cajon 2018 Blanco", "pago": "Transferencia", "fecha": "2026-07-01", "monto": 500, "placa": "M 306343", "clasif": "Gastos Operativos", "proveedor": "El Buen Precio"}, {"id": "id17831777841925mp", "desc": "Cancelacion de pintura Toyota Agya", "pago": "Transferencia", "fecha": "2026-07-04", "monto": 3700, "placa": "M 332925", "clasif": "Gastos Operativos", "proveedor": "Axel Pintor"}], "id": "rendicion-2026-02"}, {"numero": 3, "fechaCierre": "2026-07-06", "saldoInicial": 183.1, "fondoRecibido": 14000, "totalGastos": 16905.72, "saldoFinal": -2722.620000000001, "movs": [{"id": "id1783370480221q5q", "desc": "Desayuno Operaciones ", "pago": "Efectivo", "fecha": "2026-07-06", "monto": 755, "placa": "Oficina", "clasif": "Admón", "proveedor": "Leche Agria La Bolivar"}, {"id": "id17833705439630lc", "desc": "Compra de Luminol", "pago": "Efectivo", "fecha": "2026-07-06", "monto": 4000, "placa": "Taller", "clasif": "Gastos Operativos", "proveedor": "Productos Globales"}, {"id": "id17833705869637y9", "desc": "Compra de insumos de Alistamiento", "pago": "Efectivo", "fecha": "2026-07-06", "monto": 2680, "placa": "Taller", "clasif": "Gastos Operativos", "proveedor": "Venprolim"}, {"id": "id178337073316844c", "desc": "Compras de insumos Alistamiento", "pago": "Transferencia", "fecha": "2026-07-06", "monto": 7280.72, "placa": "Taller", "clasif": "Gastos Operativos", "proveedor": "Jorge Gonzalez Estrada"}, {"id": "id17833708987689dq", "desc": "Compra de insumos de Alistamiento", "pago": "Transferencia", "fecha": "2026-07-06", "monto": 2190, "placa": "Taller", "clasif": "Gastos Operativos", "proveedor": "Distribuidora R & L"}], "id": "rendicion-2026-03"}, {"numero": 4, "fechaCierre": "2026-07-09", "saldoInicial": -2722.620000000001, "fondoRecibido": 20000, "totalGastos": 13734.09, "saldoFinal": 3543.2899999999972, "movs": [{"id": "id1783523434644g7c", "desc": "Taxi para ir a traer camioneta Donde tecnico de A/C", "pago": "Efectivo", "fecha": "2026-07-08", "monto": 150, "placa": "M 279 806", "clasif": "Gastos Operativos", "cuenta": "6007 - Reparaciones y mantenimiento de vehículos", "montoUSD": 4.11, "proveedor": "Taxi", "tasaUsada": 36.5, "esInversion": true, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-09", "registradoContable": true}, {"id": "id1783527071174j22", "desc": "Full moto Nicauto", "pago": "Tarjeta", "fecha": "2026-07-08", "monto": 420.09, "placa": "", "clasif": "Admón", "cuenta": "6006 - Otros gastos administrativos", "proveedor": "gasolinera", "esInversion": false}, {"id": "id1783605581702g69", "desc": "Reparacion de alternador, Cambio de modulo y carbones Camion Gratuor Cajon", "pago": "Transferencia", "fecha": "2026-07-09", "monto": 2200, "placa": "M 306 343", "clasif": "Gastos Operativos", "cuenta": "6007 - Reparaciones y mantenimiento de vehículos", "proveedor": "Taller Electrico Hermanos Rugama", "esInversion": true}, {"id": "id1783605669497fl9", "desc": "Reparacion de alternador Elantra 2018 Blanco", "pago": "Transferencia", "fecha": "2026-07-09", "monto": 2600, "placa": "M 377 515", "clasif": "Gastos Operativos", "cuenta": "6007 - Reparaciones y mantenimiento de vehículos", "proveedor": "Taller Electrico Hermanos Rugama", "esInversion": true}, {"id": "id1783617887903ml7", "desc": "Compra de pizzas para personal", "pago": "Efectivo", "fecha": "2026-07-09", "monto": 2029, "placa": "", "clasif": "Admón", "cuenta": "7004 - Otros gastos no operativos", "montoUSD": 55.59, "proveedor": "Valentis", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-09", "registradoContable": true}, {"id": "id17836179517808so", "desc": "Aceite de caja Ford Explorer Roja", "pago": "Retiro sin tarjeta", "fecha": "2026-07-09", "monto": 4430, "placa": "M 279 806", "clasif": "Inversión", "cuenta": "1201 - Inventario de vehículos", "proveedor": "Lubricentros Peniel", "esInversion": true}, {"id": "id1783621406830u4l", "desc": "Compra de gaseosas Para Personal", "pago": "Efectivo", "fecha": "2026-07-09", "monto": 205, "placa": "", "clasif": "Admón", "cuenta": "7004 - Otros gastos no operativos", "proveedor": "Super Express", "esInversion": false}, {"id": "id1783625300326b64", "desc": "Pago de Pedro", "pago": "Efectivo", "fecha": "2026-07-09", "monto": 1700, "placa": "", "clasif": "Admón", "cuenta": "6003 - Salarios y prestaciones", "proveedor": "Pedro", "esInversion": false}], "id": "rendicion-2026-04"}, {"numero": 5, "fechaCierre": "2026-07-13", "saldoInicial": 3543.29, "fondoRecibido": 60730, "totalGastos": 63809.159999999996, "saldoFinal": 464.13000000000466, "movs": [{"id": "id1783627581268y1n", "desc": "Compra de multiple mas mano de obra de reparacion e insumos Chevrolet N300 Blanco", "pago": "Transferencia", "fecha": "2026-07-09", "monto": 11610, "placa": "M 253 905", "clasif": "Gastos Operativos", "cuenta": "6009 - Reclamos de clientes", "montoUSD": 318.08, "proveedor": "Cristian Mecanico", "tasaUsada": 36.5, "esInversion": true, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-10", "registradoContable": true}, {"id": "id1783627994287li5", "desc": "Uniformes NICAUTO", "pago": "Efectivo", "fecha": "2026-07-09", "monto": 6500, "placa": "", "clasif": "Admón", "cuenta": "6006 - Otros gastos administrativos", "montoUSD": 178.08, "proveedor": "FastBuy", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-10", "registradoContable": true}, {"id": "id1783628301205ib6", "desc": "Timbres Fiscales Legal", "pago": "Efectivo", "fecha": "2026-07-09", "monto": 3030, "placa": "", "clasif": "Admón", "cuenta": "6019 - Legal", "montoUSD": 83.01, "proveedor": "DGI", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-10", "registradoContable": true}, {"id": "id1783628513777n0s", "desc": "Tapizado de Consola Central y Tapizado de asiento en cuero Mercedez Benz Plateado", "pago": "Transferencia", "fecha": "2026-07-09", "monto": 4015, "placa": "CZ 19942", "clasif": "Inversión", "cuenta": "6007 - Reparaciones y mantenimiento de vehículos", "montoUSD": 110, "proveedor": "David Tapicero", "tasaUsada": 36.5, "esInversion": true, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-13", "registradoContable": true}, {"id": "id1783628617621gy6", "desc": "Tapizado de asiento Trasero Nissan Xtrail y asiento delantero", "pago": "Transferencia", "fecha": "2026-07-09", "monto": 3650, "placa": "M 240 378", "clasif": "Gastos Operativos", "cuenta": "1201 - Inventario de vehículos", "montoUSD": 100, "proveedor": "David Tapicero", "tasaUsada": 36.5, "esInversion": true, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-13", "registradoContable": true}, {"id": "id1783628768124ere", "desc": "Tapizado de timon Hyundai Elantra 2019 Azul", "pago": "Transferencia", "fecha": "2026-07-09", "monto": 1825, "placa": "NS 149 65", "clasif": "Gastos Operativos", "cuenta": "1201 - Inventario de vehículos", "montoUSD": 50, "proveedor": "David Tapicero", "tasaUsada": 36.5, "esInversion": true, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-13", "registradoContable": true}, {"id": "id1783628772850x74", "desc": "Tapizado de asientos delanteros Hyundai Elantra 2018 Blanco", "pago": "Transferencia", "fecha": "2026-07-09", "monto": 2190, "placa": "M 377 515", "clasif": "Inversión", "cuenta": "1201 - Inventario de vehículos", "montoUSD": 60, "proveedor": "David Tapicero", "tasaUsada": 36.5, "esInversion": true, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-13", "registradoContable": true}, {"id": "id1783629349976nu2", "desc": "placa, matricula y circulacion Hyundai Creta Gris Mama don Julio", "pago": "Efectivo", "fecha": "2026-07-09", "monto": 700, "placa": "", "clasif": "Admón", "cuenta": "1105 - CxC — Terceros", "montoUSD": 19.18, "proveedor": "BANPRO", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-13", "registradoContable": true}, {"id": "id1783629681851s6x", "desc": "Pago de impuestos Hyundai Creta Mama de Don Julio", "pago": "Transferencia", "fecha": "2026-07-09", "monto": 6100.06, "placa": "", "clasif": "Admón", "cuenta": "1105 - CxC — Terceros", "montoUSD": 167.12, "proveedor": "DGI", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-13", "registradoContable": true}, {"id": "id1783630127000i69", "desc": "Pago de Mario UAF", "pago": "Transferencia", "fecha": "2026-07-09", "monto": 5475, "placa": "", "clasif": "Admón", "cuenta": "6021 - Oficial UAF", "montoUSD": 150, "proveedor": "Mario UAF", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-13", "registradoContable": true}, {"id": "id1783630397773ynz", "desc": "Pago de Pedro TIO", "pago": "Transferencia", "fecha": "2026-07-09", "monto": 8000, "placa": "", "clasif": "Admón", "cuenta": "6003 - Salarios y prestaciones", "montoUSD": 219.18, "proveedor": "Pedro", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-13", "registradoContable": true}, {"id": "id1783633895541p1e", "desc": "Alfombras y ajax Oficina", "pago": "Efectivo", "fecha": "2026-07-09", "monto": 1851.27, "placa": "", "clasif": "Gastos Operativos", "cuenta": "6020 - Insumos de limpieza", "montoUSD": 50.72, "proveedor": "Pricemart", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-13", "registradoContable": true}, {"id": "id17837013353704z0", "desc": "Diesel", "pago": "Efectivo", "fecha": "2026-07-10", "monto": 500, "placa": "CH 421 20", "clasif": "Gastos Operativos", "cuenta": "6013 - Combustible y lubricantes", "montoUSD": 13.7, "proveedor": "Gasolinera", "tasaUsada": 36.5, "esInversion": true, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-13", "registradoContable": true}, {"id": "id1783701393644bxw", "desc": "Diesel Hilux 4*2", "pago": "Tarjeta", "fecha": "2026-07-10", "monto": 300, "placa": "M 383 699", "clasif": "Gastos Operativos", "cuenta": "6013 - Combustible y lubricantes", "montoUSD": 8.22, "proveedor": "Gasolinera", "tasaUsada": 36.5, "esInversion": true, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-13", "registradoContable": true}, {"id": "id1783701482249gwx", "desc": "Gaseosa Auth. Don Julio", "pago": "Efectivo", "fecha": "2026-07-10", "monto": 210, "placa": "", "clasif": "Admón", "cuenta": "6016 - Café y gaseosa para oficina", "montoUSD": 5.75, "proveedor": "Super Express", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-13", "registradoContable": true}, {"id": "id1783701647992y1i", "desc": "Parqueo Transito", "pago": "Efectivo", "fecha": "2026-07-10", "monto": 30, "placa": "", "clasif": "Gastos Operativos", "cuenta": "6006 - Otros gastos administrativos", "montoUSD": 0.82, "proveedor": "Transito", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-13", "registradoContable": true}, {"id": "id1783708565223qxx", "desc": "Aceite, filtro de motor, de aceite y cabina Hyundai Creta Mama don Julio", "pago": "Efectivo", "fecha": "2026-07-10", "monto": 3580, "placa": "", "clasif": "Admón", "cuenta": "1105 - CxC — Terceros", "montoUSD": 98.08, "proveedor": "Lubricentro Peniel", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-13", "registradoContable": true}, {"id": "id1783717153065xbi", "desc": "Reparacion de asiento del conductor Chevrolet N400 2020", "pago": "Efectivo", "fecha": "2026-07-10", "monto": 730, "placa": "M 325 720", "clasif": "Gastos Operativos", "cuenta": "1201 - Inventario de vehículos", "montoUSD": 20, "proveedor": "David Tapicero", "tasaUsada": 36.5, "esInversion": true, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-13", "registradoContable": true}, {"id": "id1783718802057a3z", "desc": "Compra de Tapetes de Urinario y papel De Dispensador", "pago": "Transferencia", "fecha": "2026-07-10", "monto": 1722.28, "placa": "", "clasif": "Gastos Operativos", "cuenta": "6020 - Insumos de limpieza", "montoUSD": 47.19, "proveedor": "Chaniz Comercial", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-13", "registradoContable": true}, {"id": "id1783719395173qy2", "desc": "Papeleria de Oficina", "pago": "Tarjeta", "fecha": "2026-07-10", "monto": 1790.55, "placa": "", "clasif": "Admón", "cuenta": "6017 - Papelería de oficina", "montoUSD": 49.06, "proveedor": "Gonper Librerias", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-13", "registradoContable": true}], "id": "rendicion-2026-05"}, {"numero": 6, "fechaCierre": "2026-07-14", "saldoInicial": 464.13000000000466, "fondoRecibido": 18580, "totalGastos": 19348.53, "saldoFinal": -304.3999999999942, "movs": [{"id": "id17839830950915ei", "desc": "Gasolina para llevar a avaluo Hyundai Tucson Roja 2024", "pago": "Tarjeta", "fecha": "2026-07-13", "monto": 300, "placa": "M 381 589", "clasif": "Gastos Operativos", "cuenta": "6013 - Combustible y lubricantes", "montoUSD": 8.22, "proveedor": "Gasolinera", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-14", "registradoContable": true}, {"id": "id1783983176982qdr", "desc": "Diesel Para ir a la chureka a botar basura Toyota Hilux De una cabina", "pago": "Tarjeta", "fecha": "2026-07-13", "monto": 500, "placa": "M 383 699", "clasif": "Gastos Operativos", "cuenta": "6004 - Servicios básicos", "montoUSD": 13.7, "proveedor": "Gasolinera", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-14", "registradoContable": true}, {"id": "id1783983265510tls", "desc": "Compra de Enchiladas y gaseosa Auth Julio Mendoza", "pago": "Tarjeta", "fecha": "2026-07-13", "monto": 412.5, "placa": "", "clasif": "Admón", "cuenta": "6022 - Cumpleaños y desayunos", "montoUSD": 11.3, "proveedor": "Comedor La Chelona", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-14", "registradoContable": true}, {"id": "id1783983370040q2n", "desc": "Compra de pintura para el interior del cajon Camion gratour 2018 Blanco", "pago": "Transferencia", "fecha": "2026-07-13", "monto": 712.36, "placa": "M 306 343", "clasif": "Inversión", "cuenta": "1201 - Inventario de vehículos", "montoUSD": 19.52, "proveedor": "Jorge Gonzalez Estrada", "tasaUsada": 36.5, "esInversion": true, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-14", "registradoContable": true}, {"id": "id1784052327455ftg", "desc": "Pistolas para Riego", "pago": "Tarjeta", "fecha": "2026-07-14", "monto": 410, "placa": "", "clasif": "Gastos Operativos", "cuenta": "6020 - Insumos de limpieza", "montoUSD": 11.23, "proveedor": "Ferreteria Linda", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-14", "registradoContable": true}, {"id": "id1784052428844k0p", "desc": "Pastillas Jefa", "pago": "Tarjeta", "fecha": "2026-07-14", "monto": 63, "placa": "", "clasif": "Gastos JM", "cuenta": "7004 - Otros gastos no operativos", "montoUSD": 1.73, "proveedor": "Farmacia Saba", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-14", "registradoContable": true}, {"id": "id1784052493514p09", "desc": "Papel Sellado Testimonio", "pago": "Efectivo", "fecha": "2026-07-14", "monto": 1050, "placa": "", "clasif": "Admón", "cuenta": "6019 - Legal", "montoUSD": 28.77, "proveedor": "DGI", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-14", "registradoContable": true}, {"id": "id1784063762662t0r", "desc": "Bateria Mitsubishi Outlander", "pago": "Transferencia", "fecha": "2026-07-14", "monto": 2200, "placa": "M 273 165", "clasif": "Inversión", "cuenta": "1201 - Inventario de vehículos", "montoUSD": 60.27, "proveedor": "Baterias El Punto", "tasaUsada": 36.5, "esInversion": true, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-14", "registradoContable": true}, {"id": "id178406385727237w", "desc": "Bateria Mitsubishi L200 2024", "pago": "Transferencia", "fecha": "2026-07-14", "monto": 3000, "placa": "CH 421 20", "clasif": "Inversión", "cuenta": "1201 - Inventario de vehículos", "montoUSD": 82.19, "proveedor": "Baterias El Punto", "tasaUsada": 36.5, "esInversion": true, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-14", "registradoContable": true}, {"id": "id17840667669534c5", "desc": "Adelanto de Pintura Ford Explorer 2016 Roja, pendiente C$3000", "pago": "Efectivo", "fecha": "2026-07-14", "monto": 6500, "placa": "M 279 806", "clasif": "Inversión", "cuenta": "1201 - Inventario de vehículos", "montoUSD": 178.08, "proveedor": "Axel Pintor", "tasaUsada": 36.5, "esInversion": true, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-14", "registradoContable": true}, {"id": "id1784066928607tnz", "desc": "Gasolina Ford Explorer 2016 Roja", "pago": "Efectivo", "fecha": "2026-07-14", "monto": 500, "placa": "M 279 806", "clasif": "Inversión", "cuenta": "1201 - Inventario de vehículos", "montoUSD": 13.7, "proveedor": "Gasolinera", "tasaUsada": 36.5, "esInversion": true, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-14", "registradoContable": true}, {"id": "id1784067084299vto", "desc": "Pastillas de freno delantero y trasero, filtro de cabina y motor Hyundai Elantra 2018 Blanco", "pago": "Transferencia", "fecha": "2026-07-14", "monto": 2857.28, "placa": "M 377 515", "clasif": "Inversión", "cuenta": "1201 - Inventario de vehículos", "montoUSD": 78.28, "proveedor": "Impressa Repuestos", "tasaUsada": 36.5, "esInversion": true, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-14", "registradoContable": true}, {"id": "id1784067237647qdz", "desc": "Empaque de tapa de valvula, retenedor del cigueñal, filtro de motor y cabina Hyundai Elantra 2016 Plateado", "pago": "Transferencia", "fecha": "2026-07-14", "monto": 843.39, "placa": "M 365 733", "clasif": "Inversión", "cuenta": "1201 - Inventario de vehículos", "montoUSD": 23.11, "proveedor": "Impressa Repuestos", "tasaUsada": 36.5, "esInversion": true, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-14", "registradoContable": true}], "id": "rendicion-2026-06"}, {"numero": 7, "fechaCierre": "2026-07-15", "saldoInicial": -304.4, "fondoRecibido": 10000, "totalGastos": 9545, "saldoFinal": 150.60000000000036, "movs": [{"id": "id1784070397178oxl", "desc": "Remaches para taller", "pago": "Efectivo", "fecha": "2026-07-14", "monto": 50, "placa": "", "clasif": "Gastos Operativos", "cuenta": "6010 - Insumos de taller", "montoUSD": 1.37, "proveedor": "Ferreteria Linda", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-15", "registradoContable": true}, {"id": "id1784070457239wzg", "desc": "Prestamo a Walter", "pago": "Efectivo", "fecha": "2026-07-14", "monto": 100, "placa": "", "clasif": "Admón", "cuenta": "6003 - Salarios y prestaciones", "montoUSD": 2.74, "proveedor": "Walter Lavador", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-15", "registradoContable": true}, {"id": "id1784132878110aet", "desc": "Bujias de alogenos HB3", "pago": "Tarjeta", "fecha": "2026-07-15", "monto": 1380, "placa": "", "clasif": "Gastos Operativos", "cuenta": "6010 - Insumos de taller", "montoUSD": 37.81, "proveedor": "Lubricentro Peniel", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-15", "registradoContable": true}, {"id": "id1784133336360mmk", "desc": "Reparacion de Direccion Suzuki Ciaz 2019 Plata", "pago": "Retiro sin tarjeta", "fecha": "2026-07-15", "monto": 4000, "placa": "M 319 580", "clasif": "Inversión", "cuenta": "1201 - Inventario de vehículos", "montoUSD": 109.59, "proveedor": "Humberto Suleyman", "tasaUsada": 36.5, "esInversion": true, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-15", "registradoContable": true}, {"id": "id1784133692911jpx", "desc": "Seguro Obligatorio Erik NP300", "pago": "Transferencia", "fecha": "2026-07-15", "monto": 2007.5, "placa": "", "clasif": "Inversión", "cuenta": "6009 - Reclamos de clientes", "montoUSD": 55, "proveedor": "Jeniffer", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-15", "registradoContable": true}, {"id": "id17841337519369oa", "desc": "Seguro Obligatorio Yenkel Hilux Blanca", "pago": "Transferencia", "fecha": "2026-07-15", "monto": 2007.5, "placa": "", "clasif": "Inversión", "cuenta": "6009 - Reclamos de clientes", "montoUSD": 55, "proveedor": "Jeniffer", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-15", "registradoContable": true}], "id": "rendicion-2026-07"}, {"numero": 8, "fechaCierre": "2026-07-17", "saldoInicial": 150.60000000000036, "fondoRecibido": 20000, "totalGastos": 15107.02, "saldoFinal": 5043.579999999998, "movs": [{"id": "id1784135312412mdo", "desc": "Registros Vehiculares", "pago": "Efectivo", "fecha": "2026-07-15", "monto": 1500, "placa": "", "clasif": "Admón", "cuenta": "6019 - Legal", "proveedor": "Banpro", "esInversion": false}, {"id": "id1784135414022hkf", "desc": "Reparacion de sistema Electrico de focos Hyundai Elantra Blanco 2018", "pago": "Retiro sin tarjeta", "fecha": "2026-07-15", "monto": 1300, "placa": "M 377 515", "clasif": "Inversión", "cuenta": "1201 - Inventario de vehículos", "montoUSD": 35.62, "proveedor": "Abraham Tecnic", "tasaUsada": 36.5, "esInversion": true, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-15", "registradoContable": true}, {"id": "id1784136037655cgl", "desc": "Tricos de limpiaparabrisas Mercedez azul Jefa", "pago": "Tarjeta", "fecha": "2026-07-15", "monto": 760, "placa": "M 414 799", "clasif": "Inversión", "cuenta": "1201 - Inventario de vehículos", "montoUSD": 20.82, "proveedor": "Waltmart", "tasaUsada": 36.5, "esInversion": true, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-15", "registradoContable": true}, {"id": "id1784143856950k87", "desc": "Fusilera Nissan Tiida 2014 Plata", "pago": "Retiro sin tarjeta", "fecha": "2026-07-15", "monto": 1600, "placa": "M 265 713", "clasif": "Inversión", "cuenta": "1201 - Inventario de vehículos", "montoUSD": 43.84, "proveedor": "Oriental", "tasaUsada": 36.5, "esInversion": true, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-16", "registradoContable": true}, {"id": "id1784148497084l7z", "desc": "Compras Pricemart Doña Giselle", "pago": "Efectivo", "fecha": "2026-07-15", "monto": 3300, "placa": "", "clasif": "Gastos JM", "cuenta": "7004 - Otros gastos no operativos", "montoUSD": 90.41, "proveedor": "Pricemart", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-16", "registradoContable": true}, {"id": "id1784230612053a4j", "desc": "Casco de moto Yamaha Crux Azul", "pago": "Retiro sin tarjeta", "fecha": "2026-07-16", "monto": 400, "placa": "", "clasif": "Gastos Operativos", "cuenta": "6008 - Gastos Operativos", "montoUSD": 10.96, "proveedor": "Externo", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-16", "registradoContable": true}, {"id": "id1784230698640qlv", "desc": "Tarjetas de Presentacion Giacoman", "pago": "Tarjeta", "fecha": "2026-07-16", "monto": 379.5, "placa": "", "clasif": "Admón", "cuenta": "6005 - Publicidad y marketing", "montoUSD": 10.4, "proveedor": "Impresiones SOL", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-16", "registradoContable": true}, {"id": "id17842331954731xu", "desc": "Seminario de licencia JM", "pago": "Efectivo", "fecha": "2026-07-16", "monto": 2150, "placa": "", "clasif": "Gastos JM", "cuenta": "6008 - Gastos Operativos", "montoUSD": 58.9, "proveedor": "Banpro", "tasaUsada": 36.5, "esInversion": false, "validadoPor": "Edwin Hernández", "fechaValidacion": "2026-07-16", "registradoContable": true}, {"id": "id1784237352337y0a", "desc": "Pernos, tuercas, manguera y bridas Nissan Tiida 2014 Plata", "pago": "Tarjeta", "fecha": "2026-07-16", "monto": 605.52, "placa": "M 265 713", "clasif": "Inversión", "cuenta": "1201 - Inventario de vehículos", "proveedor": "Casa de las mangueras", "esInversion": true}, {"id": "id1784239803165m11", "desc": "Apertura de puerta Chevrolet Beat 2021 Plata", "pago": "Retiro sin tarjeta", "fecha": "2026-07-16", "monto": 400, "placa": "M 332 457", "clasif": "Inversión", "cuenta": "1201 - Inventario de vehículos", "proveedor": "Cerrajeria Roy", "esInversion": true}, {"id": "id1784240004585zu4", "desc": "Corregir Conector A/C, corregir Fuga de vacio, Scaneo y limpieza de sistema Ford Explorer 2013", "pago": "Efectivo", "fecha": "2026-07-16", "monto": 1400, "placa": "M 184 773", "clasif": "Inversión", "cuenta": "1201 - Inventario de vehículos", "proveedor": "Cristian Mecanico", "esInversion": true}, {"id": "id1784304438017jrw", "desc": "Aguas Para Clientes", "pago": "Efectivo", "fecha": "2026-07-17", "monto": 312, "placa": "", "clasif": "Gastos Operativos", "cuenta": "6016 - Café y gaseosa para oficina", "proveedor": "Super Express", "esInversion": false}, {"id": "id1784322352286tk5", "desc": "Reparaciones Electricas casa y Autolote", "pago": "Efectivo", "fecha": "2026-07-17", "monto": 400, "placa": "", "clasif": "Gastos Operativos", "cuenta": "6008 - Gastos Operativos", "proveedor": "Rabel Electrico", "esInversion": false}, {"id": "id1784324121775y0j", "desc": "Pago Semana Nicauto", "pago": "Retiro sin tarjeta", "fecha": "2026-07-17", "monto": 600, "placa": "", "clasif": "Gastos Operativos", "cuenta": "6003 - Salarios y prestaciones", "proveedor": "Oswaldo Guarda", "esInversion": false}], "id": "rendicion-2026-08"}]}`);
 async function recuperarDatos18Julio(){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador (Edwin) puede usar esta herramienta.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador (Edwin) puede usar esta herramienta.');return;}
   if(!confirm('¿Recuperar las 8 rendiciones y las 6 cuentas por cobrar/pagar que se perdieron hasta el 18/07?\n\nEsto NO borra nada de lo que tienes ahora — solo agrega lo que falte (fusiona por ID). Es seguro ejecutarlo más de una vez.'))return;
   contData.rendicionHistorial=contData.rendicionHistorial||[];
   contData.cuentas=contData.cuentas||[];
@@ -4456,7 +4457,7 @@ function reconstruirUnGasto(m,origen,numero){
   });
 }
 async function reconstruirGastosDesdeRendicion(){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador (Edwin) puede hacer esto.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador (Edwin) puede hacer esto.');return;}
   const pendientesDeReconstruir=calcularGastosPendientesDeReconstruir();
   if(!pendientesDeReconstruir.length){alert('No hay nada que reconstruir — ya existe un gasto para cada movimiento validado que se encontró.');return;}
   const totalUSD=pendientesDeReconstruir.reduce((s,{m})=>s+Number(m.montoUSD!=null?m.montoUSD:(m.monto||0)/Number(m.tasaUsada||36.5)),0);
@@ -4472,7 +4473,7 @@ async function reconstruirGastosDesdeRendicion(){
 // falta acordarse de tocar ningún botón.
 async function autoReconstruirGastosSiHaceFalta(){
   try{
-    if(MODO!=='admin')return;
+    if(!esAdminEd())return;
     const pendientes=calcularGastosPendientesDeReconstruir();
     if(!pendientes.length)return;
     pendientes.forEach(({m,origen,numero})=>reconstruirUnGasto(m,origen,numero));
@@ -4481,7 +4482,7 @@ async function autoReconstruirGastosSiHaceFalta(){
   }catch(e){console.warn('No se pudo autorevisar gastos pendientes de reconstruir:',e);}
 }
 async function abrirRespaldosContable(){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador (Edwin) puede ver los respaldos.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador (Edwin) puede ver los respaldos.');return;}
   openOv('ov-respaldos-contable');
   const cont=document.getElementById('respaldos-lista');
   cont.innerHTML='Cargando…';
@@ -5501,13 +5502,29 @@ function tooltipAuditoria(obj){
   return`Última edición: ${obj.ultimaEdicionPor} — ${obj.ultimaEdicionFecha||''}`;
 }
 
+
+// Don Julio (gerente1) puede editar todo pero NO borrar ni anular nada: además de esconder los
+// botones, se bloquean TODAS las funciones de borrado/anulación (por si algún botón quedó visible).
+function bloquearBorradoParaGerente1(){
+  if(window._borradoBloqueadoG1)return;window._borradoBloqueadoG1=true;
+  const re=/^(del[A-Z]|eliminar|borrar|anular|deshacer|reiniciar|resetear|vaciar|revertir|reactivar|purgar|restaurarRespaldo|limpiarBaseDatosCompras|quitarDocumentoGasto|quitarUltimoLavadoRudy)/;
+  const internas=new Set(['deleteOne','eliminarVentaInterno','revertirVehGerVendido']); // funciones internas que usan otros procesos
+  Object.keys(window).forEach(k=>{
+    try{
+      const f=window[k];
+      if(typeof f!=='function'||!re.test(k)||internas.has(k))return;
+      window[k]=function(){alert('⛔ Este usuario no puede borrar, anular ni deshacer registros. Pedíselo a Edwin.');};
+    }catch(e){}
+  });
+}
+
 function aplicarModoAcceso(){
   // Update user badge in topbar
   const label=safeStorage.getItem('nicauto_label')||MODO;
   const badge=document.getElementById('user-badge');
   if(badge)badge.textContent='👤 '+label;
   const btnUsuarios=document.getElementById('btn-usuarios-conectados');
-  if(btnUsuarios)btnUsuarios.style.display=MODO==='admin'?'inline-flex':'none';
+  if(btnUsuarios)btnUsuarios.style.display=(MODO==='admin'||MODO==='gerente1')?'inline-flex':'none';
   const btnEntrarComo=document.getElementById('btn-entrar-como');
   if(btnEntrarComo)btnEntrarComo.style.display=MODO==='admin'?'inline-flex':'none';
   const btnVoz=document.getElementById('btn-precio-voz');
@@ -5584,7 +5601,8 @@ function aplicarModoAcceso(){
   if(nbDash&&!puedeVerDashboard())nbDash.style.display='none';
   const nbInversores=document.getElementById('nb-inversores');
   if(nbInversores)nbInversores.style.display=puedeVerInversores()?'flex':'none';
-  if(MODO!=='admin'&&MODO!=='coordinador'&&MODO!=='jefecomercial'){
+  if(MODO==='gerente1')bloquearBorradoParaGerente1();
+  if(MODO!=='admin'&&MODO!=='coordinador'&&MODO!=='jefecomercial'){ // Don Julio (gerente1) edita pero NO borra
     document.body.classList.add('no-delete');
     window._canDelete=false;
   } else {
@@ -5637,7 +5655,7 @@ async function realtimeSync(){
       // Alarma de integridad: si algún dato contable crítico desaparece de golpe (cae a la
       // mitad o menos de lo que tenía la última vez que se revisó), se avisa de inmediato al
       // Administrador — en vez de descubrirlo días después.
-      if(MODO==='admin'&&co2){
+      if(esAdminEd()&&co2){
         const camposVigilar=['gastos','cuentas','recibos','compras','consignacion','rendicionHistorial'];
         const anteriores=JSON.parse(safeStorage.getItem('nicauto_conteos_previos')||'{}');
         const actuales={};
@@ -5680,7 +5698,7 @@ async function realtimeSync(){
     const vRows=await sbGet('vehiculos');
     const newVHash=hashArr(vRows);
     if(newVHash!==lastVehiculosHash&&lastVehiculosHash!==''){
-      if((MODO==='admin'||MODO==='coordinador')||MODO==='gerente1'){
+      if((esAdminEd()||MODO==='coordinador')||MODO==='gerente1'){
         const prevSol=vehiculos.filter(v=>v.gerenciaSolicitud&&(v.gerenciaEstado||'Pendiente')==='Pendiente').map(v=>v.id);
         const nuevasSol=(vRows||[]).filter(v=>v.gerenciaSolicitud&&(v.gerenciaEstado||'Pendiente')==='Pendiente'&&!prevSol.includes(v.id));
         if(nuevasSol.length){
@@ -5853,7 +5871,7 @@ function updateChatBadge(){
 // autorizar — solo relevante para quienes pueden autorizar (Edwin, Julio Mendoza, Gisselle).
 function updatePermisosBadge(){
   try{updateTallerColaBadge();}catch(e){}
-  const puedeAutorizar=MODO==='admin'||MODO==='gerente1'||MODO==='gerente2';
+  const puedeAutorizar=esAdminEd()||MODO==='gerente1'||MODO==='gerente2';
   const pendientes=puedeAutorizar?(contData.permisos||[]).filter(p=>p.estado==='Pendiente').length:0;
   const btn=document.getElementById('nb-rrhh');
   if(btn){
@@ -5870,7 +5888,7 @@ function updatePermisosBadge(){
   }
   // Badge de "Operaciones" con la cantidad de gastos de Rendición sin conectar a Contabilidad
   // — visible desde cualquier pantalla del sistema, sin tener que entrar a Operaciones.
-  const puedeVerPendRend=MODO==='admin'||MODO==='coordinador';
+  const puedeVerPendRend=esAdminEd()||MODO==='coordinador'||MODO==='gerente1';
   const cantPendRend=puedeVerPendRend?(desgloseRendicionesPendientes()||[]).reduce((s,d)=>s+d.cantidad,0):0;
   const btnOps=document.getElementById('nb-operaciones');
   if(btnOps){
@@ -5944,6 +5962,8 @@ function mostrarNotificacionAprobado(n){
 }
 
 // ======================== PAGES ========================
+// Don Julio (gerente1): ve y edita todo como el Administrador, pero NO borra ni anula (pedido 01/12/2026).
+function esAdminEd(){return MODO==='admin'||MODO==='gerente1';}
 function puedeVerDashboard(){return['admin','gerente1','gerente2'].includes(MODO);}
 // Inversores: solo Edwin (admin), Don Julio (gerente1) y Gisselle (gerente2).
 function puedeVerInversores(){return['admin','gerente1','gerente2'].includes(MODO);}
@@ -7436,7 +7456,7 @@ function imprimirDetalleInventarioPorEstado(){
 // resumen. El cuadro en pantalla sigue siendo en vivo y arranca solo en cero cuando empiece el
 // mes siguiente, porque siempre filtra por mesActualLocal().
 async function cerrarMesVentasPorVendedor(){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador o Coordinador puede cerrar el mes de Ventas por Vendedor.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador o Coordinador puede cerrar el mes de Ventas por Vendedor.');return;}
   const mes=window._ventasResumenMes||mesActualLocal();
   contData.historialVentasPorVendedor=contData.historialVentasPorVendedor||[];
   if(contData.historialVentasPorVendedor.some(h=>h.mes===mes)){alert('Este mes ya se cerró antes. Revíselo en el Historial.');return;}
@@ -7646,7 +7666,7 @@ function verDetalleComprasMalas(nombreAgente){
 // aquí). Se guarda aparte, por mes, y solo SUMA al conteo que ya se ve — nunca crea ningún
 // vehículo "fantasma" en Inventario, ni afecta el margen ni las compras malas.
 async function ajustarComprasAgente(agenteDefault){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ No tenés permisos para hacer este ajuste.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ No tenés permisos para hacer este ajuste.');return;}
   const mes=window._ventasResumenMes||mesActualLocal();
   const agente=agenteDefault||prompt('¿Para qué agente es el ajuste? (nombre exacto, ej. "Norvin Orozco")');
   if(!agente)return;
@@ -7903,7 +7923,7 @@ function mesesVentasCerrados(){return new Set((contData.cierresVentasMensuales||
 function comisionesDirectasDeMeses(meses){return getComisionesDirectas().filter(c=>meses.has((c.fecha||'').slice(0,7)));}
 function comisionesDirectasAbiertas(){const cerr=mesesVentasCerrados();return getComisionesDirectas().filter(c=>!cerr.has((c.fecha||'').slice(0,7)));}
 function abrirComisionesDirectas(){
-  const puede=MODO==='admin'||MODO==='gerente1'||MODO==='gerente2'||MODO==='jefecomercial';
+  const puede=esAdminEd()||MODO==='gerente1'||MODO==='gerente2'||MODO==='jefecomercial';
   const lista=getComisionesDirectas().slice().sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
   const cerr=mesesVentasCerrados();
   let ov=document.getElementById('ov-comdir');
@@ -8000,11 +8020,11 @@ function renderVtasTotals(data){
     <td colspan="6" style="padding:8px 14px;font-weight:800;color:var(--green)">${fmtD(totGanReembolso)}</td>
   </tr>
   <tr style="border-top:1px solid var(--border)">
-    <td colspan="11" style="padding:8px 14px;text-align:right;font-weight:600;color:var(--text2)">Reclamos de clientes — ${labelMes(mesActualVtas)} ${(MODO==='admin'||MODO==='coordinador')?'<button class="btn btn-sm" onclick="showPage(\'contable\');setTimeout(()=>showContTab(\'gastos\'),100)" style="margin-left:8px;font-size:10px;padding:2px 8px"><i class="ti ti-edit"></i>Ver/Agregar</button>':''}:</td>
+    <td colspan="11" style="padding:8px 14px;text-align:right;font-weight:600;color:var(--text2)">Reclamos de clientes — ${labelMes(mesActualVtas)} ${(esAdminEd()||MODO==='coordinador')?'<button class="btn btn-sm" onclick="showPage(\'contable\');setTimeout(()=>showContTab(\'gastos\'),100)" style="margin-left:8px;font-size:10px;padding:2px 8px"><i class="ti ti-edit"></i>Ver/Agregar</button>':''}:</td>
     <td colspan="6" style="padding:8px 14px;font-weight:700;color:var(--red)">(${fmtD(totReclamosVtas)})</td>
   </tr>
   <tr style="border-top:1px solid var(--border)">
-    <td colspan="11" style="padding:8px 14px;text-align:right;font-weight:600;color:var(--text2)">Total Costos Fijos del período ${(MODO==='admin'||MODO==='coordinador')?'<button class="btn btn-sm" onclick="showPage(\'contable\');setTimeout(()=>showContTab(\'costosfijos\'),100)" style="margin-left:8px;font-size:10px;padding:2px 8px"><i class="ti ti-edit"></i>Editar</button>':''}:</td>
+    <td colspan="11" style="padding:8px 14px;text-align:right;font-weight:600;color:var(--text2)">Total Costos Fijos del período ${(esAdminEd()||MODO==='coordinador')?'<button class="btn btn-sm" onclick="showPage(\'contable\');setTimeout(()=>showContTab(\'costosfijos\'),100)" style="margin-left:8px;font-size:10px;padding:2px 8px"><i class="ti ti-edit"></i>Editar</button>':''}:</td>
     <td colspan="6" style="padding:8px 14px;font-weight:700;color:var(--amber)">${fmtD(totCostosFijos)}</td>
   </tr>
   <tr style="border-top:2px solid var(--text);background:${totResultado>=0?'var(--green-light)':'var(--red-light)'}">
@@ -8044,7 +8064,7 @@ function calcularTotalesVentas(data){
 const MESES_NOMBRE_LARGO=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 function labelMes(key){const[y,mo]=String(key||'').split('-');return(y&&mo)?`${MESES_NOMBRE_LARGO[parseInt(mo,10)-1]||mo} ${y}`:key||'Sin fecha';}
 async function cerrarVentasDelMes(){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador (Edwin) puede cerrar el mes de Ventas.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador (Edwin) puede cerrar el mes de Ventas.');return;}
   const abiertas=ventas.filter(v=>v.estado==='Completada'&&!v.cerradoMes);
   if(!abiertas.length){alert('No hay ventas abiertas para cerrar.');return;}
   const meses=[...new Set(abiertas.map(v=>(v.fecha||'').slice(0,7)))].sort();
@@ -8079,7 +8099,7 @@ async function saveOneConReintentos(table,obj,intentosMax=3){
   return false;
 }
 async function reabrirCierreVentas(cierreId){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador (Edwin) puede reabrir un cierre.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador (Edwin) puede reabrir un cierre.');return;}
   const cierre=(contData.cierresVentasMensuales||[]).find(c=>c.id===cierreId);
   if(!cierre)return;
   if(!confirm(`¿Reabrir "Ventas de ${cierre.mesLabel}" para corregir algo?\n\nEsas ventas NO se van a mezclar con la lista principal — van a aparecer en un cuadro aparte, abajo, listas para corregir. Cuando termines, le das "Guardar y volver a cerrar" ahí mismo.`))return;
@@ -8158,7 +8178,7 @@ function verDetalleCierreVentas(cierreId){
     </div>
     <div class="modal-foot">
       <button class="btn" onclick="closeOv('ov-cierre-ventas-detalle')">Cerrar</button>
-      ${MODO==='admin'?`<button class="btn" style="color:var(--amber);border-color:var(--amber)" onclick="reabrirCierreVentas('${cierre.id}')"><i class="ti ti-lock-open"></i>Reabrir para corregir</button>`:''}
+      ${esAdminEd()?`<button class="btn" style="color:var(--amber);border-color:var(--amber)" onclick="reabrirCierreVentas('${cierre.id}')"><i class="ti ti-lock-open"></i>Reabrir para corregir</button>`:''}
     </div>
   </div>`;
   openOv('ov-cierre-ventas-detalle');
@@ -8996,7 +9016,7 @@ function renderListaPrecios(){
 // Si más adelante alguien marca la llave como encontrada en Chequeo Físico, la alerta tampoco
 // vuelve a salir (la condición de origen ya deja de cumplirse).
 async function quitarAlertaLlaveLP(vehiculoId){
-  if(MODO!=='admin'&&MODO!=='jefecomercial'){alert('⛔ Solo el Administrador o el Jefe Comercial pueden quitar esta alerta.');return;}
+  if(!esAdminEd()&&MODO!=='jefecomercial'){alert('⛔ Solo el Administrador o el Jefe Comercial pueden quitar esta alerta.');return;}
   if(!confirm('¿Quitar la alerta de "Sin llave" de este vehículo?\n\nEsto NO marca la llave como encontrada en Chequeo Físico — solo oculta el aviso acá en Lista de Precios.'))return;
   contData.llaveAlertaOculta=contData.llaveAlertaOculta||{};
   contData.llaveAlertaOculta[vehiculoId]=true;
@@ -9075,12 +9095,12 @@ function lpRow(v,idx){
   } else if(gEstado==='Denegado'){
     gerCol=`<span class="badge badge-red" title="${v.gerenciaMotivo||''}">❌ Denegado ${fmtD(v.gerenciaPrecio)}</span>${(MODO==='admin'||MODO==='coordinador')?`<button class="btn btn-sm" onclick="event.stopPropagation();resetearGerencia('${v.id}')" style="margin-left:4px;font-size:10px;padding:2px 6px"><i class="ti ti-refresh"></i></button>`:''}${gVendedorTxt}`;
   } else if(gEstado==='En Revisión'){
-    gerCol=`<span class="badge badge-purple">🔎 En Revisión ${fmtD(v.gerenciaPrecio)}</span>${gVendedorTxt}${(MODO==='admin'||MODO==='coordinador')?`<div style="display:flex;gap:3px;margin-top:3px">
+    gerCol=`<span class="badge badge-purple">🔎 En Revisión ${fmtD(v.gerenciaPrecio)}</span>${gVendedorTxt}${(esAdminEd()||MODO==='coordinador')?`<div style="display:flex;gap:3px;margin-top:3px">
       <button class="btn btn-sm btn-success" onclick="event.stopPropagation();aprobarGerencia('${v.id}')" style="font-size:10px;padding:2px 6px" title="Aprobar"><i class="ti ti-check"></i></button>
       <button class="btn btn-sm btn-danger" onclick="event.stopPropagation();denegarGerencia('${v.id}')" style="font-size:10px;padding:2px 6px" title="Denegar"><i class="ti ti-x"></i></button>
     </div>`:''}`;
   } else if(gEstado==='Pendiente'){
-    gerCol=`<span class="badge badge-amber">⏳ ${fmtD(v.gerenciaPrecio)}</span>${gVendedorTxt}${(MODO==='admin'||MODO==='coordinador')?`<div style="display:flex;gap:3px;margin-top:3px">
+    gerCol=`<span class="badge badge-amber">⏳ ${fmtD(v.gerenciaPrecio)}</span>${gVendedorTxt}${(esAdminEd()||MODO==='coordinador')?`<div style="display:flex;gap:3px;margin-top:3px">
       <button class="btn btn-sm btn-success" onclick="event.stopPropagation();aprobarGerencia('${v.id}')" style="font-size:10px;padding:2px 6px" title="Aprobar"><i class="ti ti-check"></i></button>
       <button class="btn btn-sm" onclick="event.stopPropagation();revisionGerencia('${v.id}')" style="font-size:10px;padding:2px 6px;color:var(--purple);border-color:var(--purple)" title="En Revisión"><i class="ti ti-eye"></i></button>
       <button class="btn btn-sm btn-danger" onclick="event.stopPropagation();denegarGerencia('${v.id}')" style="font-size:10px;padding:2px 6px" title="Denegar"><i class="ti ti-x"></i></button>
@@ -9090,7 +9110,7 @@ function lpRow(v,idx){
   }
   return`<tr ${rowCls} style="cursor:pointer" onclick="verInfoVehiculoLP('${v.id}')">
     <td style="font-weight:700;color:var(--text2);text-align:center;width:36px">${idx+1}</td>
-    <td><b style="color:var(--blue)">${v.marca} ${v.modelo} <span style="color:var(--text2);font-weight:400">${v.anio}</span></b>${((contData.llaveFaltante||{})[v.id]&&!(contData.llaveAlertaOculta||{})[v.id])?`<div class="badge badge-red" style="margin-top:3px;cursor:${(MODO==='admin'||MODO==='jefecomercial')?'context-menu':'default'}" oncontextmenu="${(MODO==='admin'||MODO==='jefecomercial')?`event.preventDefault();event.stopPropagation();quitarAlertaLlaveLP('${v.id}')`:'event.stopPropagation()'}" title="${(MODO==='admin'||MODO==='jefecomercial')?'Llave sin confirmar en el último cierre de Chequeo Físico — clic derecho para quitar esta alerta':'Llave sin confirmar en el último cierre de Chequeo Físico'}"><i class="ti ti-key-off"></i> SIN LLAVE</div>`:''}</td>
+    <td><b style="color:var(--blue)">${v.marca} ${v.modelo} <span style="color:var(--text2);font-weight:400">${v.anio}</span></b>${((contData.llaveFaltante||{})[v.id]&&!(contData.llaveAlertaOculta||{})[v.id])?`<div class="badge badge-red" style="margin-top:3px;cursor:${(esAdminEd()||MODO==='jefecomercial')?'context-menu':'default'}" oncontextmenu="${(esAdminEd()||MODO==='jefecomercial')?`event.preventDefault();event.stopPropagation();quitarAlertaLlaveLP('${v.id}')`:'event.stopPropagation()'}" title="${(esAdminEd()||MODO==='jefecomercial')?'Llave sin confirmar en el último cierre de Chequeo Físico — clic derecho para quitar esta alerta':'Llave sin confirmar en el último cierre de Chequeo Físico'}"><i class="ti ti-key-off"></i> SIN LLAVE</div>`:''}</td>
     <td><button class="btn btn-sm" onclick="event.stopPropagation();verFotosVehiculo('${v.id}')" title="Ver fotos" style="color:var(--purple);border-color:var(--purple)"><i class="ti ti-photo"></i></button></td>
     <td style="font-family:monospace;font-size:12px">${v.placa}</td>
     <td style="font-size:12px">${Number(v.km||0).toLocaleString()}</td>
@@ -9108,7 +9128,7 @@ function lpRow(v,idx){
     <td><button class="btn btn-sm" onclick="event.stopPropagation();abrirReciboDesdeLP('${v.id}')" style="color:var(--green);border-color:#69DB7C;font-size:11px;padding:3px 8px"><i class="ti ti-receipt"></i>Recibo</button></td>
     <td><button class="btn btn-sm" onclick="event.stopPropagation();abrirFacturaDesdeLP('${v.id}')" style="color:var(--blue);border-color:#74C0FC;font-size:11px;padding:3px 8px"><i class="ti ti-file-invoice"></i>Factura</button></td>
     <td>${v.cierreVenta?`<div style="display:flex;gap:4px;align-items:center">
-      ${(MODO==='admin'||MODO==='coordinador')?
+      ${(esAdminEd()||MODO==='coordinador')?
         `<span class="badge badge-green" style="font-size:11px;cursor:pointer;text-decoration:underline" onclick="event.stopPropagation();cierreVentaLP('${v.id}')" title="Editar (solo Admin)">✓ Cierre ✏️</span>`
         :`<span class="badge badge-green" style="font-size:11px">✓ Cierre</span>`}
       <button class="btn btn-sm" onclick="event.stopPropagation();resetCierreVentaLP('${v.id}')" style="font-size:10px;padding:2px 6px;color:var(--red);border-color:var(--red)" title="Anular">✕</button>
@@ -9372,7 +9392,7 @@ function lpCard(v){
     gerenciaBox=`<div class="lp-price-box gerencia-box" onclick="aprobarGerencia('${v.id}')" style="cursor:pointer" title="Clic para aprobar">
       <div class="lp-price-label">⏳ Solicitado</div>
       <div class="lp-price-val" style="color:var(--amber)">${fmtD(v.gerenciaPrecio)}</div>
-      ${(MODO==='admin'||MODO==='coordinador')?`<div style="font-size:10px;color:var(--blue);margin-top:2px">Clic para aprobar</div>`:''}
+      ${(esAdminEd()||MODO==='coordinador')?`<div style="font-size:10px;color:var(--blue);margin-top:2px">Clic para aprobar</div>`:''}
     </div>`;
   } else {
     gerenciaBox=`<div class="lp-price-box gerencia-box" onclick="solicitarGerencia('${v.id}')" style="cursor:pointer;opacity:.7" title="Solicitar precio especial">
@@ -9513,7 +9533,7 @@ function playAlertSound(){
 }
 
 function aprobarGerencia(vid){
-  if(MODO!=='admin'&&MODO!=='coordinador')return;
+  if(!esAdminEd()&&MODO!=='coordinador')return;
   if(!confirm('¿Aprobar este precio especial de Gerencia?'))return;
   const vi=vehiculos.findIndex(x=>x.id===vid);
   if(vi<0)return;
@@ -9524,7 +9544,7 @@ function aprobarGerencia(vid){
 }
 // Denegar la solicitud (req #14): el vendedor podrá ver que fue denegada.
 function denegarGerencia(vid){
-  if(MODO!=='admin'&&MODO!=='coordinador')return;
+  if(!esAdminEd()&&MODO!=='coordinador')return;
   const motivo=prompt('¿Motivo de la denegación? (opcional)')||'';
   if(!confirm('¿Denegar esta solicitud de precio especial de Gerencia?'))return;
   const vi=vehiculos.findIndex(x=>x.id===vid);
@@ -9537,7 +9557,7 @@ function denegarGerencia(vid){
 }
 // Marcar como "En Revisión" (req #14): ni aprobada ni denegada todavía.
 function revisionGerencia(vid){
-  if(MODO!=='admin'&&MODO!=='coordinador')return;
+  if(!esAdminEd()&&MODO!=='coordinador')return;
   const vi=vehiculos.findIndex(x=>x.id===vid);
   if(vi<0)return;
   vehiculos[vi].gerenciaAprobado=false;
@@ -10150,12 +10170,12 @@ function listarRepCordobasPendientes(){
 function actualizarBotonCorregirRepCordobas(){
   const btn=document.getElementById('btn-corregir-rep-cordobas');
   if(!btn)return;
-  const pendientes=(MODO==='admin'||MODO==='coordinador')?listarRepCordobasPendientes():[];
+  const pendientes=(esAdminEd()||MODO==='coordinador')?listarRepCordobasPendientes():[];
   btn.style.display=pendientes.length?'inline-flex':'none';
   btn.innerHTML=`<i class="ti ti-alert-triangle"></i>Corregir moneda de reparaciones (${pendientes.length})`;
 }
 function abrirCorregirRepCordobas(){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede usar esta herramienta.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede usar esta herramienta.');return;}
   const tasa=Number(getRendicionConfig().tasaCambio||36.50);
   const pendientes=listarRepCordobasPendientes();
   const cont=document.getElementById('corregir-rep-lista');
@@ -10240,7 +10260,7 @@ async function editarCompradorManual(vid){
 // ningún registro ya conectado a Contabilidad (los recibos/gastos guardan su propio monto al
 // momento de la transacción, no dependen de vehiculo.precio). Guarda un snapshot del último
 // cambio para poder deshacerlo y volver al punto inicial.
-function puedePlanGerencial(){return MODO==='admin'||MODO==='gerente1';}
+function puedePlanGerencial(){return esAdminEd()||MODO==='gerente1';}
 function abrirModalPlanGerencial(){
   if(!puedePlanGerencial()){alert('⛔ Solo Gerencia puede usar esta herramienta.');return;}
   const activos=vehiculos.filter(v=>v.estado!=='Vendido');
@@ -10375,9 +10395,9 @@ function filaInventario(v,idx){
     const mClsA=margenA===null?'--':margenA>=20?'color:var(--green)':margenA>=10?'color:var(--amber)':'color:var(--red)';
     const mClsB=margenB===null?'--':margenB>=20?'color:var(--green)':margenB>=10?'color:var(--amber)':'color:var(--red)';
     const notaComision=comisionEst>0?` <i class="ti ti-info-circle" style="font-size:10px;color:var(--text3)" title="Margen real: ya incluye la comisión estimada del vendedor (${fmtD(comisionEst)})"></i>`:'';
-    return`<tr${(MODO==='admin'||MODO==='coordinador')&&v.ultimaEdicionPor?` title="${tooltipAuditoria(v)}"`:''}>
+    return`<tr${(esAdminEd()||MODO==='coordinador'||MODO==='gerente1')&&v.ultimaEdicionPor?` title="${tooltipAuditoria(v)}"`:''}>
     <td style="font-weight:700;color:var(--text2);text-align:center">${idx+1}</td>
-    <td><b style="color:var(--blue);cursor:pointer;text-decoration:underline;text-underline-offset:3px" onclick="${v.estado==='Vendido'?`abrirVentaDeVehiculo('${v.id}')`:v.estado==='Reservado'?`verReservadoLP('${v.id}')`:`abrirFicha('${v.id}')`}">${v.marca||'—'} ${v.modelo||'—'}</b>${(MODO==='admin'||MODO==='coordinador')&&v.ultimaEdicionPor?` <i class="ti ti-history" style="font-size:11px;color:var(--text3)" title="${tooltipAuditoria(v)}"></i>`:''}</td>
+    <td><b style="color:var(--blue);cursor:pointer;text-decoration:underline;text-underline-offset:3px" onclick="${v.estado==='Vendido'?`abrirVentaDeVehiculo('${v.id}')`:v.estado==='Reservado'?`verReservadoLP('${v.id}')`:`abrirFicha('${v.id}')`}">${v.marca||'—'} ${v.modelo||'—'}</b>${(esAdminEd()||MODO==='coordinador'||MODO==='gerente1')&&v.ultimaEdicionPor?` <i class="ti ti-history" style="font-size:11px;color:var(--text3)" title="${tooltipAuditoria(v)}"></i>`:''}</td>
     <td>${v.anio||'—'}</td>
     <td style="font-family:monospace;font-size:12px">${v.placa||'—'}</td>
     <td>${Number(v.km||0).toLocaleString()} km</td>
@@ -10410,7 +10430,7 @@ function filaInventario(v,idx){
       <button class="btn btn-sm" onclick="abrirReciboCompra('${v.id}')" title="Recibo de compra" style="color:var(--green);border-color:#69DB7C"><i class="ti ti-file-invoice"></i></button>
       <button class="btn btn-sm" onclick="abrirQRVehiculo('${v.id}')" title="Código QR" style="color:#495057;border-color:#495057"><i class="ti ti-qrcode"></i></button>
       <button class="btn btn-sm" onclick="editVehiculo('${v.id}')" title="Editar"><i class="ti ti-edit"></i></button>
-      ${v.estado==='Vendido'&&(MODO==='admin'||MODO==='jefecomercial')?`<button class="btn btn-sm" onclick="revertirVendido('${v.id}')" title="Revertir a Disponible" style="color:var(--amber);border-color:var(--amber)"><i class="ti ti-arrow-back-up"></i></button>`:''}
+      ${v.estado==='Vendido'&&(esAdminEd()||MODO==='jefecomercial')?`<button class="btn btn-sm" onclick="revertirVendido('${v.id}')" title="Revertir a Disponible" style="color:var(--amber);border-color:var(--amber)"><i class="ti ti-arrow-back-up"></i></button>`:''}
       <button class="btn btn-sm btn-danger" onclick="delVehiculo('${v.id}')" title="Eliminar"><i class="ti ti-trash"></i></button>
     </div></td></tr>`;
 }
@@ -10546,7 +10566,7 @@ function consumirNumeroRecibo(tipo){
   return num;
 }
 function ajustarNumeracionRecibos(){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) o el Coordinador (Steven) pueden ajustar la numeración de recibos.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) o el Coordinador (Steven) pueden ajustar la numeración de recibos.');return;}
   initNumeracionRecibos();
   const nc=prompt('Próximo número de recibo de COMPRA (solo el número, sin la letra C).\nActual: '+contData.numeracion.compra,contData.numeracion.compra);
   if(nc!==null&&nc.trim()!==''&&!isNaN(parseInt(nc,10)))contData.numeracion.compra=parseInt(nc,10);
@@ -10570,7 +10590,7 @@ function abrirModalVehiculo(id){
   const mvReciboEl=document.getElementById('mv-recibo');
   if(mvReciboEl){
     if(v){mvReciboEl.value=v.recibo||'';mvReciboEl.readOnly=false;}
-    else{mvReciboEl.value=previsualizarNumeroRecibo('compra');mvReciboEl.readOnly=!(MODO==='admin'||MODO==='coordinador'||MODO==='jefecomercial');}
+    else{mvReciboEl.value=previsualizarNumeroRecibo('compra');mvReciboEl.readOnly=!(esAdminEd()||MODO==='coordinador'||MODO==='jefecomercial');}
   }
   document.getElementById('mv-calc').style.display='none';
   const sAgt=document.getElementById('mv-agentecompra');
@@ -11387,12 +11407,12 @@ function detectarReservasDuplicadas(){
 function actualizarBotonLimpiarReservas(){
   const btn=document.getElementById('btn-limpiar-reservas-dup');
   if(!btn)return;
-  const encontradas=MODO==='admin'?detectarReservasDuplicadas():[];
+  const encontradas=esAdminEd()?detectarReservasDuplicadas():[];
   btn.style.display=encontradas.length?'inline-flex':'none';
   btn.innerHTML=`<i class="ti ti-broom"></i>Limpiar reservas duplicadas (${encontradas.length})`;
 }
 async function limpiarReservasDuplicadas(){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador (Edwin) puede usar esta herramienta.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador (Edwin) puede usar esta herramienta.');return;}
   const encontradas=detectarReservasDuplicadas();
   if(!encontradas.length){alert('No se encontraron reservas duplicadas. ✅');return;}
   const detalle=encontradas.map(v=>{
@@ -11427,12 +11447,12 @@ function detectarReservasHuerfanas(){
 function actualizarBotonReservasHuerfanas(){
   const btn=document.getElementById('btn-limpiar-reservas-huerfanas');
   if(!btn)return;
-  const encontrados=MODO==='admin'?detectarReservasHuerfanas():[];
+  const encontrados=esAdminEd()?detectarReservasHuerfanas():[];
   btn.style.display=encontrados.length?'inline-flex':'none';
   btn.innerHTML=`<i class="ti ti-broom"></i>Corregir reservas huérfanas (${encontrados.length})`;
 }
 async function limpiarReservasHuerfanas(){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador (Edwin) puede usar esta herramienta.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador (Edwin) puede usar esta herramienta.');return;}
   const encontrados=detectarReservasHuerfanas();
   if(!encontrados.length){alert('No se encontraron vehículos con reservas huérfanas. ✅');return;}
   const detalle=encontrados.map(e=>`• ${e.vehiculo.marca} ${e.vehiculo.modelo} (${e.vehiculo.placa||'—'}) — ${e.totalReservas} reserva(s) registradas, ${e.huerfanas.length} sin venta asociada`).join('\n');
@@ -11840,9 +11860,9 @@ function renderVtas(){
   actualizarBotonLimpiarReservas();
   actualizarBotonReservasHuerfanas();
   const btnCierre=document.getElementById('btn-cierre-ventas');
-  if(btnCierre)btnCierre.style.display=MODO==='admin'?'inline-flex':'none';
+  if(btnCierre)btnCierre.style.display=esAdminEd()?'inline-flex':'none';
   const btnAudit=document.getElementById('btn-auditoria-pizarra');
-  if(btnAudit)btnAudit.style.display=(MODO==='admin'||MODO==='coordinador')?'inline-flex':'none';
+  if(btnAudit)btnAudit.style.display=(esAdminEd()||MODO==='coordinador')?'inline-flex':'none';
   renderHistorialCierresVentas();
   renderCajaCorreccionCierres();
   const q=(document.getElementById('vta-q').value||'').toLowerCase();
@@ -11924,7 +11944,7 @@ function renderVtas(){
     const ganancia=pVenta-costoTotal;
     const nReps=vh?(vh.reparaciones||[]).length:0;
     const contactoMap={'redes_pagina':'📱 Redes página','redes_vendedor':'📲 Redes vendedor','llego_solo':'🚶 Llegó solo'};
-    return`<tr${(MODO==='admin'||MODO==='coordinador')&&v.ultimaEdicionPor?` title="${tooltipAuditoria(v)}"`:''}>
+    return`<tr${(esAdminEd()||MODO==='coordinador'||MODO==='gerente1')&&v.ultimaEdicionPor?` title="${tooltipAuditoria(v)}"`:''}>
       <td style="font-weight:700;color:var(--text2);text-align:center">${idx+1}</td>
       <td>${v.fecha}</td>
       <td>${(v.nombreFactura||comp?.nombre)?`<span class="pill-person pill-comprador"><i class="ti ti-user" style="font-size:11px"></i>${v.nombreFactura||comp.nombre}</span>`:`<button class="btn btn-sm" onclick="event.stopPropagation();editVenta('${v.id}')" style="color:var(--red);border-color:var(--red);font-size:10px;padding:3px 6px" title="Falta el nombre del comprador — clic para completarlo"><i class="ti ti-alert-triangle"></i> Falta nombre</button>`}</td>
@@ -11944,7 +11964,7 @@ function renderVtas(){
       <td>${badge(v.estado,'')}${v.cerradoMes?`<div style="margin-top:3px"><span class="badge badge-blue" style="font-size:9px" title="Esta venta pertenece a un mes ya cerrado/archivado"><i class="ti ti-lock" style="font-size:9px"></i> ${v.cerradoMes}</span></div>`:''}${v.estado==='Anulada'?`<div style="margin-top:3px">${v.ajusteContableRealizado?`<span class="badge badge-green" style="font-size:9px">✓ Contab. ajustada</span>`:`<span class="badge badge-red" style="font-size:9px;cursor:pointer" onclick="event.stopPropagation();marcarAjusteContableVenta('${v.id}')" title="Clic al confirmar que ya ajustaste la contabilidad">⚠️ Pendiente ajuste contable</span>`}</div>`:''}</td>
       <td><div class="tbl-actions">
         <button class="btn btn-sm" onclick="editVenta('${v.id}')"><i class="ti ti-edit"></i></button>
-        ${(MODO==='admin'||MODO==='coordinador')?`<button class="btn btn-sm" onclick="abrirCorreccionVendedor('${v.id}')" title="Corregir SOLO el vendedor (no toca vehículo, precio ni comprador)" style="color:var(--purple);border-color:#B197FC"><i class="ti ti-user-edit"></i></button>`:''}
+        ${(esAdminEd()||MODO==='coordinador')?`<button class="btn btn-sm" onclick="abrirCorreccionVendedor('${v.id}')" title="Corregir SOLO el vendedor (no toca vehículo, precio ni comprador)" style="color:var(--purple);border-color:#B197FC"><i class="ti ti-user-edit"></i></button>`:''}
         ${v.estado==='Completada'?`<button class="btn btn-sm" onclick="abrirFactura('${v.id}')" title="Factura" style="color:var(--blue);border-color:#74C0FC"><i class="ti ti-file-invoice"></i></button>
         <button class="btn btn-sm" onclick="abrirReciboVenta('${v.id}')" title="Recibo" style="color:var(--green);border-color:#69DB7C"><i class="ti ti-receipt"></i></button>
         <button class="btn btn-sm" onclick="abrirLiquidacion('${v.id}')" title="Liquidación" style="color:var(--purple);border-color:#B197FC"><i class="ti ti-file-spreadsheet"></i></button>
@@ -11975,7 +11995,7 @@ function renderVtas(){
 // ese vehículo ya no existe en Inventario (fue borrado), no se puede guardar nada — con esto
 // se corrige el vendedor sin depender de que el vehículo siga existiendo.
 function abrirCorreccionVendedor(id){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador o Coordinador puede corregir el vendedor de una venta.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador o Coordinador puede corregir el vendedor de una venta.');return;}
   const v=ventas.find(x=>x.id===id);
   if(!v)return;
   document.getElementById('cv-venta-id').value=id;
@@ -12081,7 +12101,7 @@ function abrirModalVenta(id){
     const liq=document.getElementById('mvt-liquidacion');if(liq)liq.style.display='none';
     // Numeración automática de recibo de venta (req #9)
     const mvtReciboEl=document.getElementById('mvt-recibo');
-    if(mvtReciboEl){mvtReciboEl.value=previsualizarNumeroRecibo('venta');mvtReciboEl.readOnly=!(MODO==='admin'||MODO==='coordinador'||MODO==='jefecomercial'||MODO==='operaciones2');}
+    if(mvtReciboEl){mvtReciboEl.value=previsualizarNumeroRecibo('venta');mvtReciboEl.readOnly=!(esAdminEd()||MODO==='coordinador'||MODO==='jefecomercial'||MODO==='operaciones2');}
   }
   document.getElementById('mvt-rep-ref').style.display='none';
   const chkVenta=document.getElementById('mvt-confirmarventa');
@@ -12345,7 +12365,7 @@ async function _liberarVehiculoDeReserva(v,desdeLP){
   if(esConsig)await saveOne('contable',{id:'main',...contData});else await saveOne('vehiculos',veh);
 }
 function cancelarReservaConDevolucion(id,desdeLP){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador (Edwin) puede cancelar una reserva con devolución.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador (Edwin) puede cancelar una reserva con devolución.');return;}
   const v=ventas.find(x=>x.id===id);
   if(!v||v.estado!=='Pendiente'){alert('Reserva no encontrada o ya no está Pendiente.');return;}
   const anticipo=Number(v.anticipo||0);
@@ -12441,7 +12461,7 @@ function cancelarReservaConDevolucion(id,desdeLP){
 }
 // Confirma que el Administrador ya revisó/corrigió la contabilidad de una venta anulada
 async function marcarAjusteContableVenta(id){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador (Edwin) puede confirmar esto.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador (Edwin) puede confirmar esto.');return;}
   const v=ventas.find(x=>x.id===id);
   if(!v)return;
   if(!confirm('¿Confirmás que ya revisaste/ajustaste la contabilidad (Débito/Crédito de Inventario) de esta venta anulada?'))return;
@@ -13085,8 +13105,8 @@ function showContTab(t){
   const tabBan=document.getElementById('tab-bancos');
   if(tabBan)tabBan.style.display=puedeVerBancos()?'inline-flex':'none';
   const tabJM=document.getElementById('tab-fondosjm'),tabGO=document.getElementById('tab-fondosgo');
-  if(tabJM)tabJM.style.display=(MODO==='admin'||MODO==='gerente1')?'inline-flex':'none';
-  if(tabGO)tabGO.style.display=(MODO==='admin'||MODO==='gerente2')?'inline-flex':'none';
+  if(tabJM)tabJM.style.display=(esAdminEd()||MODO==='gerente1')?'inline-flex':'none';
+  if(tabGO)tabGO.style.display=(esAdminEd()||MODO==='gerente1'||MODO==='gerente2')?'inline-flex':'none';
   ({caja:renderCaja,cuentas:renderCuentas,cd:renderComprobanteDiario,gastos:renderGastos,cajachica:renderCajaChicaMenor,planilla:renderPlanillaContable,comisiones:renderComisionesContable,catalogo:renderCatalogo,balance:renderBalance,estado:renderEstado,flujo:renderFlujo,periodos:renderPeriodosCerrados,auxiliares:renderAuxiliares,costosfijos:renderCostosFijos,proyeccion:renderProyeccion,posicionfinanciera:renderPosicionFinanciera,notasef:renderNotasEF,fondosjm:renderFondosJM,fondosgo:renderFondosGO,bancos:renderBancos})[t]?.();
 }
 
@@ -13134,7 +13154,7 @@ function ensurePosicionFinanciera(){
     };
   }
 }
-function pfPuedeEditar(){return MODO==='admin'||MODO==='coordinador';}
+function pfPuedeEditar(){return esAdminEd()||MODO==='coordinador';}
 // ======================== CONEXIÓN AUTOMÁTICA DE CASILLAS (Posición Financiera) ========================
 // Cada casilla de monto se puede dejar "manual" (se escribe a mano, como hasta ahora) o
 // "conectada" a un saldo real de otra hoja del sistema — en ese caso, el valor se recalcula
@@ -13218,7 +13238,7 @@ function ensureFondoPersonal(clave){
   return contData[clave];
 }
 function puedeEditarFondoPersonal(clave){
-  if(clave==='fondosJM')return MODO==='gerente1'||MODO==='admin';
+  if(clave==='fondosJM')return MODO==='gerente1'||esAdminEd();
   if(clave==='fondosGO')return MODO==='gerente2';
   return false;
 }
@@ -13245,7 +13265,7 @@ function renderFondoPersonalGenerico(clave,titulo,soloLecturaPara){
   <div style="display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap">
     ${puedeEditar?`<button class="btn btn-primary" onclick="abrirModalFondoPersonal('${clave}')"><i class="ti ti-plus"></i>Nuevo movimiento</button>`:''}
     <button class="btn" onclick="exportExcelFondoPersonal('${clave}')"><i class="ti ti-download"></i>Excel</button>
-    ${MODO==='admin'?`<button class="btn" onclick="abrirHistorialFondoPersonal('${clave}')" style="color:var(--purple);border-color:var(--purple)"><i class="ti ti-history"></i>Historial</button>
+    ${(esAdminEd()||MODO==='gerente1')?`<button class="btn" onclick="abrirHistorialFondoPersonal('${clave}')" style="color:var(--purple);border-color:var(--purple)"><i class="ti ti-history"></i>Historial</button>
     <button class="btn" onclick="reiniciarFondoPersonalConHistorial('${clave}','${titulo}')" style="color:var(--red);border-color:var(--red)"><i class="ti ti-eraser"></i>Reiniciar (nueva cuenta)</button>`:''}
   </div>
   <table class="tbl">
@@ -13304,7 +13324,7 @@ function abrirHistorialFondoPersonal(clave){
         <div id="hfp-${h.id}" style="display:none;padding:0 1rem 1rem">
           <div style="display:flex;gap:6px;justify-content:flex-end;margin-bottom:6px">
             <button class="btn btn-sm" onclick="imprimirHistorialFondo('${clave}','${h.id}')"><i class="ti ti-printer"></i> Imprimir</button>
-            ${MODO==='admin'&&h.id===ultimoId?`<button class="btn btn-sm" style="color:var(--amber);border-color:var(--amber)" onclick="deshacerCierreFondo('${clave}','${h.id}')" title="Devuelve estos movimientos a la hoja y quita este cierre"><i class="ti ti-arrow-back-up"></i> Deshacer este cierre</button>`:''}
+            ${esAdminEd()&&h.id===ultimoId?`<button class="btn btn-sm" style="color:var(--amber);border-color:var(--amber)" onclick="deshacerCierreFondo('${clave}','${h.id}')" title="Devuelve estos movimientos a la hoja y quita este cierre"><i class="ti ti-arrow-back-up"></i> Deshacer este cierre</button>`:''}
           </div>
           <div style="overflow-x:auto"><table class="tbl" style="font-size:12px;min-width:640px">
             <thead><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th><th>Clasificación</th><th>Placa</th><th>Forma</th><th style="text-align:right">Monto</th><th style="text-align:right">Saldo</th></tr></thead>
@@ -13335,7 +13355,7 @@ function imprimirHistorialFondo(clave,hid){
   <script>window.onload=function(){window.print();}<\/script></body></html>`);w.document.close();
 }
 async function deshacerCierreFondo(clave,hid){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador.');return;}
   const hist=contData[clave+'Historial']||[];const h=hist.find(x=>x.id===hid);if(!h)return;
   if(!confirm(`¿Deshacer el cierre del ${h.fechaCierre}?\n\nLos ${(h.movimientos||[]).length} movimientos vuelven a la hoja (junto con lo que se haya agregado después) y este cierre se quita del historial.`))return;
   const actuales=ensureFondoPersonal(clave);const ids=new Set(actuales.map(x=>x.id));
@@ -13782,7 +13802,7 @@ function opcionesVehiculoReferenciaDiario(){
   return[...propios,...ger,...consig].sort((a,b)=>a.label.localeCompare(b.label));
 }
 function abrirModalDiario(id){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ No tenés permisos para registrar comprobantes de diario.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ No tenés permisos para registrar comprobantes de diario.');return;}
   const d=id?getComprobantesDiario().find(x=>x.id===id):null;
   document.getElementById('mdia-id').value=d?d.id:'';
   document.getElementById('mdia-title').innerHTML=d?`<i class="ti ti-book"></i> Editar ${d.numero}`:`<i class="ti ti-book"></i> Nuevo Comprobante de Diario`;
@@ -13888,7 +13908,7 @@ function aplicarLineaDiario(linea,fecha,numero,concepto,vehiculoRefInfo){
   return{tipo:'sinAplicar',codigo,nombreCuenta};
 }
 async function guardarComprobanteDiario(){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ No tenés permisos.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ No tenés permisos.');return;}
   const fecha=document.getElementById('mdia-fecha').value;
   const concepto=document.getElementById('mdia-concepto').value.trim();
   if(!fecha){alert('La fecha es obligatoria.');return;}
@@ -13957,7 +13977,7 @@ function verComprobanteDiario(id){
     </table>
     <p style="font-size:11px;color:var(--text3);margin-top:.75rem">Registrado por ${d.creadoPor||'—'} el ${d.fechaRegistro||'—'}.</p>`;
   const foot=document.getElementById('mdiav-foot');
-  if(foot)foot.innerHTML=`<button class="btn" onclick="closeOv('ov-diario-ver')">Cerrar</button>${(MODO==='admin'||MODO==='coordinador')?`<button class="btn btn-primary" onclick="closeOv('ov-diario-ver');abrirModalDiario('${d.id}')"><i class="ti ti-edit"></i>Editar</button>`:''}`;
+  if(foot)foot.innerHTML=`<button class="btn" onclick="closeOv('ov-diario-ver')">Cerrar</button>${(esAdminEd()||MODO==='coordinador')?`<button class="btn btn-primary" onclick="closeOv('ov-diario-ver');abrirModalDiario('${d.id}')"><i class="ti ti-edit"></i>Editar</button>`:''}`;
   openOv('ov-diario-ver');
 }
 async function eliminarComprobanteDiario(id){
@@ -14043,7 +14063,7 @@ function renderComprobanteDiario(){
           <td style="font-size:12px;color:var(--text2)">${d.creadoPor||'—'}</td>
           <td onclick="event.stopPropagation()"><div class="tbl-actions">
             <button class="btn btn-sm" onclick="verComprobanteDiario('${d.id}')" title="Ver detalle"><i class="ti ti-eye"></i></button>
-            ${(MODO==='admin'||MODO==='coordinador')?`<button class="btn btn-sm" style="color:var(--blue);border-color:var(--blue)" onclick="abrirModalDiario('${d.id}')" title="Editar (revierte lo viejo y aplica lo nuevo)"><i class="ti ti-edit"></i></button>`:''}
+            ${(esAdminEd()||MODO==='coordinador')?`<button class="btn btn-sm" style="color:var(--blue);border-color:var(--blue)" onclick="abrirModalDiario('${d.id}')" title="Editar (revierte lo viejo y aplica lo nuevo)"><i class="ti ti-edit"></i></button>`:''}
             ${MODO==='admin'?`<button class="btn btn-sm btn-danger" onclick="eliminarComprobanteDiario('${d.id}')" title="Eliminar (revierte los movimientos generados)"><i class="ti ti-trash"></i></button>`:''}
           </div></td>
         </tr>`;
@@ -14067,7 +14087,7 @@ function convertirMontoCuentaACS(){
 }
 function abrirModalCuenta(id,tipoDefault){
   const c=id?(contData.cuentas||[]).find(x=>x.id===id):null;
-  document.getElementById('mcta-title').textContent=id?((MODO==='admin'||MODO==='coordinador')?'Editar cuenta':'Ver cuenta (comprobante)'):'Registrar cuenta';
+  document.getElementById('mcta-title').textContent=id?((esAdminEd()||MODO==='coordinador')?'Editar cuenta':'Ver cuenta (comprobante)'):'Registrar cuenta';
   document.getElementById('mcta-id').value=id||'';
   document.getElementById('mcta-fecha').value=c?c.fecha:hoyLocal();
   document.getElementById('mcta-vence').value=c?c.vence||'':'';
@@ -14083,11 +14103,11 @@ function abrirModalCuenta(id,tipoDefault){
   [0,1,2].forEach(i=>{const d=document.getElementById('mcta-pf-dest-'+i),m=document.getElementById('mcta-pf-monto-'+i);if(d)d.value='';if(m)m.value='';});
   const pfBox=document.getElementById('mcta-pf-box');if(pfBox)pfBox.style.display=(c&&String(c.tipo||'').startsWith('CxC'))?'block':'none';
   const histEl=document.getElementById('mcta-pagos-hist');
-  if(histEl)histEl.innerHTML=(c&&c.historialPagos&&c.historialPagos.length)?'<b>Pagos registrados:</b><br>'+c.historialPagos.map((p,ix)=>`${p.fecha} — ${fmtD(p.monto)}${p.recibo?' — Recibo '+p.recibo:''} (${p.registradoPor||''})${Array.isArray(p.formas)&&p.formas.length?' — <b>'+p.formas.map(f=>(CXC_DEST_TXT[f.dest]||f.dest)+' '+fmtD(f.monto)).join(' + ')+'</b>':''}${String(c.tipo||'').startsWith('CxC')&&(MODO==='admin'||MODO==='coordinador')?` <button class="btn btn-sm" style="padding:0 6px;font-size:10px" onclick="editarFormasPagoCuenta('${c.id}',${ix})">${Array.isArray(p.formas)&&p.formas.length?'✏️ Cambiar forma de pago':'➕ Registrar cómo se pagó'}</button>`:''}`).join('<br>'):'';
+  if(histEl)histEl.innerHTML=(c&&c.historialPagos&&c.historialPagos.length)?'<b>Pagos registrados:</b><br>'+c.historialPagos.map((p,ix)=>`${p.fecha} — ${fmtD(p.monto)}${p.recibo?' — Recibo '+p.recibo:''} (${p.registradoPor||''})${Array.isArray(p.formas)&&p.formas.length?' — <b>'+p.formas.map(f=>(CXC_DEST_TXT[f.dest]||f.dest)+' '+fmtD(f.monto)).join(' + ')+'</b>':''}${String(c.tipo||'').startsWith('CxC')&&(esAdminEd()||MODO==='coordinador')?` <button class="btn btn-sm" style="padding:0 6px;font-size:10px" onclick="editarFormasPagoCuenta('${c.id}',${ix})">${Array.isArray(p.formas)&&p.formas.length?'✏️ Cambiar forma de pago':'➕ Registrar cómo se pagó'}</button>`:''}`).join('<br>'):'';
   const pagoBox=document.getElementById('mcta-pago-box');
-  if(pagoBox)pagoBox.style.display=(c&&(MODO==='admin'||MODO==='coordinador'))?'block':'none';
+  if(pagoBox)pagoBox.style.display=(c&&(esAdminEd()||MODO==='coordinador'))?'block':'none';
   // Ver el comprobante/detalle es libre para todos; modificar una cuenta existente es solo del Administrador (req #17)
-  const soloLectura=!!c&&MODO!=='admin'&&MODO!=='coordinador';
+  const soloLectura=!!c&&!esAdminEd()&&MODO!=='coordinador';
   ['mcta-fecha','mcta-vence','mcta-tipo','mcta-estado','mcta-monto','mcta-saldo','mcta-persona','mcta-desc'].forEach(idc=>{
     const el=document.getElementById(idc);if(el)el.disabled=soloLectura;
   });
@@ -14156,7 +14176,7 @@ async function guardarFormasPagoCuenta(cuentaId,ix){
 }
 function guardarCuenta(){
   const idExistente=document.getElementById('mcta-id').value;
-  if(idExistente&&MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede modificar una cuenta existente.');return;}
+  if(idExistente&&!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede modificar una cuenta existente.');return;}
   const monto=document.getElementById('mcta-monto').value;
   if(!monto){alert('El monto es obligatorio');return;}
   const previa=idExistente?(contData.cuentas||[]).find(x=>x.id===idExistente):null;
@@ -14200,7 +14220,7 @@ function _refrescarAuxYCont(cuenta,desde,hasta){
   setTimeout(()=>{try{abrirAuxiliarCuenta(cuenta,desde,hasta);}catch(e){}try{if(typeof contTab!=='undefined')showContTab(contTab);}catch(e){}},300);
 }
 function agregarDesdeAuxiliar(cuenta,desde,hasta){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede agregar registros.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede agregar registros.');return;}
   closeOv('ov-auxiliar');
   if(cuenta==='caja'||cuenta==='banco'){abrirModalRecibo();const md=document.getElementById('mrec-medio');if(md)md.value=cuenta==='caja'?'Caja (efectivo)':'Banco (transferencia)';return;}
   if(cuenta==='inventario'){abrirModalVehiculo();return;}
@@ -14245,7 +14265,7 @@ function delCuenta(id){
 // Registra un pago (parcial o total) contra cualquier cuenta por cobrar/pagar — reduce el
 // saldo, guarda el historial de pagos, y marca "Pagada" sola cuando el saldo llega a $0.
 async function registrarPagoCuenta(id){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador o Coordinador pueden registrar pagos.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador o Coordinador pueden registrar pagos.');return;}
   const c=(contData.cuentas||[]).find(x=>x.id===id);
   if(!c)return;
   const montoStr=prompt(`Saldo actual: ${fmtD(c.saldo)}\n\n¿Cuánto se pagó/cobró ahora? (dejalo así si es el total)`,c.saldo);
@@ -14266,7 +14286,7 @@ async function registrarPagoCuenta(id){
 }
 // El Administrador valida una Cuenta por Cobrar creada desde Rendición de Operaciones (req #22)
 async function validarCxCRendicion(id){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede validar esta cuenta.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede validar esta cuenta.');return;}
   const c=(contData.cuentas||[]).find(x=>x.id===id);
   if(!c)return;
   if(!confirm(`¿Validar esta Cuenta por Cobrar de ${fmtD(c.monto)} (${c.persona})?`))return;
@@ -14281,7 +14301,7 @@ async function validarCxCRendicion(id){
 // Crea una cuenta CxC-Empleado en $0 para cada empleado del sistema que todavía no tenga una —
 // así siempre aparecen todos en la lista, listos para cargarles algo cuando haga falta.
 async function agregarTodosEmpleadosCxC(){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador o Coordinador pueden hacer esto.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador o Coordinador pueden hacer esto.');return;}
   contData.cuentas=contData.cuentas||[];
   const existentes=new Set(contData.cuentas.filter(c=>c.tipo==='CxC-Empleado').map(c=>c.persona));
   let agregados=0;
@@ -14313,7 +14333,7 @@ function bancoTasa(){try{return Number(getRendicionConfig().tasaCambio||36.5)||3
 function fmtBanco(k,n){return bancoEsNIO(k)?'C$ '+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):fmtD(n);}
 function bancoSaldoUSD(k,hasta){const s=bancoSaldo(k,hasta);return bancoEsNIO(k)?s/bancoTasa():s;}
 function puedeVerBancos(){return['admin','gerente1','gerente2','coordinador'].includes(MODO);}
-function puedeMoverBancos(){return MODO==='admin'||MODO==='gerente1';}
+function puedeMoverBancos(){return esAdminEd()||MODO==='gerente1';}
 function bancoSaldoInicial(k){const x=(contData.bancosSaldoInicial||[]).find(b=>b.id===k);return x?{monto:Number(x.monto||0),fecha:x.fecha||''}:{monto:0,fecha:''};}
 // Ingresos que vienen del Reporte de Caja (columnas BAC D.Julio, BAC Gisselle, La Fise, Ficohsa)
 function bancosMovsDesdeCaja(){
@@ -14786,12 +14806,12 @@ function filasAbonosCxC(c,ncols){
     <td style="text-align:right;color:var(--blue);font-weight:600">${esCxP?fmtD(f.monto):''}</td>
     <td style="text-align:right;color:var(--green);font-weight:600">${esCxP?'':fmtD(f.monto)}</td>
     <td style="text-align:right;font-weight:700">${fmtD(Math.max(0,saldo))}</td>
-    <td colspan="4" style="text-align:right">${f.idx!=null&&(MODO==='admin'||MODO==='coordinador')?`<button class="btn btn-sm" title="Corregir este ${esCxP?'pago':'abono'}" onclick="event.stopPropagation();corregirAbonoCuenta('${c.id}',${f.idx})"><i class="ti ti-edit"></i></button>`:''}</td></tr>`;}).join('');
+    <td colspan="4" style="text-align:right">${f.idx!=null&&(esAdminEd()||MODO==='coordinador')?`<button class="btn btn-sm" title="Corregir este ${esCxP?'pago':'abono'}" onclick="event.stopPropagation();corregirAbonoCuenta('${c.id}',${f.idx})"><i class="ti ti-edit"></i></button>`:''}</td></tr>`;}).join('');
 }
 // Corregir (o quitar) un abono/pago ya registrado en una cuenta: monto, fecha y recibo.
 // El saldo y el estado de la cuenta se recalculan solos.
 async function corregirAbonoCuenta(id,idx){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede corregir abonos.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede corregir abonos.');return;}
   const c=(contData.cuentas||[]).find(x=>x.id===id);if(!c||!Array.isArray(c.historialPagos))return;
   const p=c.historialPagos[idx];if(!p)return;
   const mStr=prompt(`Corregir abono de ${c.persona||''} (${p.fecha||''}, recibo ${p.recibo||'—'})\n\nMonto correcto (US$). Poné 0 para QUITAR este abono:`,String(p.monto));
@@ -14820,7 +14840,7 @@ function tablaCxCBancos(tblRows){
   const todas=(contData.cuentas||[]).filter(c=>c.tipo==='CxC-Banco');
   const pend=todas.filter(cxcBancoPendiente).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''));
   const hist=todas.filter(c=>!cxcBancoPendiente(c));
-  const puede=MODO==='admin'||MODO==='coordinador';
+  const puede=esAdminEd()||MODO==='coordinador';
   const total=pend.reduce((s,c)=>s+Number(c.saldo||0),0);
   const porBanco={};pend.forEach(c=>{const b=bancoDeCxC(c)||'Sin asignar';porBanco[b]=(porBanco[b]||0)+Number(c.saldo||0);});
   const selBanco=c=>{const b=bancoDeCxC(c);
@@ -14966,9 +14986,9 @@ function renderCuentas(){
     <td><span class="badge badge-${estColor[c.estado]||'gray'}">${c.estado==='Pendiente Validación'?'🕒 Pend. Validación':c.estado}</span></td>
     <td style="font-size:12px">${origenCuenta(c)}</td>
     <td onclick="event.stopPropagation()"><div class="tbl-actions">
-      ${c.estado==='Pendiente Validación'&&(MODO==='admin'||MODO==='coordinador')?`<button class="btn btn-sm btn-success" onclick="validarCxCRendicion('${c.id}')" title="Validar"><i class="ti ti-check"></i></button>`:''}
-      ${c.estado!=='Pagada'&&(MODO==='admin'||MODO==='coordinador')?`<button class="btn btn-sm btn-success" onclick="registrarPagoCuenta('${c.id}')" title="Registrar pago"><i class="ti ti-cash"></i></button>`:''}
-      <button class="btn btn-sm" onclick="abrirModalCuenta('${c.id}')" title="${(MODO==='admin'||MODO==='coordinador')?'Editar':'Ver'}"><i class="ti ti-${(MODO==='admin'||MODO==='coordinador')?'edit':'eye'}"></i></button>
+      ${c.estado==='Pendiente Validación'&&(esAdminEd()||MODO==='coordinador')?`<button class="btn btn-sm btn-success" onclick="validarCxCRendicion('${c.id}')" title="Validar"><i class="ti ti-check"></i></button>`:''}
+      ${c.estado!=='Pagada'&&(esAdminEd()||MODO==='coordinador')?`<button class="btn btn-sm btn-success" onclick="registrarPagoCuenta('${c.id}')" title="Registrar pago"><i class="ti ti-cash"></i></button>`:''}
+      <button class="btn btn-sm" onclick="abrirModalCuenta('${c.id}')" title="${(esAdminEd()||MODO==='coordinador')?'Editar':'Ver'}"><i class="ti ti-${(esAdminEd()||MODO==='coordinador')?'edit':'eye'}"></i></button>
       ${MODO==='admin'?`<button class="btn btn-sm btn-danger" onclick="delCuenta('${c.id}')"><i class="ti ti-trash"></i></button>`:''}
     </div></td></tr>`;
   // Cada tipo de cuenta se muestra en su PROPIA hoja/tabla, separada de las demás — no todas
@@ -15220,7 +15240,7 @@ function renderGastos(){
   const totNoOp=noOp.reduce((s,g)=>s+g.monto,0);
   const tblG=g=>`<tr>
     <td>${g.fecha}</td>
-    <td>${(MODO==='admin'||MODO==='coordinador')?`<select onchange="reasignarCuentaGasto('${g.id}',this.value)" style="font-size:11px;padding:3px 5px;max-width:170px">${opcionesCuentaGastoPlano(g.cat)}</select>`:`<span style="font-size:12px">${g.cat}</span>`}</td>
+    <td>${(esAdminEd()||MODO==='coordinador')?`<select onchange="reasignarCuentaGasto('${g.id}',this.value)" style="font-size:11px;padding:3px 5px;max-width:170px">${opcionesCuentaGastoPlano(g.cat)}</select>`:`<span style="font-size:12px">${g.cat}</span>`}</td>
     <td><span class="badge badge-${g.medio.includes('Banco')?'blue':g.medio.includes('Tarjeta')?'purple':'gray'}">${g.medio}</span></td>
     <td>${g.beneficiario||'—'}</td><td style="font-size:12px;color:var(--text2)">${g.ref||'—'}</td>
     <td style="font-weight:600;color:var(--red)">${fmtD(g.monto)}</td>
@@ -15479,7 +15499,7 @@ function verDetalleVentaEstado(ventaId){
   if(!v)return;
   const vh=buscarVehiculoOConsig(v.vehiculoId);
   const vnd=clientes.find(c=>c.id===v.vendedorId);
-  const esAdmin=(MODO==='admin'||MODO==='coordinador');
+  const esAdmin=(esAdminEd()||MODO==='coordinador');
   document.getElementById('comprobante-body').innerHTML=`
   <div style="padding:1.25rem">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem;border-bottom:2px solid var(--border);padding-bottom:1rem">
@@ -15508,7 +15528,7 @@ function verDetalleVentaEstado(ventaId){
   openOv('ov-comprobante');
 }
 async function guardarDetalleVentaEstado(ventaId){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede modificar este rubro.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede modificar este rubro.');return;}
   const v=ventas.find(x=>x.id===ventaId);
   if(!v)return;
   v.precio=parseFloat(document.getElementById('detven-precio').value||0);
@@ -15553,7 +15573,7 @@ function imprimirEstadoResultado(desde,hasta){
   win2.onload=()=>{win2.focus();win2.print();};
 }
 async function cerrarEstadoResultado(desde,hasta){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador puede cerrar el Estado de Resultado.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador puede cerrar el Estado de Resultado.');return;}
   const enRango=fecha=>!fecha||(fecha>=desde&&fecha<=hasta);
   const vtasC=ventas.filter(v=>v.estado==='Completada'&&enRango(v.fecha));
   const ingresosVentas=vtasC.reduce((s,v)=>s+Number(v.precio),0);
@@ -15594,7 +15614,7 @@ async function dropCuentaEnSeccion(e,seccion){
   e.currentTarget.style.background='';
   const cuenta=_cuentaArrastrada||e.dataTransfer.getData('text/plain');
   if(!cuenta)return;
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ No tenés permisos para reclasificar cuentas.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ No tenés permisos para reclasificar cuentas.');return;}
   contData.clasificacionCuentasER=contData.clasificacionCuentasER||{};
   contData.clasificacionCuentasER[cuenta]=seccion;
   await saveOne('contable',{id:'main',...contData});
@@ -15615,7 +15635,7 @@ async function dropCuentaPersonalizadaBalance(e,tipo,seccion){
   e.currentTarget.style.background='';
   const cuenta=_cuentaBalanceArrastrada||e.dataTransfer.getData('text/plain');
   if(!cuenta)return;
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ No tenés permisos para reclasificar cuentas.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ No tenés permisos para reclasificar cuentas.');return;}
   const cp=(contData.cuentasPersonalizadas||[]).find(c=>c.nombre===cuenta);
   if(!cp){_cuentaBalanceArrastrada=null;return;}
   if(cp.tipo!==tipo){alert(`Esa cuenta es de tipo "${cp.tipo}" — no se puede mover a la sección de "${tipo}".`);_cuentaBalanceArrastrada=null;return;}
@@ -15923,10 +15943,10 @@ function renderEstado(calc){
       </label>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      ${MODO==='admin'?`<button class="btn" onclick="corregirCategoriasRendicionAntiguas()" style="color:var(--purple);border-color:var(--purple)" title="Corrige gastos viejos de Rendición que quedaron mal clasificados"><i class="ti ti-tool"></i>Corregir cuentas de Rendición</button>`:''}
+      ${esAdminEd()?`<button class="btn" onclick="corregirCategoriasRendicionAntiguas()" style="color:var(--purple);border-color:var(--purple)" title="Corrige gastos viejos de Rendición que quedaron mal clasificados"><i class="ti ti-tool"></i>Corregir cuentas de Rendición</button>`:''}
       <button class="btn" onclick="abrirERHorizontal('${desde}','${hasta}')" style="color:#0B6E6E;border-color:#0B6E6E" title="Mismo Estado de Resultado, con cada mes del período en una columna"><i class="ti ti-table-column"></i>Ver por mes (horizontal)</button>
       <button class="btn" onclick="imprimirEstadoResultado('${desde}','${hasta}')"><i class="ti ti-printer"></i>Imprimir</button>
-      ${MODO==='admin'?`<button class="btn btn-success" onclick="cerrarEstadoResultado('${desde}','${hasta}')"><i class="ti ti-archive"></i>Cerrar y archivar este período</button>`:''}
+      ${esAdminEd()?`<button class="btn btn-success" onclick="cerrarEstadoResultado('${desde}','${hasta}')"><i class="ti ti-archive"></i>Cerrar y archivar este período</button>`:''}
     </div>
   </div>
   ${(contData.estadosResultadoCerrados||[]).length?`<div class="card" id="er-historial-cierres-card" style="margin-bottom:1rem">
@@ -17184,7 +17204,7 @@ function getPoliticasComentarios(){if(!contData.politicasComentarios)contData.po
 async function renderPoliticas(){
   const cargaOk=await cargarPoliticasDocs(); // solo esta página paga el costo de traer los documentos
   const btnSubir=document.getElementById('pol-btn-subir');
-  if(btnSubir)btnSubir.style.display=MODO==='admin'?'block':'none';
+  if(btnSubir)btnSubir.style.display=esAdminEd()?'block':'none';
   if(!cargaOk){
     document.getElementById('pol-lista-docs').innerHTML=`<div style="text-align:center;padding:1.5rem">
       <p style="color:var(--red);font-weight:600"><i class="ti ti-wifi-off"></i> No se pudieron cargar los documentos por un problema de conexión.</p>
@@ -17205,13 +17225,13 @@ async function renderPoliticas(){
       <td><div class="tbl-actions">
         <button class="btn btn-sm" onclick="visualizarDocumentoPolitica('${d.id}')" title="Visualizar"><i class="ti ti-eye"></i></button>
         <button class="btn btn-sm" onclick="descargarDocumentoPolitica('${d.id}')" title="Descargar"><i class="ti ti-download"></i></button>
-        ${MODO==='admin'?`<button class="btn btn-sm" onclick="renombrarDocumentoPolitica('${d.id}')" title="Renombrar"><i class="ti ti-edit"></i></button>`:''}
+        ${esAdminEd()?`<button class="btn btn-sm" onclick="renombrarDocumentoPolitica('${d.id}')" title="Renombrar"><i class="ti ti-edit"></i></button>`:''}
         ${MODO==='admin'?`<button class="btn btn-sm btn-danger" onclick="eliminarDocumentoPolitica('${d.id}')" title="Eliminar"><i class="ti ti-trash"></i></button>`:''}
       </div></td>
     </tr>`).join('')}</tbody>
   </table>`:'<p style="text-align:center;color:var(--text3);padding:1rem">Todavía no hay ningún documento subido.</p>';
   const comentarios=getPoliticasComentarios().slice().sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
-  const puedeMarcarLeido=MODO==='admin'||MODO==='gerente1'||MODO==='gerente2';
+  const puedeMarcarLeido=esAdminEd()||MODO==='gerente1'||MODO==='gerente2';
   document.getElementById('pol-lista-comentarios').innerHTML=comentarios.length?comentarios.map(c=>`
     <div style="background:${c.leido?'var(--surface2)':'var(--amber-light)'};border-radius:var(--radius);padding:.75rem 1rem;margin-bottom:.5rem">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
@@ -17278,7 +17298,7 @@ async function comprimirPDFDataUrl(dataUrl,alProgreso){
   return despues<antes*0.95?{dataUrl:nuevo,antes,despues,comprimido:true}:{dataUrl,antes,despues:antes,comprimido:false};
 }
 async function comprimirDocumentosExistentes(){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador puede hacer esto.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador puede hacer esto.');return;}
   const docs=getPoliticasDocs();
   if(!docs.length){alert('No hay documentos.');return;}
   if(!confirm(`Se van a comprimir los ${docs.length} documento(s) que ya están subidos.\n\nPuede tardar uno o dos minutos — no cierres esta pantalla mientras tanto.\n\n¿Continuar?`))return;
@@ -17399,7 +17419,7 @@ async function visualizarDocumentoPolitica(id){
   }
 }
 async function renombrarDocumentoPolitica(id){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador puede renombrar documentos.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador puede renombrar documentos.');return;}
   const d=getPoliticasDocs().find(x=>x.id===id);
   if(!d)return;
   const punto=d.nombre.lastIndexOf('.');
@@ -17855,7 +17875,7 @@ function getCalifObj(mes,nombre){
   return{texto:raw.texto||'',color:raw.color||'#495057',negrilla:!!raw.negrilla,custom:true};
 }
 async function setCalifPizarra(mes,nombre,valor){
-  if(MODO!=='admin'){alert('⛔ Solo Edwin (Administrador) puede asignar la calificación.');renderPizBitacora();return;}
+  if(!esAdminEd()){alert('⛔ Solo Edwin (Administrador) puede asignar la calificación.');renderPizBitacora();return;}
   if(!contData.pizarraCalificaciones)contData.pizarraCalificaciones={};
   if(!contData.pizarraCalificaciones[mes])contData.pizarraCalificaciones[mes]={};
   if(valor==='')contData.pizarraCalificaciones[mes][nombre]=null;
@@ -17992,7 +18012,7 @@ function getPizarraPersonalSiempreVisible(){
   return contData.pizarraPersonalVisible;
 }
 function abrirGestionPersonalPizarra(){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ No tenés permiso para esto.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ No tenés permiso para esto.');return;}
   const actuales=getPizarraPersonalSiempreVisible();
   const todos=PIZARRA_NOMBRES_CANONICOS.filter(n=>n!=='Edwin Hernández'&&n!=='Otros');
   const html=`<div style="padding:1.25rem;max-width:340px">
@@ -18041,7 +18061,7 @@ function renderPizBitacora(){
   const totC=filas.reduce((s,f)=>s+f.compras,0);
   const totR=filas.reduce((s,f)=>s+f.reservas,0);
   const totOps=(totV+totC+totR)||1;
-  const esAdmin=(MODO==='admin'||MODO==='coordinador');
+  const esAdmin=(esAdminEd()||MODO==='coordinador');
 
   const lapiz=(cat,nombre)=>esAdmin?`<i class="ti ti-pencil" style="font-size:14px;color:var(--text3);cursor:pointer;margin-left:4px" onclick="event.stopPropagation();editarAjusteBitacora('${cat}','${nombre.replace(/'/g,"\\'")}')" title="Editar (solo Admin)"></i>`:'';
   // Caja tipo Excel: cada número siempre en su cuadrito. Amarillo cuando hay al menos 1
@@ -18068,7 +18088,7 @@ function renderPizBitacora(){
     const esOpcionEstandar=!calif.custom&&OPCIONES_CALIF_PIZARRA.includes(calif.texto);
     // Gerencia no se califica (no aplica evaluar productividad a Gerencia).
     const celdaCalif=f.nombre==='Gerencia'?'':(
-      MODO==='admin'
+      esAdminEd()
       ?`<select onchange="manejarCambioCalifPizarra(this,'${mes}','${f.nombre.replace(/'/g,"\\'")}')" style="width:100%;padding:6px 8px;border-radius:6px;border:1.5px solid ${calif.texto?calif.color:'#ccc'};background:${calif.texto?calif.color+'22':'#fff'};color:${calif.texto?calif.color:'#666'};font-weight:${calif.negrilla?'800':'500'};font-size:12px;cursor:pointer">
           <option value="" ${!calif.texto?'selected':''}>— Sin calificar —</option>
           ${OPCIONES_CALIF_PIZARRA.map(o=>`<option value="${o}" ${esOpcionEstandar&&calif.texto===o?'selected':''}>${o}</option>`).join('')}
@@ -18100,7 +18120,7 @@ function renderPizBitacora(){
     <div style="background:#4A90D9;color:#fff;display:flex;align-items:center;justify-content:center;position:relative;padding:14px;text-transform:uppercase">
       <span style="font-weight:800;font-size:21px;letter-spacing:.03em;text-align:center">Reporte de Operaciones — ${mesLabel}</span>
       <div style="position:absolute;right:14px;display:flex;gap:6px">
-        ${(MODO==='admin'||MODO==='coordinador')?`<button onclick="abrirGestionPersonalPizarra()" title="Elegir quién aparece siempre en la lista, aunque esté en cero" style="background:rgba(255,255,255,.2);border:1.5px solid rgba(255,255,255,.5);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12px;text-transform:none;letter-spacing:0;display:flex;align-items:center;gap:5px"><i class="ti ti-users"></i>Mostrar/Ocultar personal</button>`:''}
+        ${(esAdminEd()||MODO==='coordinador')?`<button onclick="abrirGestionPersonalPizarra()" title="Elegir quién aparece siempre en la lista, aunque esté en cero" style="background:rgba(255,255,255,.2);border:1.5px solid rgba(255,255,255,.5);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12px;text-transform:none;letter-spacing:0;display:flex;align-items:center;gap:5px"><i class="ti ti-users"></i>Mostrar/Ocultar personal</button>`:''}
         <button onclick="imprimirPizarra()" title="Imprimir esta pizarra tal cual se ve, con sus colores y totales" style="background:rgba(255,255,255,.2);border:1.5px solid rgba(255,255,255,.5);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12px;text-transform:none;letter-spacing:0;display:flex;align-items:center;gap:5px"><i class="ti ti-printer"></i>Imprimir</button>
       </div>
     </div>
@@ -18229,7 +18249,7 @@ function renderGraficaPizarra(){
 
 let _bitEditCtx=null;
 function editarAjusteBitacora(categoria,nombre){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede modificar la Bitácora manualmente.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede modificar la Bitácora manualmente.');return;}
   if(!contData.pizarraAjustes)contData.pizarraAjustes={ventas:{},compras:{},reservas:{}};
   const actual=contData.pizarraAjustes[categoria]?.[nombre];
   _bitEditCtx={categoria,nombre};
@@ -18419,7 +18439,7 @@ function toggleMcpMayorPadre(){
   }
 }
 function abrirModalCuentaPersonalizada(codigoExistente){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador puede crear/editar cuentas contables.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador puede crear/editar cuentas contables.');return;}
   const existente=codigoExistente?(contData.cuentasPersonalizadas||[]).find(c=>c.codigo===codigoExistente):null;
   document.getElementById('mcp-titulo').textContent=existente?'Editar cuenta contable':'Nueva cuenta contable';
   document.getElementById('mcp-codigo-original').value=codigoExistente||'';
@@ -18438,7 +18458,7 @@ function abrirModalCuentaPersonalizada(codigoExistente){
 }
 function editarCuentaPersonalizada(codigo){abrirModalCuentaPersonalizada(codigo);}
 async function guardarCuentaPersonalizada(){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador puede crear/editar cuentas contables.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador puede crear/editar cuentas contables.');return;}
   const codigoOriginal=document.getElementById('mcp-codigo-original').value;
   const codigo=document.getElementById('mcp-codigo').value.trim();
   const nombre=document.getElementById('mcp-nombre').value.trim();
@@ -18635,14 +18655,14 @@ function sembrarInventarioBodega(){
       if(contData.clasificacionCuentasBalance&&contData.clasificacionCuentasBalance[ll.nombre])delete contData.clasificacionCuentasBalance[ll.nombre];
       cambio=true;
     }
-    if(cambio&&(MODO==='admin'||MODO==='coordinador')){
+    if(cambio&&(esAdminEd()||MODO==='coordinador')){
       clearTimeout(window._semillaCuentasTimer);
       window._semillaCuentasTimer=setTimeout(()=>saveOne('contable',{id:'main',...contData}),1500);
     }
   }catch(e){console.warn('sembrarInventarioBodega',e);}
 }
 async function agregarMovCuentaPers(nombreCuenta,hasta){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede agregar registros a esta cuenta.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede agregar registros a esta cuenta.');return;}
   const c=(contData.cuentasPersonalizadas||[]).find(x=>x.nombre===nombreCuenta);
   if(!c)return;
   const fecha=document.getElementById('aux-mov-fecha').value;
@@ -18703,7 +18723,7 @@ function filaCuentaPersonalizada(c,color,nivel){
 // es el MISMO campo "mayor" que ya usan de verdad los cálculos del Estado de Resultado, así que
 // moverla acá también mueve el número real, no solo la posición en pantalla.
 async function moverCuentaPersonalizadaSeccion(codigo){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador puede reclasificar cuentas contables.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador puede reclasificar cuentas contables.');return;}
   const c=(contData.cuentasPersonalizadas||[]).find(x=>x.codigo===codigo);
   if(!c)return;
   if(c.tipo==='gasto')c.mayor=c.mayor==='7000'?'6000':'7000';
@@ -18716,7 +18736,7 @@ async function moverCuentaPersonalizadaSeccion(codigo){
 // sistema) para ponerle un nombre más específico — no afecta el saldo ni ningún cálculo, solo
 // cómo se muestra el nombre en pantalla.
 async function renombrarCuentaCatalogo(codigo,nombreActual){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador puede renombrar cuentas contables.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador puede renombrar cuentas contables.');return;}
   const nuevoNombre=prompt(`Nuevo nombre para la cuenta ${codigo}:`,nombreActual);
   if(nuevoNombre===null||!nuevoNombre.trim())return;
   contData.nombresCuentasCatalogo=contData.nombresCuentasCatalogo||{};
@@ -18727,7 +18747,7 @@ async function renombrarCuentaCatalogo(codigo,nombreActual){
 // Editar el número (código) de una cuenta del Catálogo que el sistema arma sola (como
 // "Inventario Gerencia / Taller"), por si el Administrador quiere ponerle otro número.
 async function editarCodigoCuentaCatalogo(clave,codigoActual){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador puede editar el número de una cuenta contable.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador puede editar el número de una cuenta contable.');return;}
   const nuevo=prompt('Nuevo número (código contable) para esta cuenta:',codigoActual);
   if(nuevo===null||!nuevo.trim())return;
   contData.codigosCuentasCatalogo=contData.codigosCuentasCatalogo||{};
@@ -18786,7 +18806,7 @@ function renderCatalogo(){
   const nombresPers=contData.nombresCuentasCatalogo||{};
   const cat=(code,name,val,tipo='activo')=>{
     const nombreFinal=nombresPers[code]||name;
-    return`<div class="cat-item"><div><span class="cat-code">${code}</span>${nombreFinal}${MODO==='admin'?` <i class="ti ti-pencil" style="font-size:10px;color:var(--text3);cursor:pointer" onclick="event.stopPropagation();renombrarCuentaCatalogo('${code}','${nombreFinal.replace(/'/g,"\\'")}')" title="Renombrar esta cuenta"></i>`:''}</div><span class="cat-saldo" style="color:${tipo==='activo'?'var(--green)':tipo==='pasivo'?'var(--red)':tipo==='ingreso'?'var(--blue)':'var(--amber)'}">${fmtD(val)}</span></div>`+filasHijas(code,tipo==='activo'?'var(--green)':tipo==='pasivo'?'var(--red)':tipo==='ingreso'?'var(--blue)':'var(--amber)',1);
+    return`<div class="cat-item"><div><span class="cat-code">${code}</span>${nombreFinal}${esAdminEd()?` <i class="ti ti-pencil" style="font-size:10px;color:var(--text3);cursor:pointer" onclick="event.stopPropagation();renombrarCuentaCatalogo('${code}','${nombreFinal.replace(/'/g,"\\'")}')" title="Renombrar esta cuenta"></i>`:''}</div><span class="cat-saldo" style="color:${tipo==='activo'?'var(--green)':tipo==='pasivo'?'var(--red)':tipo==='ingreso'?'var(--blue)':'var(--amber)'}">${fmtD(val)}</span></div>`+filasHijas(code,tipo==='activo'?'var(--green)':tipo==='pasivo'?'var(--red)':tipo==='ingreso'?'var(--blue)':'var(--amber)',1);
   };
 
   const activosPersCorrientes=cuentasPers.filter(c=>c.tipo==='activo'&&c.mayor==='1100');
@@ -18804,7 +18824,7 @@ function renderCatalogo(){
       ${cat('1105','CxC — Terceros',cxc_ter,'activo')}
       ${activosPersCorrientes.filter(sueltas).map(c=>filaCuentaPersonalizada(c,'var(--green)')).join('')}
       ${cat('1201','Inventario de vehículos',valorInv,'activo')}
-      ${(()=>{const codigoGer=(contData.codigosCuentasCatalogo&&contData.codigosCuentasCatalogo.gerTaller)||codigoLibre1200('1202');const nombreGer=(contData.nombresCuentasCatalogo&&contData.nombresCuentasCatalogo.gerTaller)||'Inventario Gerencia / Taller';return`<div class="cat-item"><div><span class="cat-code"${MODO==='admin'?` style="cursor:pointer" onclick="event.stopPropagation();editarCodigoCuentaCatalogo('gerTaller','${codigoGer}')" title="Editar el número de esta cuenta"`:''}>${codigoGer}</span>${nombreGer}${MODO==='admin'?` <i class="ti ti-pencil" style="font-size:10px;color:var(--text3);cursor:pointer" onclick="event.stopPropagation();renombrarCuentaCatalogo('gerTaller','${nombreGer.replace(/'/g,"\\'")}')" title="Renombrar esta cuenta"></i>`:''}</div><span class="cat-saldo" style="color:var(--green)">${fmtD(valorInvGer)}</span></div>`;})()}
+      ${(()=>{const codigoGer=(contData.codigosCuentasCatalogo&&contData.codigosCuentasCatalogo.gerTaller)||codigoLibre1200('1202');const nombreGer=(contData.nombresCuentasCatalogo&&contData.nombresCuentasCatalogo.gerTaller)||'Inventario Gerencia / Taller';return`<div class="cat-item"><div><span class="cat-code"${esAdminEd()?` style="cursor:pointer" onclick="event.stopPropagation();editarCodigoCuentaCatalogo('gerTaller','${codigoGer}')" title="Editar el número de esta cuenta"`:''}>${codigoGer}</span>${nombreGer}${esAdminEd()?` <i class="ti ti-pencil" style="font-size:10px;color:var(--text3);cursor:pointer" onclick="event.stopPropagation();renombrarCuentaCatalogo('gerTaller','${nombreGer.replace(/'/g,"\\'")}')" title="Renombrar esta cuenta"></i>`:''}</div><span class="cat-saldo" style="color:var(--green)">${fmtD(valorInvGer)}</span></div>`;})()}
       <div class="cat-item" style="background:var(--green-light);font-weight:700"><span>Total Activos Corrientes</span><span style="color:var(--green)">${fmtD(saldoCaja+saldoBanco+cxc_cli+cxc_ban+cxc_ter+valorInv+valorInvGer+totalActivosPersCorr)}</span></div>
       <div class="cat-group-title" style="padding-left:28px;font-size:10px">1200 — Activos No Corrientes</div>
       ${activosPersNoCorrientes.filter(sueltas).map(c=>filaCuentaPersonalizada(c,'var(--green)')).join('')}
@@ -18828,7 +18848,7 @@ function renderCatalogo(){
       ${cat('3001','Capital contable',capitalContable,'activo')}
       ${cat('3002','Utilidad del período',utilNeta,utilNeta>=0?'activo':'pasivo')}
       <div class="cat-item" style="background:var(--blue-light);font-weight:700"><span>TOTAL PASIVOS + CAPITAL</span><span style="color:var(--blue)">${fmtD(totalPasivos+totalPasivosPers+capitalContable)}</span></div>
-      ${MODO==='admin'?`<button class="btn btn-primary" onclick="abrirModalCuentaPersonalizada()" style="margin-top:1rem;width:100%"><i class="ti ti-plus"></i>Nueva cuenta contable</button>`:''}
+      ${esAdminEd()?`<button class="btn btn-primary" onclick="abrirModalCuentaPersonalizada()" style="margin-top:1rem;width:100%"><i class="ti ti-plus"></i>Nueva cuenta contable</button>`:''}
     </div>
     <div class="card">
       <div class="cat-group-title">4000 — INGRESOS</div>
@@ -19345,7 +19365,7 @@ function renderCtrlClientes(){
 // Permisos (req #6): todos pueden VER, pero solo quien registró el contacto o el Administrador
 // pueden editarlo o eliminarlo.
 function puedeEditarCtrlCliente(x){
-  if((MODO==='admin'||MODO==='coordinador'))return true;
+  if((esAdminEd()||MODO==='coordinador'))return true;
   if(!x||!x.registradoPor)return true; // registros antiguos sin dueño quedan abiertos a edición
   return x.registradoPor===getNombreUsuario();
 }
@@ -19602,7 +19622,7 @@ async function actualizarPresenciaGlobal(){
 // la próxima vez que sincronicen, se les cierra la sesión y tienen que volver a entrar,
 // obligándolos a cargar la versión más reciente del sistema.
 async function forzarCierreSesionTodos(){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador (Edwin) puede hacer esto.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador (Edwin) puede hacer esto.');return;}
   if(!confirm('¿Cerrar la sesión de TODOS los usuarios conectados ahora mismo (incluyendo pestañas viejas olvidadas)?\n\nA todos se les va a pedir volver a iniciar sesión — así se aseguran de que todos usen la versión más reciente del sistema.'))return;
   contData.forzarLogoutDesde=Date.now();
   await saveOne('contable',{id:'main',...contData});
@@ -19613,7 +19633,7 @@ async function forzarCierreSesionTodos(){
 // detalle de sus movimientos) usando las herramientas normales de "Nuevo gasto" y "Agregar
 // fondo recibido". Al cerrarla de nuevo, queda guardada correctamente en el historial.
 async function reabrirRendicionParaReconstruir(){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador (Edwin) puede hacer esto.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador (Edwin) puede hacer esto.');return;}
   const cfg=getRendicionConfig();
   const numActual=cfg.numeroActual||1;
   const movsActuales=getRendicionMovs();
@@ -19669,7 +19689,7 @@ function confirmarEntrarComoUsuario(){
   location.reload();
 }
 async function abrirUsuariosConectados(){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador (Edwin) puede ver esta pantalla.');return;}
+  if(MODO!=='admin'&&MODO!=='gerente1'){alert('⛔ Solo el Administrador o Don Julio pueden ver esta pantalla.');return;}
   openOv('ov-usuarios-conectados');
   const cont=document.getElementById('usuarios-conectados-lista');
   cont.innerHTML='Cargando…';
@@ -20948,7 +20968,7 @@ function renderAuxiliares(){
     <button class="btn btn-sm" onclick="cdImprimir('${cdFecha}')"><i class="ti ti-printer"></i>Imprimir</button>
     <button class="btn btn-sm" style="color:var(--purple);border-color:var(--purple)" onclick="abrirReciboManual()" title="Hacer un recibo a mano (ingreso o pago) e imprimirlo"><i class="ti ti-receipt"></i>Hacer recibo</button>
     ${!h.cerrado?`<button class="btn btn-sm" style="background:var(--green);color:#fff;border-color:var(--green)" onclick="cdCerrarDia()"><i class="ti ti-lock"></i>Cerrar día</button>`
-      :(MODO==='admin'?`<button class="btn btn-sm" onclick="cdReabrirDia()"><i class="ti ti-lock-open"></i>Reabrir</button>`:'')}
+      :(esAdminEd()?`<button class="btn btn-sm" onclick="cdReabrirDia()"><i class="ti ti-lock-open"></i>Reabrir</button>`:'')}
   </div>
   <div class="card" style="padding:1rem;overflow-x:auto">
     ${encabezadoNicautoHTML('CAJA','Día '+cdFecha)}
@@ -20957,7 +20977,7 @@ function renderAuxiliares(){
       <span style="background:#FFF3BF;padding:4px 10px;font-weight:700">Caja fuerte: ${fmtD(sa.cajafuerte)}</span>
       ${h.cerrado&&!h.cjSinSaldo?`<span style="background:#FFF3BF;padding:4px 10px;font-weight:700">Cash Julio M: ${fmtD(sa.cashjulio)}</span>`:`<span style="font-size:11px;color:var(--text2)">Cash Julio M: se lleva en Fondos JM</span>`}
       <span style="font-size:11px;color:var(--text2)">(${sa.desde||''})</span>
-      ${sa.editable&&!h.cerrado&&MODO==='admin'?`<button class="btn btn-sm" onclick="cdEditarSaldoInicial()"><i class="ti ti-edit"></i>Saldo inicial</button>`:''}
+      ${sa.editable&&!h.cerrado&&esAdminEd()?`<button class="btn btn-sm" onclick="cdEditarSaldoInicial()"><i class="ti ti-edit"></i>Saldo inicial</button>`:''}
     </div>
     <div class="cd-hoja">${cdHojaHTML(h,true)}</div>
     <div style="margin-top:1rem;border:1.5px solid #FFD43B;background:#FFF9DB;border-radius:8px;padding:.6rem .8rem">
@@ -21298,7 +21318,7 @@ async function cdCerrarDia(){
   if(confirm('✅ Día cerrado. ¿Querés imprimirlo ahora?'))cdImprimir(cdFecha);
 }
 async function cdReabrirDia(){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador puede reabrir un día cerrado.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador puede reabrir un día cerrado.');return;}
   const c=(contData.cajaDiariaCierres||[]).find(x=>x.id==='CIERRE_'+cdFecha);
   if(!c)return;
   const posteriores=cdCierres().filter(x=>x.fecha>cdFecha);
@@ -21552,7 +21572,7 @@ function verReservadoLP(vid,origen){
           <button class="btn btn-primary btn-sm" onclick="guardarEdicionReserva('${vid}',${i},'${origen||'propio'}')" style="margin-top:10px"><i class="ti ti-check"></i> Guardar cambios</button>
         </div>`;
       }).join(''):`<div style="text-align:center;color:var(--text3);padding:1rem;font-size:12px">Sin reservas registradas todavía</div>`}
-      ${reservas.length<3&&(MODO==='admin'||MODO==='jefecomercial')?`<button class="btn btn-primary btn-sm" onclick="agregarNuevaReservaVehiculo('${vid}','${origen||'propio'}')"><i class="ti ti-plus"></i> Agregar otra reserva</button>`:''}
+      ${reservas.length<3&&(esAdminEd()||MODO==='jefecomercial')?`<button class="btn btn-primary btn-sm" onclick="agregarNuevaReservaVehiculo('${vid}','${origen||'propio'}')"><i class="ti ti-plus"></i> Agregar otra reserva</button>`:''}
     </div>`;
   openOv('ov-vehinfo');
 }
@@ -22290,7 +22310,7 @@ function tallerColaPendientes(){
     .sort((a,b)=>((a.v.fechacompra||a.fechaIngreso||'')+a.fechaIngreso).localeCompare((b.v.fechacompra||b.fechaIngreso||'')+b.fechaIngreso));
 }
 function puedeVerColaTaller(){
-  return esJefeTaller()||(safeStorage.getItem('taller_quien_soy')||'')==='Jefe Operativo';
+  return esJefeTaller()||MODO==='gerente1'||(safeStorage.getItem('taller_quien_soy')||'')==='Jefe Operativo';
 }
 function renderColaRecepcionTaller(){
   if(!puedeVerColaTaller())return'';
@@ -22360,7 +22380,7 @@ function renderTaller(){
   if(!cont)return;
   migrarNombresPasosTaller();
   const btnCierreT=document.getElementById('btn-cierre-taller');
-  if(btnCierreT)btnCierreT.style.display=MODO==='admin'?'inline-flex':'none';
+  if(btnCierreT)btnCierreT.style.display=esAdminEd()?'inline-flex':'none';
   const regs=getTallerRegistros();
   const abiertosPorVehiculo=tallerRegistrosAbiertosPorVehiculo();
   const activosPorVehiculo=tallerRegistroActivoPorVehiculo();
@@ -22648,7 +22668,7 @@ function renderTaller(){
     <div class="card-head"><h3><i class="ti ti-calendar-event"></i> Bitácora por Día</h3></div>
     <div style="padding:1rem">${renderBitacoraPorDiaTaller(regs)}</div>
   </div>
-  ${(MODO==='admin'||MODO==='operaciones2')?renderKpiTaller(regs):''}`;
+  ${(esAdminEd()||MODO==='operaciones2')?renderKpiTaller(regs):''}`;
   const fechaEl=document.getElementById('tlr-fecha');
   if(fechaEl&&!fechaEl.value)fechaEl.value=hoyLocal();
   // Para cada vehículo, guarda su registro de Recepción (si ya lo tiene) con los pasos que
@@ -22708,7 +22728,7 @@ function imprimirCarrosPorTrabajador(){
 // siguen en proceso NO se tocan, para no interrumpir ningún trabajo en curso.
 function getTallerHistorialCierres(){if(!contData.tallerHistorialCierres)contData.tallerHistorialCierres=[];return contData.tallerHistorialCierres;}
 async function cerrarMesTaller(){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador puede hacer el cierre de mes de Taller.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador puede hacer el cierre de mes de Taller.');return;}
   const regs=getTallerRegistros();
   const porVehiculo={};
   regs.forEach(r=>{if(!porVehiculo[r.vehiculoId])porVehiculo[r.vehiculoId]=[];porVehiculo[r.vehiculoId].push(r);});
@@ -23065,7 +23085,7 @@ function renderTimelineTaller(porVehiculoTodo,abiertosPorVehiculo){
 // clickeó (mantiene fecha de inicio y trabajador); si no hay ninguno abierto, lo inicia. Si se
 // clickea el que ya está activo, lo termina — igual que antes.
 async function cambiarProcesoDirectoTimeline(vehiculoId,paso,esActual){
-  if(MODO!=='admin'&&MODO!=='operaciones2'){alert('⛔ No tenés permiso para cambiar procesos directo.');return;}
+  if(!esAdminEd()&&MODO!=='operaciones2'){alert('⛔ No tenés permiso para cambiar procesos directo.');return;}
   const regs=getTallerRegistros();
   if(esActual){
     // Este paso EN PARTICULAR ya está abierto → terminarlo (sin tocar otros procesos abiertos
@@ -23331,7 +23351,7 @@ function getLavadosRudy(){if(!contData.lavadosRudy)contData.lavadosRudy=[];retur
 // separado. Los registros NO se borran de la lista general — solo se marcan como "cerrados de
 // esta semana" en el historial, así el historial siempre se puede consultar.
 async function cierreSemanaLavadoRudy(){
-  if(MODO!=='admin'&&MODO!=='operaciones2'){alert('⛔ No tenés permiso para esto.');return;}
+  if(!esAdminEd()&&MODO!=='operaciones2'){alert('⛔ No tenés permiso para esto.');return;}
   const hoy=hoyLocal();
   const lunes=(()=>{const d=new Date(hoy+'T12:00:00');const dia=d.getDay();d.setDate(d.getDate()+(dia===0?-6:1-dia));return d.toISOString().slice(0,10);})();
   const regs=getLavadosRudy().filter(r=>r.fecha>=lunes&&r.fecha<=hoy);
@@ -23406,7 +23426,7 @@ function renderRegistroLavadoRudy(){
     </div>
     <div style="padding:0 1rem 1rem;display:flex;gap:20px;flex-wrap:wrap;align-items:center;font-size:12px;font-weight:700">
       <span>📅 Total semana (desde el lunes): <span style="color:#0C8599">${semEntrega+semPiso} carros</span> (${semEntrega} entrega + ${semPiso} piso)</span>
-      ${(MODO==='admin'||MODO==='operaciones2')?`<button class="btn btn-sm" onclick="cierreSemanaLavadoRudy()" style="color:var(--purple);border-color:var(--purple)"><i class="ti ti-calendar-check"></i> Cierre de Semana</button>`:''}
+      ${(esAdminEd()||MODO==='operaciones2')?`<button class="btn btn-sm" onclick="cierreSemanaLavadoRudy()" style="color:var(--purple);border-color:var(--purple)"><i class="ti ti-calendar-check"></i> Cierre de Semana</button>`:''}
     </div>
     <table class="tbl" style="font-size:11px">
       <thead><tr><th>Fecha</th><th>Lavado por Entrega</th><th>Lavado para Piso</th><th>Total del día</th></tr></thead>
@@ -23425,7 +23445,7 @@ function renderRegistroLavadoRudy(){
 // adelante.
 // ======================== EDITAR RECEPCIÓN / RECLASIFICAR (Jordan y Admin) ========================
 function abrirEditarRecepcionTaller(vehiculoId){
-  if(MODO!=='admin'&&MODO!=='operaciones2'){alert('⛔ Solo el Administrador o el Jefe de Taller pueden editar la recepción.');return;}
+  if(!esAdminEd()&&MODO!=='operaciones2'){alert('⛔ Solo el Administrador o el Jefe de Taller pueden editar la recepción.');return;}
   const regs=getTallerRegistros().filter(r=>r.vehiculoId===vehiculoId);
   if(!regs.length)return;
   const recepcion=regs.find(r=>r.paso==='Recepción');
@@ -23500,7 +23520,7 @@ async function finalizarAhoraTaller(){
   closeOv('ov-taller-editar-recepcion');
 }
 function reasignarTrabajadorTaller(regId){
-  if(MODO!=='admin'&&MODO!=='operaciones2'){alert('⛔ Solo el Administrador o el Jefe de Taller pueden reasignar trabajo.');return;}
+  if(!esAdminEd()&&MODO!=='operaciones2'){alert('⛔ Solo el Administrador o el Jefe de Taller pueden reasignar trabajo.');return;}
   const r=getTallerRegistros().find(x=>x.id===regId);
   if(!r)return;
   document.getElementById('mtlrr-regid').value=regId;
@@ -23533,7 +23553,7 @@ async function eliminarRegistroTallerDirecto(regId){
   alert('✅ Registro eliminado.');
 }
 async function editarTallerRegistro(idx){
-  if(MODO!=='admin'&&MODO!=='operaciones2'){alert('⛔ Solo el Administrador o el Jefe de Taller pueden modificar registros de Taller.');return;}
+  if(!esAdminEd()&&MODO!=='operaciones2'){alert('⛔ Solo el Administrador o el Jefe de Taller pueden modificar registros de Taller.');return;}
   const r=(window._tallerRegsOrdenados||[])[idx];
   if(!r)return;
   const nuevoPaso=prompt(`Paso/Proceso (${TALLER_PASOS.join(', ')}):`,r.paso);
@@ -23679,7 +23699,7 @@ function verHistorialTallerVehiculo(vehiculoId){
   const nota=notas[vehiculoId];
   document.getElementById('mtlrh-title').innerHTML=`<i class="ti ti-history"></i> Historial — ${regs[0].vehiculoInfo||'Vehículo'}`;
   document.getElementById('mtlrh-body').innerHTML=`
-    ${(MODO==='admin'||MODO==='operaciones2')?`
+    ${(esAdminEd()||MODO==='operaciones2')?`
     <div style="margin-bottom:1rem">
       <button class="btn btn-sm" style="color:var(--purple);border-color:var(--purple)" onclick="closeOv('ov-taller-historial');abrirEditarRecepcionTaller('${vehiculoId}')"><i class="ti ti-edit"></i> Editar pasos / Reclasificar / Finalizar</button>
     </div>`:''}
@@ -23812,7 +23832,7 @@ function tareasTallerParaDia(fechaStr){
 // pizarra arranque en blanco la semana siguiente. Las tareas calculadas de Taller NO se tocan
 // (esas siguen viviendo en Taller mismo, son datos reales, no se archivan ni se borran acá).
 async function cerrarSemanaOperaciones(){
-  if(MODO!=='admin'&&MODO!=='operaciones2'){alert('⛔ Solo el Administrador o Jordan pueden cerrar la semana.');return;}
+  if(!esAdminEd()&&MODO!=='operaciones2'){alert('⛔ Solo el Administrador o Jordan pueden cerrar la semana.');return;}
   const info=window._opsSemanaActual;
   if(!info)return;
   const{lunesStr,domingoStr,filasResumen}=info;
@@ -23913,7 +23933,7 @@ function renderOpsSemana(){
   <div class="card" style="margin-bottom:1rem;background:var(--blue-light);border:none">
     <div style="padding:.875rem 1rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <span style="font-size:13px;font-weight:700;color:var(--blue)"><i class="ti ti-calendar-week"></i> Semana del ${lunesStr} al ${domingoStr}</span>
-      ${(MODO==='admin'||MODO==='operaciones2')?`<button class="btn btn-sm" onclick="cerrarSemanaOperaciones()" style="background:#fff;color:var(--blue);border-color:var(--blue)"><i class="ti ti-calendar-stats"></i> Cerrar semana e iniciar nueva</button>
+      ${(esAdminEd()||MODO==='operaciones2')?`<button class="btn btn-sm" onclick="cerrarSemanaOperaciones()" style="background:#fff;color:var(--blue);border-color:var(--blue)"><i class="ti ti-calendar-stats"></i> Cerrar semana e iniciar nueva</button>
       <button class="btn btn-sm" onclick="verHistorialSemanasOperaciones()" style="background:#fff"><i class="ti ti-history"></i> Historial de semanas</button>`:''}
     </div>
   </div>
@@ -25258,7 +25278,7 @@ function showComprasTab(t){
 // Estatus de la solicitud de compra: Activa / Cerrada / Perdida (req #31).
 // Solo el Administrador o el comprador dueño de la solicitud (Alonso/Norvin) pueden cambiarlo.
 function puedeCambiarEstadoCompra(comp){
-  if((MODO==='admin'||MODO==='coordinador'))return true;
+  if((esAdminEd()||MODO==='coordinador'))return true;
   if(MODO!=='compras')return false;
   // Alonso y Norvin comparten el mismo MODO ('compras'); se distinguen por el usuario real de login
   const usuarioRaw=safeStorage.getItem('nicauto_modo_raw');
@@ -25324,7 +25344,7 @@ function renderAlertaMetaCompras(){
     cont.innerHTML=a?cajaAlerta(comprasTab,a):'';
     return;
   }
-  if(comprasTab==='todos'&&(MODO==='admin'||MODO==='coordinador')){
+  if(comprasTab==='todos'&&(esAdminEd()||MODO==='coordinador')){
     const nombres=['Norvin','Alonso','Gerencia'];
     const atrasados=nombres.map(n=>({nombre:n,a:calcularAlertaMetaComprador(n)})).filter(x=>x.a);
     if(!atrasados.length){cont.innerHTML='';return;}
@@ -25378,7 +25398,7 @@ function renderCompras(){
     <div class="stat-card"><div class="stat-label">Aprobados</div><div class="stat-value stat-amber">${comprasData.filter(c=>c.aprobado).length}</div></div>
     <div class="stat-card"><div class="stat-label">Rechazados</div><div class="stat-value" style="color:var(--red)">${comprasData.filter(c=>c.rechazado).length}</div></div>`;
   const tbody=document.getElementById('tbl-compras');
-  const filaCompra=(comp,i)=>`<tr${(MODO==='admin'||MODO==='coordinador')&&comp.ultimaEdicionPor?` title="${tooltipAuditoria(comp)}"`:''}>
+  const filaCompra=(comp,i)=>`<tr${(esAdminEd()||MODO==='coordinador'||MODO==='gerente1')&&comp.ultimaEdicionPor?` title="${tooltipAuditoria(comp)}"`:''}>
     <td style="font-weight:700;color:var(--text2);text-align:center">${i+1}</td>
     <td style="font-size:12px">${comp.fecha||'—'}</td>
     <td><span class="badge badge-${comp.comprador==='Norvin'?'blue':comp.comprador==='Gerencia'?'green':'purple'}">${comp.comprador}</span></td>
@@ -25402,7 +25422,7 @@ function renderCompras(){
     <td style="text-align:center">${
       comp.aprobado?`<span class="badge badge-green">✓ Aprobado</span>`:
       comp.rechazado?`<span class="badge badge-red" style="cursor:pointer" onclick="verMotivoRechazo('${comp.id}')" title="Ver motivo">✗ Rechazado</span>`:
-      (MODO==='admin'||MODO==='coordinador')?
+      (esAdminEd()||MODO==='coordinador')?
         `<div style="display:flex;gap:4px;justify-content:center">
           <button class="btn btn-sm btn-success" onclick="aprobarCompra('${comp.id}')" title="Aprobar"><i class="ti ti-check"></i></button>
           <button class="btn btn-sm btn-danger" onclick="rechazarCompra('${comp.id}')" title="Rechazar"><i class="ti ti-x"></i></button>
@@ -25410,7 +25430,7 @@ function renderCompras(){
       `<span class="badge badge-amber" style="font-size:10px"><i class="ti ti-clock"></i> Pendiente Admin</span>`
     }</td>
     <td><div class="tbl-actions">
-      ${(MODO==='admin'||MODO==='coordinador'||puedeCambiarEstadoCompra(comp))?`<button class="btn btn-sm" onclick="abrirModalCompra('${comp.id}')"><i class="ti ti-edit"></i></button>`:''}
+      ${(esAdminEd()||MODO==='coordinador'||puedeCambiarEstadoCompra(comp))?`<button class="btn btn-sm" onclick="abrirModalCompra('${comp.id}')"><i class="ti ti-edit"></i></button>`:''}
       <button class="btn btn-sm" onclick="imprimirFichaCompra('${comp.id}')" title="Ver ficha PDF" style="color:var(--purple);border-color:var(--purple)"><i class="ti ti-file-description"></i></button>
       <button class="btn btn-sm btn-danger" onclick="delCompra('${comp.id}')"><i class="ti ti-trash"></i></button>
     </div></td>
@@ -25528,7 +25548,7 @@ async function guardarCompra(){
 }
 
 async function aprobarCompra(id){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede aprobar solicitudes de compra.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede aprobar solicitudes de compra.');return;}
   if(!confirm('¿Aprobar esta solicitud? Se enviará a Legal.'))return;
   const idx=(contData.compras||[]).findIndex(c=>c.id===id);if(idx<0)return;
   contData.compras[idx].aprobado=true;
@@ -25552,7 +25572,7 @@ async function aprobarCompra(id){
 }
 
 async function rechazarCompra(id){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede rechazar solicitudes de compra.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede rechazar solicitudes de compra.');return;}
   const motivo=prompt('Motivo del rechazo (opcional):','');
   if(motivo===null)return;
   if(!confirm('¿Confirmar el rechazo de esta solicitud?'))return;
@@ -25613,7 +25633,7 @@ function verReservaConsig(id){
 // Devuelve a Disponible un vehículo de consignación que se marcó Vendido por error — si tenía
 // una venta Completada vinculada, esa venta se marca Anulada (no se borra, queda en el historial).
 async function reactivarConsigVendido(id){
-  if(MODO!=='admin'&&MODO!=='jefecomercial'){alert('⛔ Solo el Administrador o el Jefe Comercial pueden reactivar un vehículo.');return;}
+  if(!esAdminEd()&&MODO!=='jefecomercial'){alert('⛔ Solo el Administrador o el Jefe Comercial pueden reactivar un vehículo.');return;}
   const c=(contData.consignacion||[]).find(x=>x.id===id);
   if(!c)return;
   const ventaVinculada=ventas.find(v=>v.vehiculoId==='CONSIG_'+id&&v.estado==='Completada');
@@ -25694,10 +25714,10 @@ function renderConsig(){
   const totCostoTot=data.reduce((s,v)=>s+costoTotalConsig(v),0);
   const filaConsig=(v,i)=>{
     const dias=diasDesde(v.fecha);
-    return`<tr${(MODO==='admin'||MODO==='coordinador')&&v.ultimaEdicionPor?` title="${tooltipAuditoria(v)}"`:''}>
+    return`<tr${(esAdminEd()||MODO==='coordinador'||MODO==='gerente1')&&v.ultimaEdicionPor?` title="${tooltipAuditoria(v)}"`:''}>
       <td style="text-align:center;font-weight:700;color:var(--text2)">${i+1}</td>
       <td><b style="color:var(--purple)">${v.duenio||'—'}</b></td>
-      <td><b>${v.marca} ${v.modelo}</b> <span style="font-size:11px;color:var(--text2)">${v.anio}</span>${(MODO==='admin'||MODO==='coordinador')&&v.ultimaEdicionPor?` <i class="ti ti-history" style="font-size:11px;color:var(--text3)"></i>`:''}</td>
+      <td><b>${v.marca} ${v.modelo}</b> <span style="font-size:11px;color:var(--text2)">${v.anio}</span>${(esAdminEd()||MODO==='coordinador'||MODO==='gerente1')&&v.ultimaEdicionPor?` <i class="ti ti-history" style="font-size:11px;color:var(--text3)"></i>`:''}</td>
       <td style="font-family:monospace;font-size:12px">${v.placa||'—'}</td>
       <td>${Number(v.km||0).toLocaleString()} km</td>
       <td><span class="badge badge-${v.trans==='Automático'?'blue':'gray'}">${v.trans||'—'}</span></td>
@@ -25713,7 +25733,7 @@ function renderConsig(){
       <td><div class="tbl-actions">
         <button class="btn btn-sm" onclick="abrirModalConsig('${v.id}')"><i class="ti ti-edit"></i></button>
         ${v.estado!=='Vendido'?`<button class="btn btn-sm btn-success" onclick="event.stopPropagation();abrirReservaRapida('CONSIG_${v.id}',true)" title="Registrar una reserva (anticipo)" style="font-size:11px;padding:3px 8px"><i class="ti ti-calendar-plus"></i>Reserva</button>`:''}
-        ${v.estado==='Vendido'&&(MODO==='admin'||MODO==='jefecomercial')?`<button class="btn btn-sm" onclick="event.stopPropagation();reactivarConsigVendido('${v.id}')" title="Devolver a Disponible/Ventas" style="color:var(--green);border-color:var(--green)"><i class="ti ti-arrow-back-up"></i>Reactivar</button>`:''}
+        ${v.estado==='Vendido'&&(esAdminEd()||MODO==='jefecomercial')?`<button class="btn btn-sm" onclick="event.stopPropagation();reactivarConsigVendido('${v.id}')" title="Devolver a Disponible/Ventas" style="color:var(--green);border-color:var(--green)"><i class="ti ti-arrow-back-up"></i>Reactivar</button>`:''}
         <button class="btn btn-sm" onclick="abrirReparaciones('CONSIG_${v.id}')" title="Reparaciones" style="color:var(--amber);border-color:#FFDEAB"><i class="ti ti-tool"></i></button>
         <button class="btn btn-sm" onclick="verFotosVehiculo('CONSIG_${v.id}')" title="Ver fotos" style="color:var(--purple);border-color:var(--purple)"><i class="ti ti-photo"></i></button>
         <button class="btn btn-sm" onclick="abrirProforma('CONSIG_${v.id}')" title="Proforma" style="color:var(--purple);border-color:var(--purple)"><i class="ti ti-file-description"></i></button>
@@ -25769,7 +25789,7 @@ function renderConsig(){
   // recuperarlas sin tener que entrar a la Papelera general de todo el sistema.
   const boxElim=document.getElementById('consig-eliminados-box');
   if(boxElim){
-    if(MODO==='admin'||MODO==='jefecomercial'){
+    if(esAdminEd()||MODO==='jefecomercial'){
       const eliminados=(contData.papeleraBorrados||[]).map((p,idx)=>({p,idx})).filter(({p})=>p.tipo==='consignacion');
       boxElim.innerHTML=eliminados.length?`
       <div class="section-header" style="margin-top:1.5rem"><h3 style="font-size:15px;font-weight:600"><i class="ti ti-trash-off"></i> Consignaciones eliminadas recientemente</h3></div>
@@ -25926,7 +25946,7 @@ function guardarCtrlClienteValidado(){
   const cedula=cedulaInput?cedulaInput.value:'';
   const id=document.getElementById('mctrcli-id').value;
   const isNew=!id;
-  if(!isNew&&MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede modificar contactos.');return;}
+  if(!isNew&&!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede modificar contactos.');return;}
   if(cedula){const dup=ctrlClientes.find(x=>x.cedula===cedula&&x.id!==id);if(dup){alert(`⚠️ La cédula ${cedula} ya está registrada para: ${dup.nombre}`);return;}}
   guardarCtrlCliente();
 }
@@ -26087,7 +26107,7 @@ function _yaRegistroCostosFijosEsteMes(){
   return (contData.gastos||[]).some(g=>g.origenCostoFijo&&g.mesCostoFijo===_mesCostosFijosActual());
 }
 async function registrarCostosFijosDelMes(){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador puede registrar los Costos Fijos en Contabilidad.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador puede registrar los Costos Fijos en Contabilidad.');return;}
   const mes=_mesCostosFijosActual();
   if(_yaRegistroCostosFijosEsteMes()){alert(`Los Costos Fijos de ${mes} ya fueron registrados en Estado de Resultado. Si necesitás corregir algo, editalo directo en Gastos.`);return;}
   ensureCostosFijos();
@@ -26113,7 +26133,7 @@ function renderCostosFijos(){
   ensureCostosFijos();
   const lineas=contData.costosFijos;
   const lineasAdmin=contData.costosFijosAdmin;
-  const puedeEditar=(MODO==='admin'||MODO==='coordinador');
+  const puedeEditar=(esAdminEd()||MODO==='coordinador');
   const totales={};COSTOS_FIJOS_CATS.forEach(c=>totales[c]=0);
   lineas.forEach(l=>{totales[l.cat]=(totales[l.cat]||0)+Number(l.monto||0);});
   const totAdminSublista=lineasAdmin.reduce((s,l)=>s+Number(l.monto||0),0);
@@ -26122,7 +26142,7 @@ function renderCostosFijos(){
   document.getElementById('cont-costosfijos').innerHTML=`
   <div style="background:var(--amber-light);border:1px solid #FFDEAB;border-radius:var(--radius);padding:.75rem 1rem;margin-bottom:1rem;font-size:13px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
     <span><i class="ti ti-info-circle" style="color:var(--amber)"></i> Costos fijos mensuales del negocio (alquiler, salarios, servicios, etc.). ${puedeEditar?'Podés editar libremente.':'Solo el Administrador puede modificar esta hoja.'}</span>
-    ${MODO==='admin'?`<button class="btn btn-sm btn-success" onclick="registrarCostosFijosDelMes()"><i class="ti ti-plug-connected"></i> Registrar este mes en Estado de Resultado</button>`:''}
+    ${esAdminEd()?`<button class="btn btn-sm btn-success" onclick="registrarCostosFijosDelMes()"><i class="ti ti-plug-connected"></i> Registrar este mes en Estado de Resultado</button>`:''}
   </div>
   ${_yaRegistroCostosFijosEsteMes()?`<div style="background:var(--green-light);color:var(--green);border-radius:var(--radius);padding:.6rem .875rem;margin-bottom:1rem;font-size:12px"><i class="ti ti-check"></i> Los costos fijos de ${mesActualLocal()} ya están registrados en Estado de Resultado.</div>`:''}
   <div class="card" style="overflow-x:auto">
@@ -26180,7 +26200,7 @@ function toggleCostosFijosAdmin(){
   if(costosFijosAdminAbierto)setTimeout(()=>document.getElementById('costos-fijos-admin-detalle')?.scrollIntoView({behavior:'smooth',block:'nearest'}),100);
 }
 function actualizarCostoFijoAdmin(id,campo,val){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede modificar los Costos Fijos.');renderCostosFijos();return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede modificar los Costos Fijos.');renderCostosFijos();return;}
   ensureCostosFijos();
   const idx=contData.costosFijosAdmin.findIndex(l=>l.id===id);
   if(idx<0)return;
@@ -26190,7 +26210,7 @@ function actualizarCostoFijoAdmin(id,campo,val){
   renderVtas();
 }
 function actualizarCostoFijo(id,campo,val){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede modificar los Costos Fijos.');renderCostosFijos();return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede modificar los Costos Fijos.');renderCostosFijos();return;}
   ensureCostosFijos();
   const idx=(contData.costosFijos||[]).findIndex(l=>l.id===id);
   if(idx<0)return;
@@ -26214,7 +26234,7 @@ function ensureProyeccion(){
 function renderProyeccion(){
   ensureProyeccion();
   const filas=contData.proyeccion;
-  const puedeEditar=(MODO==='admin'||MODO==='coordinador');
+  const puedeEditar=(esAdminEd()||MODO==='coordinador');
   document.getElementById('cont-proyeccion').innerHTML=`
   <div style="background:var(--blue-light);border:1px solid #74C0FC;border-radius:var(--radius);padding:.75rem 1rem;margin-bottom:1rem;font-size:13px">
     <i class="ti ti-info-circle" style="color:var(--blue)"></i> Proyección de ingresos y costos a 6 meses. ${puedeEditar?'Podés editar libremente.':'Solo el Administrador puede modificar esta hoja.'}
@@ -26263,7 +26283,7 @@ function renderProyeccion(){
   </div>`;
 }
 function actualizarProyeccion(id,campo,val){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede modificar la Proyección.');renderProyeccion();return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede modificar la Proyección.');renderProyeccion();return;}
   ensureProyeccion();
   const idx=contData.proyeccion.findIndex(f=>f.id===id);
   if(idx<0)return;
@@ -26362,7 +26382,7 @@ function reclamosCuadreAvisoHTML(argsAux){
   const ok=(window._reclamosFuera||[]).filter(g=>g.reclamoRevisado);
   if(!fuera.length&&!ok.length)return `<div style="background:#EBFBEE;border:1px solid #B2F2BB;border-radius:8px;padding:.5rem .75rem;font-size:12px;margin-bottom:.6rem">✅ Clasificaciones cuadradas: el total de esta cuenta es igual al del Estado de Resultados.</div>`;
   const t=fuera.reduce((s,g)=>s+Number(g.monto||0),0);
-  const puede=MODO==='admin'||MODO==='coordinador';
+  const puede=esAdminEd()||MODO==='coordinador';
   return `<div style="background:${fuera.length?'#FFF4E6':'#F8F9FA'};border:1px solid ${fuera.length?'#FFC078':'#DEE2E6'};border-radius:8px;padding:.6rem .75rem;font-size:12px;margin-bottom:.6rem">
     ${fuera.length?`<b>⚠️ ${fuera.length} gasto${fuera.length===1?'':'s'} dice${fuera.length===1?'':'n'} "reclamo" pero está${fuera.length===1?'':'n'} en otra cuenta (${fmtD(t)})</b> — no suman aquí ni en el Estado de Resultados.`:''}
     ${ok.length?`<div style="color:var(--text3);margin-top:${fuera.length?'4px':'0'}">${ok.length} confirmado${ok.length===1?'':'s'} como correcto${ok.length===1?'':'s'} fuera de Reclamos (ej. lo paga el cliente): ${fmtD(ok.reduce((s,g)=>s+Number(g.monto||0),0))}.</div>`:''}
@@ -26390,7 +26410,7 @@ function abrirCuadreReclamos(cuenta,desde,hasta){
   document.body.appendChild(ov);
 }
 async function cuadreReclamoAccion(id,accion,cuenta,desde,hasta){
-  if(!(MODO==='admin'||MODO==='coordinador'))return;
+  if(!(esAdminEd()||MODO==='coordinador'))return;
   const g=(contData.gastos||[]).find(x=>x.id===id);if(!g)return;
   if(accion==='reclamo'){g.catAnteriorCuadre=g.cat;g.cat='Reclamos de Clientes';g.reclamoRevisado=false;}
   else if(accion==='ok')g.reclamoRevisado=true;
@@ -26414,10 +26434,10 @@ function esCxCEmpleadosCat(cat){
 
 // ======================== RENDICIÓN DE CUENTAS ========================
 function puedeEditarRendicion(){
-  return (MODO==='admin'||MODO==='coordinador')||MODO==='operaciones2'||MODO==='jefeoperativo';
+  return (esAdminEd()||MODO==='coordinador')||MODO==='operaciones2'||MODO==='jefeoperativo';
 }
 // Jefes de Taller: Admin, Jordan (mando) y Carlos Lorío (Jefe Operativo)
-function esJefeTaller(){return MODO==='admin'||MODO==='operaciones2'||MODO==='jefeoperativo';}
+function esJefeTaller(){return esAdminEd()||MODO==='operaciones2'||MODO==='jefeoperativo';}
 function getRendicionConfig(){
   if(!contData.rendicionConfig){
     contData.rendicionConfig={saldoInicial:0,fondosRecibidos:[],numeroActual:1};
@@ -26489,7 +26509,7 @@ function trazaHTML(o,sinVehiculo){
 }
 
 async function marcarRendicionRevisada(numero){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador (Edwin) puede marcar esto.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador (Edwin) puede marcar esto.');return;}
   const h=(contData.rendicionHistorial||[]).find(x=>x.numero===numero);
   if(!h)return;
   h.revisadoPorEdwin=true;
@@ -26511,10 +26531,10 @@ function ensureOrdenesServicio(){
   return contData.ordenesServicio;
 }
 function fmtOS(n){return'OS-'+String(n||1).padStart(4,'0');}
-function puedeAprobarOS(){return MODO==='admin'||MODO==='gerente1';}
+function puedeAprobarOS(){return esAdminEd()||MODO==='gerente1';}
 // Permisos de Orden de Servicio: Edwin (admin) y Jordan (operaciones) pueden modificar los
 // datos de la orden; Samir, Steven y el resto solo pueden visualizar; Julio y Edwin autorizan.
-function puedeEditarOS(){return MODO==='admin'||MODO==='operaciones'||MODO==='operaciones2';}
+function puedeEditarOS(){return esAdminEd()||MODO==='operaciones'||MODO==='operaciones2';}
 // ======================== PROVEEDORES DE TALLER ========================
 // Directorio de talleres/proveedores externos, con su base de costos estándar por tipo de
 // reparación (ej. "Tapizar timón — $50.00"), para poder comparar precios entre proveedores
@@ -26922,7 +26942,7 @@ function renderRegistroDirectoGastosPorMes(regs){
         <span style="font-weight:700">${fmtD(totalMes)}</span>
       </div>
       ${colapsado?'':`<table class="tbl" style="font-size:12px">
-        <thead><tr><th>Fecha</th><th>Cuenta</th><th>Proveedor</th><th>Descripción</th><th>Monto</th><th>Estado</th>${MODO==='admin'?'<th></th>':''}</tr></thead>
+        <thead><tr><th>Fecha</th><th>Cuenta</th><th>Proveedor</th><th>Descripción</th><th>Monto</th><th>Estado</th>${esAdminEd()?'<th></th>':''}</tr></thead>
         <tbody>${lista.map(r=>`<tr style="${r.validado?'':'background:var(--amber-light)'}">
           <td>${r.fecha}</td>
           <td><span class="badge badge-blue">${r.cuenta}</span></td>
@@ -26930,7 +26950,7 @@ function renderRegistroDirectoGastosPorMes(regs){
           <td style="font-size:11px;color:var(--text2)">${r.desc||'—'}</td>
           <td style="font-weight:700">${fmtD(r.monto)}${r.salioDe?`<div><span class="badge badge-green" style="font-size:9px">${rdgSalioTxt(r.salioDe)}</span></div>`:''}</td>
           <td>${r.validado?`<span style="color:var(--green);font-size:11px"><i class="ti ti-check"></i> Validado (${r.validadoPor||''})</span>`:`<span style="color:var(--amber);font-size:11px">⏳ Pendiente</span>`}</td>
-          ${MODO==='admin'?`<td><div class="tbl-actions">
+          ${esAdminEd()?`<td><div class="tbl-actions">
             ${!r.validado?`<button class="btn btn-sm btn-success" onclick="validarRegistroDirectoGasto('${r.id}')" title="Validar y registrar en Estado de Resultado"><i class="ti ti-check"></i></button>`:''}
             <button class="btn btn-sm" onclick="rdgCambiarSalio('${r.id}')" title="Cambiar de dónde salió el dinero (Caja fuerte, Fondos JM o Banco)" style="color:#2B8A3E;border-color:#8CE99A"><i class="ti ti-cash"></i></button>
             <button class="btn btn-sm btn-danger" onclick="eliminarRegistroDirectoGasto('${r.id}')"><i class="ti ti-trash"></i></button>
@@ -26946,7 +26966,7 @@ function rdgSalioTxt(v){
   return'';
 }
 async function rdgCambiarSalio(id){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador.');return;}
   const r=getRegistroDirectoGastos().find(x=>x.id===id);if(!r)return;
   const ops=[['','No sale de caja (otro medio)'],['cajafuerte','Caja fuerte'],['fondojm','Cash JM (Fondos JM)'],...BANCOS_CTAS.map(b=>['banco:'+b.k,'Banco '+b.t])];
   const actual=Math.max(0,ops.findIndex(o=>o[0]===(r.salioDe||'')));
@@ -26984,7 +27004,7 @@ async function guardarRegistroDirectoGasto(){
 // Al validar, se crea el gasto REAL en Contabilidad (contData.gastos), conectándolo de una vez
 // al Estado de Resultado — antes de esto, el gasto NO cuenta en ningún reporte.
 async function validarRegistroDirectoGasto(id){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador puede validar un gasto.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador puede validar un gasto.');return;}
   const r=getRegistroDirectoGastos().find(x=>x.id===id);
   if(!r)return;
   if(!confirm(`¿Validar este gasto y registrarlo en el Estado de Resultado?\n\n${r.cuenta} — ${fmtD(r.monto)} — ${r.desc||''}`))return;
@@ -27096,7 +27116,7 @@ function renderRendicionCuentas(){
   const totOp=movsEfectivo.filter(m=>m.clasif==='Gastos Operativos').reduce((s,m)=>s+Number(m.monto||0),0);
   const totInv=movsEfectivo.filter(esMovInversionRend).reduce((s,m)=>s+Number(m.monto||0),0);
 
-  const desglosePend=(MODO==='admin'||MODO==='coordinador')?desgloseRendicionesPendientes():[];
+  const desglosePend=(esAdminEd()||MODO==='coordinador')?desgloseRendicionesPendientes():[];
   document.getElementById('ops-rendicion').innerHTML=`
   ${desglosePend.length?`<div style="background:var(--amber-light);border:1px solid #FFDEAB;border-radius:var(--radius);padding:.875rem 1rem;margin-bottom:1rem;font-size:13px">
     <div style="display:flex;align-items:center;gap:8px;font-weight:700;color:var(--amber);margin-bottom:.5rem">
@@ -27111,8 +27131,8 @@ function renderRendicionCuentas(){
   <div style="background:var(--blue-light);border:1px solid #74C0FC;border-radius:var(--radius);padding:.75rem 1rem;margin-bottom:1rem;font-size:13px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
     <span><i class="ti ti-info-circle" style="color:var(--blue)"></i> Rendición de cuentas — Operaciones</span>
     <div style="display:flex;align-items:center;gap:10px">
-      ${(MODO==='admin'||MODO==='coordinador')?`<button class="btn btn-sm" onclick="abrirHistorialRendicionesValidar()" style="color:var(--purple);border-color:var(--purple);background:#fff"><i class="ti ti-file-check"></i> Rendiciones cerradas (validar)</button>`:''}
-      ${MODO==='admin'?`<button class="btn btn-sm" onclick="revisarDuplicadosRendicionActiva()" style="color:var(--red);border-color:var(--red);background:#fff" title="Revisa si algún movimiento de acá ya está guardado en una rendición cerrada, por error"><i class="ti ti-copy-warning"></i> Revisar duplicados</button>`:''}
+      ${(esAdminEd()||MODO==='coordinador')?`<button class="btn btn-sm" onclick="abrirHistorialRendicionesValidar()" style="color:var(--purple);border-color:var(--purple);background:#fff"><i class="ti ti-file-check"></i> Rendiciones cerradas (validar)</button>`:''}
+      ${esAdminEd()?`<button class="btn btn-sm" onclick="revisarDuplicadosRendicionActiva()" style="color:var(--red);border-color:var(--red);background:#fff" title="Revisa si algún movimiento de acá ya está guardado en una rendición cerrada, por error"><i class="ti ti-copy-warning"></i> Revisar duplicados</button>`:''}
       <span style="font-size:16px;font-weight:800;color:var(--blue)">${fmtRDC(numActual)} <span style="font-size:11px;font-weight:400;color:var(--text2)">activa</span></span>
     </div>
   </div>
@@ -27123,7 +27143,7 @@ function renderRendicionCuentas(){
       <div><label style="font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase">Saldo Anterior Inicial (C$)</label>
         <input class="calc-input" type="text" inputmode="decimal" step="0.01" value="${saldoInicial.toFixed(2)}" ${puede?'':'disabled'} onchange="actualizarRendicionConfig('saldoInicial',this.value)" style="width:100%;padding:8px;margin-top:4px;font-weight:700;font-size:15px"></div>
       <div><label style="font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase">Tasa de cambio (C$ x US$)</label>
-        <input class="calc-input" type="text" inputmode="decimal" step="0.01" value="${tasaCambio}" ${(MODO==='admin'||MODO==='coordinador')?'':'disabled'} onchange="actualizarRendicionConfig('tasaCambio',this.value)" style="width:100%;padding:8px;margin-top:4px;font-weight:700;font-size:15px;color:var(--blue)"></div>
+        <input class="calc-input" type="text" inputmode="decimal" step="0.01" value="${tasaCambio}" ${(esAdminEd()||MODO==='coordinador')?'':'disabled'} onchange="actualizarRendicionConfig('tasaCambio',this.value)" style="width:100%;padding:8px;margin-top:4px;font-weight:700;font-size:15px;color:var(--blue)"></div>
     </div>
     <div style="padding:0 1rem 1rem">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
@@ -27162,8 +27182,8 @@ function renderRendicionCuentas(){
       <button class="btn" style="color:var(--purple);border-color:var(--purple)" onclick="imprimirRendicion()"><i class="ti ti-printer"></i>Imprimir rendición abierta</button>
       <button class="btn" style="color:var(--green);border-color:var(--green);font-weight:700" onclick="cerrarRendicion()"><i class="ti ti-circle-check"></i>Cerrar y crear ${fmtRDC(numActual+1)}</button>
       <button class="btn btn-primary" onclick="abrirModalRendicion()"><i class="ti ti-plus"></i>Nuevo gasto</button>
-      ${MODO==='admin'?`<button class="btn" style="color:var(--amber);border-color:var(--amber)" onclick="reabrirRendicionParaReconstruir()" title="Reabrir una rendición anterior para reconstruirla a mano"><i class="ti ti-history"></i>Reconstruir rendición anterior</button>`:''}
-    </div>`:`<button class="btn" onclick="imprimirRendicion()"><i class="ti ti-printer"></i>Imprimir rendición abierta</button>`}
+      ${esAdminEd()?`<button class="btn" style="color:var(--amber);border-color:var(--amber)" onclick="reabrirRendicionParaReconstruir()" title="Reabrir una rendición anterior para reconstruirla a mano"><i class="ti ti-history"></i>Reconstruir rendición anterior</button>`:''}
+    </div>`:`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${MODO==='gerente1'?'<span class="badge badge-blue">👁️ Vista completa — solo lectura</span>':''}<button class="btn" onclick="exportExcelRendicion()"><i class="ti ti-download"></i>Excel</button><button class="btn" style="color:var(--purple);border-color:var(--purple)" onclick="imprimirRendicion()"><i class="ti ti-printer"></i>Imprimir rendición abierta</button></div>`}
   </div>
   <div class="toolbar" style="margin-bottom:1rem">
     <div class="search-wrap"><i class="ti ti-search"></i><input type="text" id="rendicion-q" placeholder="Buscar en TODAS las rendiciones (activa y cerradas)…" value="${(document.getElementById('rendicion-q')?.value)||''}" oninput="renderRendicionCuentasDebounced()"></div>
@@ -27220,11 +27240,11 @@ function renderRendicionCuentas(){
         <td style="font-size:12px">${m.fecha||'—'}</td>
         <td style="font-family:monospace;font-size:12px">${m.placa||'—'}</td>
         <td style="font-size:12px">${m.desc||'—'}</td>
-        <td>${puede?`<select style="padding:4px;font-size:11px;width:100%" onchange="corregirCampoMovRendicionActiva('${m.id}','cuenta',this.value)">${opcionesCuentaGastoPlano(m.cuenta)}</select>`:`<span class="badge badge-${m.clasif==='Admón'?'blue':m.clasif==='Gastos JM'?'purple':m.clasif==='Inversión'?'green':'amber'}">${m.clasif}</span>`}</td>
+        <td>${puede?`<select style="padding:4px;font-size:11px;width:100%" onchange="corregirCampoMovRendicionActiva('${m.id}','cuenta',this.value)">${opcionesCuentaGastoPlano(m.cuenta)}</select>`:`<div style="font-size:11.5px;font-weight:600">${m.cuenta||'—'}</div><span class="badge badge-${m.clasif==='Admón'?'blue':m.clasif==='Gastos JM'?'purple':m.clasif==='Inversión'?'green':'amber'}" style="font-size:9.5px">${m.clasif}</span>${m.esInversion?' <span class="badge badge-amber" style="font-size:9.5px">🔧 Inversión</span>':''}`}</td>
         <td style="font-weight:700;color:var(--red)">C$ ${fmtNio(m.monto)}</td>
         <td>${m.registradoContable?
           `<span class="badge badge-green" style="font-size:10px">✅ $${fmt(m.montoUSD)} USD</span>`
-          :((MODO==='admin'||MODO==='coordinador')?`<button class="btn btn-sm" onclick="validarYRegistrarRendicionUSD('${m.id}')" style="font-size:10px;padding:3px 7px;color:var(--blue);border-color:var(--blue)" title="Convierte a USD con la tasa de cambio y lo registra en Contabilidad"><i class="ti ti-currency-dollar"></i>Validar y registrar</button>`
+          :((esAdminEd()||MODO==='coordinador')?`<button class="btn btn-sm" onclick="validarYRegistrarRendicionUSD('${m.id}')" style="font-size:10px;padding:3px 7px;color:var(--blue);border-color:var(--blue)" title="Convierte a USD con la tasa de cambio y lo registra en Contabilidad"><i class="ti ti-currency-dollar"></i>Validar y registrar</button>`
           :`<span class="badge badge-amber" style="font-size:10px">⏳ Pendiente</span>`)}</td>
         <td style="font-size:12px">${m.pago||'—'}</td>
         <td style="font-size:12px">${m.proveedor||'—'}</td>
@@ -27257,7 +27277,7 @@ function renderRendicionCuentas(){
           <td style="font-weight:700;color:${color}">C$ ${fmtNio(m.monto)}</td>
           <td>${m.registradoContable?
             `<span class="badge badge-green" style="font-size:10px">✅ $${fmt(m.montoUSD)} USD</span>`
-            :((MODO==='admin'||MODO==='coordinador')?`<button class="btn btn-sm" onclick="validarYRegistrarRendicionUSD('${m.id}')" style="font-size:10px;padding:3px 7px;color:${color};border-color:${color}" title="Convierte a USD con la tasa de cambio y lo registra en Contabilidad (contra la Cuenta por Pagar de ${nombre})"><i class="ti ti-currency-dollar"></i>Validar y registrar</button>`
+            :((esAdminEd()||MODO==='coordinador')?`<button class="btn btn-sm" onclick="validarYRegistrarRendicionUSD('${m.id}')" style="font-size:10px;padding:3px 7px;color:${color};border-color:${color}" title="Convierte a USD con la tasa de cambio y lo registra en Contabilidad (contra la Cuenta por Pagar de ${nombre})"><i class="ti ti-currency-dollar"></i>Validar y registrar</button>`
             :`<span class="badge badge-amber" style="font-size:10px">⏳ Pendiente</span>`)}</td>
           <td style="font-size:12px">${m.proveedor||'—'}</td>
           ${puede?`<td><div class="tbl-actions">
@@ -27337,7 +27357,7 @@ function renderRendicionCuentas(){
   })()}
   ${historial.length?`<div class="card" style="margin-bottom:1.5rem">
     <div class="card-head"><h3><i class="ti ti-history"></i> Historial de rendiciones cerradas</h3>
-      ${MODO==='admin'?`<span style="font-size:12px;color:var(--text2)">${historial.filter(h=>!h.revisadoPorEdwin).length} pendiente(s) de tu revisión</span>`:''}
+      ${esAdminEd()?`<span style="font-size:12px;color:var(--text2)">${historial.filter(h=>!h.revisadoPorEdwin).length} pendiente(s) de tu revisión</span>`:''}
     </div>
     <table class="tbl"><thead><tr><th>No.</th><th>Fecha cierre</th><th>Saldo Inicial</th><th>Fondo</th><th>Gastos</th><th>Saldo Final</th><th>Movs.</th><th>Revisado</th><th>Acciones</th></tr></thead>
     <tbody>${historial.slice().sort((a,b)=>(!!a.revisadoPorEdwin)-(!!b.revisadoPorEdwin)||b.numero-a.numero).map(h=>`<tr style="${!h.revisadoPorEdwin?'background:var(--amber-light)':''}">
@@ -27349,7 +27369,7 @@ function renderRendicionCuentas(){
       <td style="font-weight:800;color:${Number(h.saldoFinal)>=0?'var(--green)':'var(--red)'}">C$ ${fmtNio(h.saldoFinal)}</td>
       <td style="text-align:center">${h.movs?.length||0}</td>
       <td>${h.revisadoPorEdwin?`<span class="badge badge-green" title="Revisada el ${h.fechaRevisionEdwin||''}">✅ Revisada</span>`:
-        MODO==='admin'?`<button class="btn btn-sm btn-success" onclick="marcarRendicionRevisada(${h.numero})"><i class="ti ti-check"></i>Marcar revisada</button>`:
+        esAdminEd()?`<button class="btn btn-sm btn-success" onclick="marcarRendicionRevisada(${h.numero})"><i class="ti ti-check"></i>Marcar revisada</button>`:
         `<span class="badge badge-amber">⏳ Pendiente</span>`}</td>
       <td><div class="tbl-actions">
         <button class="btn btn-sm" onclick="verDetalleRendicion(${h.numero})" style="color:var(--blue);border-color:var(--blue)" title="Ver detalle"><i class="ti ti-eye"></i></button>
@@ -27429,7 +27449,7 @@ function renderRendicionCuentas(){
 // revisa los gastos ya registrados y les pone la cuenta correcta, buscando el movimiento
 // original de Rendición del que vinieron.
 async function corregirCategoriasRendicionAntiguas(){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador puede hacer esta corrección.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador puede hacer esta corrección.');return;}
   const todosLosMovs=[...getRendicionMovs(),...getRendicionHistorial().flatMap(h=>h.movs||[])];
   const movsPorId={};
   todosLosMovs.forEach(m=>{if(m.id)movsPorId[m.id]=m;});
@@ -27455,7 +27475,7 @@ async function corregirCategoriasRendicionAntiguas(){
 // rendición cerrada que NO parecen duplicados — los que sí parecen duplicados se dejan afuera
 // a propósito, para que se revisen uno por uno antes de conectarlos.
 async function validarTodosPendientesRendicionCerrada(historialId){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede validar y registrar gastos en el sistema contable.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede validar y registrar gastos en el sistema contable.');return;}
   const hist=(contData.rendicionHistorial||[]).find(h=>h.id===historialId);
   if(!hist)return;
   const claveDup=m=>`${(m.desc||'').trim().toLowerCase()}|${Number(m.monto||0).toFixed(2)}`;
@@ -27562,7 +27582,7 @@ function confirmarSiDuplicadosEnLote(lista){
   return confirm(`⚠️ ${con.length} gasto(s) podrían estar DUPLICADOS en el mismo vehículo (misma placa con el mismo monto o concepto):\n\n${txt}${con.length>10?'\n…':''}\n\nRevisalos uno por uno si tenés duda. ¿Validar todos igual?`);
 }
 async function validarYRegistrarRendicionHistorialUSD(historialId,movId){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede validar y registrar gastos en el sistema contable.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede validar y registrar gastos en el sistema contable.');return;}
   const hist=(contData.rendicionHistorial||[]).find(h=>h.id===historialId);
   if(!hist)return;
   const m=(hist.movs||[]).find(x=>x.id===movId);
@@ -27606,7 +27626,7 @@ async function validarYRegistrarRendicionHistorialUSD(historialId,movId){
 // Lista todas las rendiciones ya cerradas, mostrando cuántos gastos les faltan por validar —
 // para que Edwin sepa de un vistazo cuáles todavía no cayeron a Contabilidad.
 async function abrirHistorialRendicionesValidar(){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede ver esto.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede ver esto.');return;}
   // Siempre trae el historial fresco de su fila separada, por si la memoria local todavía no
   // se había actualizado (por ejemplo, justo después de cerrar una rendición nueva).
   try{
@@ -27840,7 +27860,7 @@ async function corregirCampoMovRendicionActiva(movId,campo,valor){
 // Valida y registra en Contabilidad, de una sola vez, todos los gastos pendientes de la
 // rendición ACTIVA (efectivo + las dos tarjetas corporativas juntas).
 async function validarTodosPendientesRendicionActiva(){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede validar y registrar gastos en el sistema contable.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede validar y registrar gastos en el sistema contable.');return;}
   const pendientes=(getRendicionMovs()||[]).filter(m=>!m.registradoContable);
   if(!pendientes.length){alert('No hay gastos pendientes de validar en la rendición activa.');return;}
   if(!confirmarSiDuplicadosEnLote(pendientes))return;
@@ -27897,7 +27917,7 @@ async function validarTodosPendientesRendicionActiva(){
   alert(`✅ Se registraron ${pendientes.length} gasto(s) en Contabilidad por un total de $${fmt(totalUSD)} USD.`);
 }
 async function validarYRegistrarRendicionUSD(movId){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede validar y registrar gastos en el sistema contable.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede validar y registrar gastos en el sistema contable.');return;}
   const movs=getRendicionMovs();
   const m=movs.find(x=>x.id===movId);
   if(!m)return;
@@ -27983,7 +28003,7 @@ async function eliminarFondoRecibido(id){
 // hoy: movimientos "revividos" por error en el período nuevo. Los quita de la activa sin
 // tocar el historial (donde siguen guardados correctamente, esa es la fuente real).
 function revisarDuplicadosRendicionActiva(){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador puede hacer esto.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador puede hacer esto.');return;}
   const idsEnHistorial=new Set();
   (contData.rendicionHistorial||[]).forEach(h=>(h.movs||[]).forEach(m=>idsEnHistorial.add(m.id)));
   const movsActivos=getRendicionMovs();
@@ -28052,8 +28072,8 @@ async function cerrarRendicion(){
 // períodos). Los gastos se ingresan en córdobas y se contabilizan en dólares a una tasa FIJA
 // de C$36.50 x US$1 (no editable, a diferencia de la tasa de Rendición que sí se puede ajustar).
 const TASA_CAJA_CHICA=36.50;
-function puedeEditarCajaChica(){return MODO==='admin'||MODO==='coordinador';}
-function puedeValidarCajaChica(){return MODO==='admin';}
+function puedeEditarCajaChica(){return esAdminEd()||MODO==='coordinador';}
+function puedeValidarCajaChica(){return esAdminEd();}
 function getCajaChicaConfig(){
   if(!contData.cajaChicaConfig)contData.cajaChicaConfig={saldoInicial:0,fondosRecibidos:[],numeroActual:1};
   if(!contData.cajaChicaConfig.numeroActual)contData.cajaChicaConfig.numeroActual=1;
@@ -28404,7 +28424,7 @@ function toggleRefBancoRendicion(){
 }
 function abrirModalRendicion(id,histNumero){
   if(histNumero){
-    if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede modificar registros de rendiciones ya cerradas.');return;}
+    if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede modificar registros de rendiciones ya cerradas.');return;}
   } else if(!puedeEditarRendicion()){alert('⛔ No tenés permisos para agregar movimientos.');return;}
   document.getElementById('mrend-hist-numero').value=histNumero||'';
   const m=histNumero?(contData.rendicionHistorial||[]).find(h=>h.numero===histNumero)?.movs?.find(x=>x.id===id):(id?getRendicionMovs().find(x=>x.id===id):null);
@@ -28655,7 +28675,7 @@ async function guardarRendicion(){
 // Actualiza el registro dentro del historial, recalcula los totales de esa rendición, y conecta
 // la inversión/reparación al vehículo igual que en una rendición activa.
 async function guardarRendicionHistorial(histNumero){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede modificar registros de rendiciones ya cerradas.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede modificar registros de rendiciones ya cerradas.');return;}
   const desc=document.getElementById('mrend-desc').value;
   const monto=document.getElementById('mrend-monto').value;
   if(!desc||!monto){alert('Descripción y monto son obligatorios');return;}
@@ -28874,7 +28894,7 @@ function cierreVentaLP(vid){
   const vta=ventas.find(vt=>vt.vehiculoId===vid&&vt.estado==='Completada');
   const legalExistente=(contData.legales||[]).find(l=>l.vehiculoId===vid);
   document.getElementById('cv-vid').value=vid;
-  document.getElementById('cv-veh-info').innerHTML=`<b>${v.marca} ${v.modelo} ${v.anio}</b> | Placa: ${v.placa} | Color: ${v.color||'—'}${v.cierreVenta?` <span class="badge badge-green" style="font-size:10px">✓ Ya cerrado — editando (${(MODO==='admin'||MODO==='coordinador')?'Admin':''})</span>`:''}`;
+  document.getElementById('cv-veh-info').innerHTML=`<b>${v.marca} ${v.modelo} ${v.anio}</b> | Placa: ${v.placa} | Color: ${v.color||'—'}${v.cierreVenta?` <span class="badge badge-green" style="font-size:10px">✓ Ya cerrado — editando (${(esAdminEd()||MODO==='coordinador')?'Admin':''})</span>`:''}`;
   document.getElementById('cv-precio').value=legalExistente?.precioCerrado||vta?.precio||v.precio||'';
   document.getElementById('cv-pago').value=legalExistente?.metodoPago||vta?.pago||'Contado - Efectivo';
   document.getElementById('cv-nombre').value=legalExistente?.generales?.nombre||vta?.nombreFactura||'';
@@ -28990,7 +29010,7 @@ function abrirComprobante(tipo,id){
         <th style="padding:7px 10px;text-align:left;width:80px">Medio</th>
         <th style="padding:7px 10px;text-align:center;width:90px">Tipo</th>
         <th style="padding:7px 10px;text-align:right;width:110px">Monto</th>
-        ${(MODO==='admin'||MODO==='coordinador')?'<th style="padding:7px 10px;width:60px"></th>':''}
+        ${(esAdminEd()||MODO==='coordinador')?'<th style="padding:7px 10px;width:60px"></th>':''}
       </tr></thead>
       <tbody id="comprobante-partidas">
         ${partidas.map((p,i)=>`<tr id="cp-row-${p.id}" style="border-bottom:1px solid var(--border)">
@@ -29005,19 +29025,19 @@ function abrirComprobante(tipo,id){
           <td style="padding:7px 10px;text-align:right;font-weight:700;color:${tipoColor[p.tipo]||'var(--text)'}">
             ${p.tipo==='Ingreso'?'+':p.tipo==='Credito'?'±':'-'}${fmtD(p.monto)}
           </td>
-          ${(MODO==='admin'||MODO==='coordinador')?`<td style="padding:4px 6px;text-align:center">
+          ${(esAdminEd()||MODO==='coordinador')?`<td style="padding:4px 6px;text-align:center">
             <button class="btn btn-sm" onclick="editarPartida('${p.id}')" title="Editar"><i class="ti ti-edit" style="font-size:12px"></i></button>
           </td>`:''}
         </tr>`).join('')}
       </tbody>
       <tfoot>
         <tr style="background:var(--surface2);font-weight:700">
-          <td colspan="${(MODO==='admin'||MODO==='coordinador')?4:3}" style="padding:8px 10px;text-align:right">TOTALES</td>
+          <td colspan="${(esAdminEd()||MODO==='coordinador')?4:3}" style="padding:8px 10px;text-align:right">TOTALES</td>
           <td style="padding:8px 10px;text-align:right;font-size:12px">
             <div style="color:var(--blue)">DÉB: ${fmtD(totalDeb)}</div>
             <div style="color:var(--red)">CRÉ: ${fmtD(totalCred)}</div>
           </td>
-          ${(MODO==='admin'||MODO==='coordinador')?'<td></td>':''}
+          ${(esAdminEd()||MODO==='coordinador')?'<td></td>':''}
         </tr>
       </tfoot>
     </table>
@@ -29026,7 +29046,7 @@ function abrirComprobante(tipo,id){
       ${balanceado?'✅ Partida registrada':'⚠️ Revisar balanceo de partidas'}
     </div>
 
-    ${(MODO==='admin'||MODO==='coordinador')?`
+    ${(esAdminEd()||MODO==='coordinador')?`
     <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)">
       <p style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:.5rem">AGREGAR PARTIDA MANUAL</p>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:6px;align-items:end">
@@ -29072,7 +29092,7 @@ function abrirComprobante(tipo,id){
 
 let _comprobanteAbierto=null;
 function editarPartida(rid){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede modificar el comprobante.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede modificar el comprobante.');return;}
   const r=(contData.recibos||[]).find(x=>x.id===rid);if(!r)return;
   const nuevoMonto=prompt('Nuevo monto para esta partida:',r.monto);
   if(nuevoMonto===null)return;
@@ -29090,7 +29110,7 @@ function editarPartida(rid){
 }
 
 function agregarPartidaManual(comprobanteId,fecha){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede agregar partidas al comprobante.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede agregar partidas al comprobante.');return;}
   const cat=document.getElementById('np-cat').value;
   const medio=document.getElementById('np-medio').value;
   const tipo=document.getElementById('np-tipo').value;
@@ -29219,18 +29239,18 @@ function abrirAuxiliarCuenta(cuenta,desde,hasta){
   // Los gastos (cualquier cuenta que no sea Caja/Banco/Inventario/CxC/CxP/Ventas/Costo/Comisión)
   // se pueden reclasificar directo desde acá, sin tener que ir a la tabla de Gastos completa.
   const esAuxiliarDeGasto=!cpActivo&&!['caja','banco','inventario','ventas','ingresos','costoventas','comisiones'].includes(cuenta)&&!cuenta.startsWith('CxC')&&!cuenta.startsWith('CxP');
-  const puedeMovPers=!!cpActivo&&(MODO==='admin'||MODO==='coordinador');
+  const puedeMovPers=!!cpActivo&&(esAdminEd()||MODO==='coordinador');
   const cuentaJS=String(cuenta).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
 
   const total=movimientos.reduce((s,m)=>s+(m.signo==='+'?m.monto:-m.monto),0);
   window._auxiliarActual={titulo,movimientos,cuenta,desde,hasta,esAuxiliarDeGasto}; // para Imprimir/Excel
   document.getElementById('auxiliar-title').innerHTML=`<i class="ti ti-list-details" style="color:var(--blue)"></i> ${titulo}${(desde||hasta)?` <span style="font-size:11px;font-weight:400;color:var(--text2)">(${desde||'inicio'} a ${hasta||'hoy'})</span>`:''}`;
-  const puedeEditarVenta=(cuenta==='ventas'||cuenta==='ingresos'||cuenta==='costoventas')&&(MODO==='admin'||MODO==='coordinador');
-  const puedeReclasificar=esAuxiliarDeGasto&&(MODO==='admin'||MODO==='coordinador');
-  const puedeEditarGasto=esAuxiliarDeGasto&&(MODO==='admin'||MODO==='jefecomercial');
+  const puedeEditarVenta=(cuenta==='ventas'||cuenta==='ingresos'||cuenta==='costoventas')&&(esAdminEd()||MODO==='coordinador');
+  const puedeReclasificar=esAuxiliarDeGasto&&(esAdminEd()||MODO==='coordinador');
+  const puedeEditarGasto=esAuxiliarDeGasto&&(esAdminEd()||MODO==='jefecomercial');
   // Agregar y borrar habilitado en TODOS los auxiliares (Administrador; el Coordinador puede
   // agregar/editar). Cada tipo de auxiliar usa el formulario normal de su registro.
-  const esAdmAux=MODO==='admin', puedeAgregarAux=MODO==='admin'||MODO==='coordinador';
+  const esAdmAux=esAdminEd(), puedeAgregarAux=esAdminEd()||MODO==='coordinador';
   const esVentaAux=['ventas','ingresos','costoventas','comisiones'].includes(cuenta);
   const hayAcciones=puedeAgregarAux||puedeEditarGasto||puedeMovPers;
   const argsAux=`'${cuentaJS}','${desde}','${hasta}'`;
@@ -29709,7 +29729,7 @@ const EQUIPOS_DEF=[
 // ======================== RRHH — PERMISOS Y VACACIONES ========================
 const TIPOS_PERMISO_RRHH=['Salud','Vacación','Consulta médica','Cumpleaños','Otros'];
 function puedeAutorizarPermisos(){
-  return MODO==='admin'||MODO==='gerente1'||MODO==='gerente2';
+  return esAdminEd()||MODO==='gerente1'||MODO==='gerente2';
 }
 function exportExcelPermisosRRHH(){
   const rows=[['Solicitante','Tipo','Fecha/Salida','Fecha Retorno','Fecha Solicitud','Detalle','Estado','Autorizado por']];
@@ -29743,7 +29763,7 @@ function renderPermisosRRHH(){
   </div>
   <div style="display:flex;justify-content:flex-end;margin-bottom:.5rem"><button class="btn" onclick="exportExcelPermisosRRHH()"><i class="ti ti-download"></i>Excel</button></div>
   <table class="tbl">
-    <thead><tr><th>Solicitante</th><th>Tipo</th><th>Fecha(s)</th><th>Fecha solicitud</th><th>Detalle</th><th>Estado</th>${puedeAutorizar?'<th>Acciones</th>':''}${MODO==='admin'?'<th>Admin</th>':''}</tr></thead>
+    <thead><tr><th>Solicitante</th><th>Tipo</th><th>Fecha(s)</th><th>Fecha solicitud</th><th>Detalle</th><th>Estado</th>${puedeAutorizar?'<th>Acciones</th>':''}${esAdminEd()?'<th>Admin</th>':''}</tr></thead>
     <tbody>${permisos.length?permisos.map(p=>`<tr>
       <td><b>${p.solicitante}</b></td><td>${p.tipo}</td>
       <td>${p.tipo==='Vacación'?`<i class="ti ti-plane-departure" style="font-size:12px"></i> ${p.fechaSalida||'—'} <i class="ti ti-arrow-right" style="font-size:11px"></i> <i class="ti ti-plane-arrival" style="font-size:12px"></i> ${p.fechaRetorno||'—'}`:(p.fecha||'—')}</td>
@@ -29756,7 +29776,7 @@ function renderPermisosRRHH(){
         <button class="btn btn-sm btn-success" onclick="autorizarPermisoRRHH('${p.id}',true)"><i class="ti ti-check"></i>Aprobar</button>
         <button class="btn btn-sm btn-danger" onclick="autorizarPermisoRRHH('${p.id}',false)"><i class="ti ti-x"></i>Denegar</button>`:'—'}</td>`:''}
       ${MODO==='admin'?`<td><button class="btn btn-sm" onclick="editarPermisoRRHH('${p.id}')"><i class="ti ti-edit"></i></button> <button class="btn btn-sm btn-danger" onclick="eliminarPermisoRRHH('${p.id}')"><i class="ti ti-trash"></i></button></td>`:''}
-    </tr>`).join(''):`<tr><td colspan="${(puedeAutorizar?7:6)+(MODO==='admin'?1:0)}" style="text-align:center;color:var(--text3);padding:1.5rem">No hay solicitudes de permiso registradas</td></tr>`}</tbody>
+    </tr>`).join(''):`<tr><td colspan="${(puedeAutorizar?7:6)+(esAdminEd()?1:0)}" style="text-align:center;color:var(--text3);padding:1.5rem">No hay solicitudes de permiso registradas</td></tr>`}</tbody>
   </table>`;
   updatePermisosBadge();
 }
@@ -29800,7 +29820,7 @@ async function autorizarPermisoRRHH(id,aprobar){
 }
 // Solo el Administrador puede editar o eliminar solicitudes, para corregir cualquier ajuste
 async function editarPermisoRRHH(id){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador puede editar solicitudes.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador puede editar solicitudes.');return;}
   const p=(contData.permisos||[]).find(x=>x.id===id);
   if(!p)return;
   const nuevoSolicitante=prompt('Solicitante:',p.solicitante);
@@ -29912,7 +29932,7 @@ async function cargarFotoEquipo(eqId,idx,input){
 // imprimible, ya sin poder editarse) y automáticamente se genera el nuevo formato en blanco.
 function renderPlanillaRRHH(){
   const semanas=contData.planillaSemanas||[];
-  const puede=(MODO==='admin'||MODO==='coordinador');
+  const puede=(esAdminEd()||MODO==='coordinador');
   document.getElementById('rrhh-planilla').innerHTML=`
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
     <p style="font-size:13px;color:var(--text2)">Planilla semanal — No conectada a contabilidad. El historial de semanas guardadas queda abajo para consultar.</p>
@@ -29956,7 +29976,7 @@ function renderPlanillaRRHH(){
 // Guarda (archiva) la semana actual dejándola disponible en el historial de consulta,
 // y genera automáticamente el siguiente formato de planilla en blanco (req #1).
 async function guardarYArchivarSemana(si){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede archivar la planilla.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador puede archivar la planilla.');return;}
   if(!confirm('¿Guardar y archivar esta semana? Quedará disponible en el historial para consulta/impresión y no podrá editarse más. Se generará automáticamente el nuevo formato en blanco.'))return;
   contData.planillaSemanas[si].cerrada=true;
   await saveOne('contable',{id:'main',...contData});
@@ -30430,7 +30450,7 @@ function imprimirPlanillaComision(pi){
 function renderPlanillaContable(){
   // Render in cont-planilla div - same logic as renderPlanillaRRHH but uses contable tab
   const semanas=contData.planillaSemanas||[];
-  const puede=MODO==='admin'||MODO==='coordinador'||MODO==='gerente1'||MODO==='gerente2';
+  const puede=esAdminEd()||MODO==='coordinador'||MODO==='gerente1'||MODO==='gerente2';
   const el=document.getElementById('cont-planilla');
   if(!el)return;
   el.innerHTML=`
@@ -31036,7 +31056,7 @@ function verDetalleRendicion(numero){
   const totalGastosDet=movsEfectivoDet.reduce((s,m)=>s+Number(m.monto||0),0);
   const totalTCDet=movsTCDet.reduce((s,m)=>s+Number(m.monto||0),0);
   const saldoFinalDet=Number(h.saldoInicial||0)+Number(h.fondoRecibido||0)-totalGastosDet;
-  const soloLectura=MODO!=='admin'&&MODO!=='coordinador';
+  const soloLectura=!esAdminEd()&&MODO!=='coordinador';
   panel.innerHTML=`<div class="card" style="border:2px solid var(--blue)">
     <div class="card-head" style="background:var(--blue);color:#fff">
       <h3><i class="ti ti-eye"></i> Detalle ${fmtRDC(h.numero)} — ${h.fechaCierre}</h3>
@@ -31054,7 +31074,7 @@ function verDetalleRendicion(numero){
       </div>
       ${totalTCDet>0?`<div style="background:var(--purple);color:#fff;border-radius:8px;padding:.5rem 1rem;margin-bottom:1rem;font-size:12px"><i class="ti ti-credit-card"></i> Tarjetas Corporativas (aparte, no afecta el saldo): <b>C$ ${fmtNio(totalTCDet)}</b></div>`:''}
       <table class="tbl" style="font-size:12px">
-        <thead><tr><th>#</th><th>Fecha</th><th>Placa</th><th>Descripción</th><th>Monto C$</th><th>Pago</th>${(MODO==='admin'||MODO==='coordinador')?'<th>Inversión</th><th>Acciones</th>':''}</tr></thead>
+        <thead><tr><th>#</th><th>Fecha</th><th>Placa</th><th>Descripción</th><th>Monto C$</th><th>Pago</th>${(esAdminEd()||MODO==='coordinador')?'<th>Inversión</th><th>Acciones</th>':''}</tr></thead>
         <tbody>${movs.length?movs.map((m,i)=>`<tr>
           <td style="text-align:center">${i+1}</td>
           <td>${m.fecha||'—'}</td>
@@ -31062,9 +31082,9 @@ function verDetalleRendicion(numero){
           <td>${m.desc||'—'}</td>
           <td style="font-weight:700;color:${esTCPago(m.pago)?'var(--purple)':'var(--red)'}">C$ ${fmtNio(m.monto)}</td>
           <td style="font-size:11px">${m.pago||'—'}</td>
-          ${(MODO==='admin'||MODO==='coordinador')?`<td>${m.esInversion?'<span class="badge badge-amber" style="font-size:10px">🔧 Sí</span>':'—'}</td>
+          ${(esAdminEd()||MODO==='coordinador')?`<td>${m.esInversion?'<span class="badge badge-amber" style="font-size:10px">🔧 Sí</span>':'—'}</td>
           <td><button class="btn btn-sm" onclick="abrirModalRendicion('${m.id}',${h.numero})"><i class="ti ti-edit"></i></button></td>`:''}
-        </tr>`).join(''):`<tr><td colspan="${(MODO==='admin'||MODO==='coordinador')?8:6}"><div class="empty" style="padding:1rem"><p>Sin movimientos</p></div></td></tr>`}
+        </tr>`).join(''):`<tr><td colspan="${(esAdminEd()||MODO==='coordinador')?8:6}"><div class="empty" style="padding:1rem"><p>Sin movimientos</p></div></td></tr>`}
         </tbody>
       </table>
     </div>
@@ -31285,7 +31305,7 @@ function renderPizMarcas(){
   const totR=filas.reduce((s,f)=>s+f.reservas,0);
   const totOps=totV+totC+totR||1;
 
-  const esAdmin=(MODO==='admin'||MODO==='coordinador');
+  const esAdmin=(esAdminEd()||MODO==='coordinador');
   const mesLabelPiz=new Date(mes+'-02').toLocaleDateString('es-NI',{month:'long',year:'numeric'});
 
   const lapiz=(cat,nombre)=>esAdmin?`<i class="ti ti-pencil" style="font-size:14px;color:var(--text3);cursor:pointer;margin-left:4px" onclick="event.stopPropagation();editarAjustePizarra('${cat}','${nombre.replace(/'/g,"\\'")}')" title="Editar (solo Admin)"></i>`:'';
@@ -31550,7 +31570,7 @@ function renderPizAnual(){
   const MESES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
   const datosAnio=ensureAcumuladoAnualManual(anoActual);
   const nombres=[...new Set([...PIZARRA_NOMBRES_CANONICOS,...Object.keys(datosAnio)])];
-  const puedeEditar=MODO==='admin';
+  const puedeEditar=esAdminEd();
 
   const filas=nombres.map(nombre=>{
     const valores=datosAnio[nombre]||Array(12).fill(0);
@@ -31603,7 +31623,7 @@ function renderPizAnual(){
   </div>`;
 }
 async function editarAcumuladoAnualManual(anio,nombre,mesIdx,valor){
-  if(MODO!=='admin'){alert('⛔ Solo el Administrador puede editar el Acumulado Anual.');return;}
+  if(!esAdminEd()){alert('⛔ Solo el Administrador puede editar el Acumulado Anual.');return;}
   const datosAnio=ensureAcumuladoAnualManual(anio);
   datosAnio[nombre]=datosAnio[nombre]||Array(12).fill(0);
   datosAnio[nombre][mesIdx]=Number(valor)||0;
@@ -31613,7 +31633,7 @@ async function editarAcumuladoAnualManual(anio,nombre,mesIdx,valor){
 
 let _pizEditCtx=null;
 function editarAjustePizarra(categoria,nombre){
-  if(MODO!=='admin'&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede modificar la Pizarra manualmente.');return;}
+  if(!esAdminEd()&&MODO!=='coordinador'){alert('⛔ Solo el Administrador (Edwin) puede modificar la Pizarra manualmente.');return;}
   if(!contData.pizarraAjustes)contData.pizarraAjustes={ventas:{},compras:{},reservas:{}};
   if(!contData.pizarraAjustes[categoria])contData.pizarraAjustes[categoria]={};
   const actual=contData.pizarraAjustes[categoria][nombre];
