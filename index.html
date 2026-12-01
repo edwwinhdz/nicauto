@@ -1743,8 +1743,8 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
   <div class="card" style="overflow-x:auto">
     <table class="tbl" id="tbl-compras-table" style="min-width:1300px">
       <thead><tr>
-        <th>#</th><th>Fecha</th><th>Comprador</th><th>Tipo</th><th>Origen</th><th>Marca</th><th>Modelo</th><th>Año</th><th>Trans.</th>
-        <th>Estado (1-10)</th><th>Precio Compra</th><th>Observaciones</th>
+        <th>#</th><th>Fecha</th><th>Comprador</th><th>Tipo</th><th>Origen</th><th>Marca</th><th>Modelo</th><th>Año</th><th>KM</th><th>Trans.</th>
+        <th>Estado</th><th>Precio Compra</th><th>Observaciones</th>
         <th>Dueño</th><th>Teléfono</th><th>Cédula</th><th>Primer Contacto</th><th>Antecedentes</th><th>Prenda</th>
         <th>Cita</th><th>Estado Op.</th><th>Creado por</th><th>Aprobado</th><th>Acciones</th>
       </tr></thead>
@@ -3394,9 +3394,12 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
       </div>
     </div>
     <div class="form-row">
-      <div class="form-group"><label>Estado del vehículo (1-10)</label>
-        <select id="mcompra-estado"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+      <div class="form-group"><label>Estado del vehículo (calificación)</label>
+        <select id="mcompra-estado"><option value="5">05-10</option><option value="6">06-10</option><option value="7">07-10</option><option value="8">08-10</option><option value="9">09-10</option><option value="10">10-10</option></select>
       </div>
+      <div class="form-group"><label>Kilometraje (km)</label><input class="calc-input" id="mcompra-km" type="text" inputmode="decimal" placeholder="Ej: 85,000"></div>
+    </div>
+    <div class="form-row">
       <div class="form-group"><label>Color</label><input id="mcompra-color" placeholder="Blanco, Negro…"></div>
     </div>
     <div class="form-row">
@@ -9660,6 +9663,9 @@ function renderDash(){
   const margenMes=erMes?erMes.margenVentas:utilidadMes;
   const utilNetaMes=erMes?erMes.utilNeta:0;
   let cajaFin=0,cf1=0,cf2=0;try{cf1=cajaFuerte1Saldo();cf2=cajaFuerte2Saldo();cajaFin=cf1+cf2;}catch(e){console.warn('Caja dashboard',e);}
+  // Caja Operativa = fondo de Rendición en manos de Jordan (saldo inicial + fondos recibidos − gastos en efectivo; las TC van aparte)
+  let cajaOpNio=0,cajaOpTasa=36.5,cajaOpNum='';try{const rc=getRendicionConfig();cajaOpTasa=Number(rc.tasaCambio||36.5);cajaOpNum=fmtRDC(rc.numeroActual||1);
+    cajaOpNio=Number(rc.saldoInicial||0)+sumaFondosRecibidos(rc)-getRendicionMovs().filter(m=>!esTCPago(m.pago)).reduce((s,m)=>s+Number(m.monto||0),0);}catch(e){console.warn('Caja operativa dashboard',e);}
   const cxcBancos=(contData.cuentas||[]).filter(ct=>ct&&ct.tipo==='CxC-Banco'&&ct.estado!=='Pagada'&&!ct.anulado).reduce((s,ct)=>s+Number(ct.saldo||0),0);
   const nCxcBancos=(contData.cuentas||[]).filter(ct=>ct&&ct.tipo==='CxC-Banco'&&ct.estado!=='Pagada'&&!ct.anulado).length;
   const nombreMes=hoy.toLocaleDateString('es-NI',{month:'long',year:'numeric'});
@@ -9675,6 +9681,8 @@ function renderDash(){
     <div class="stat-card"><div class="stat-label"><i class="ti ti-calendar"></i>Ventas este mes</div><div class="stat-value ${margenMes>=0?'stat-green':'stat-red'}">${fmtD(margenMes)}</div>${sub('Margen de ventas acumulado'+(ventasBrutasMes?' ('+(margenMes/ventasBrutasMes*100).toFixed(1)+'%)':''))}</div>
     <div class="stat-card"><div class="stat-label"><i class="ti ti-chart-arrows"></i>Utilidad este mes</div><div class="stat-value stat-green">${fmtD(0)}</div></div><!-- fmtD(utilidadMes) -->
     <div class="stat-card"><div class="stat-label"><i class="ti ti-cash"></i>Caja Finanzas</div><div class="stat-value stat-green">${fmtD(cajaFin)}</div>${sub('Caja fuerte '+fmtD(cf1)+' + Fondos JM '+fmtD(cf2))}</div>
+    <div class="stat-card" style="cursor:pointer" onclick="showPage('contable');showContTab('fondosjm')"><div class="stat-label"><i class="ti ti-wallet"></i>Fondos JM</div><div class="stat-value ${cf2>=0?'stat-purple':'stat-red'}">${fmtD(cf2)}</div>${sub('Saldo actual de Fondos JM')}</div>
+    <div class="stat-card" style="cursor:pointer" onclick="showPage('operaciones');showOpsTab('rendicion')"><div class="stat-label"><i class="ti ti-briefcase"></i>Caja Operativa (Rendición)</div><div class="stat-value ${cajaOpNio>=0?'stat-green':'stat-red'}">C$ ${fmtNio(cajaOpNio)}</div>${sub('≈ '+fmtD(cajaOpNio/cajaOpTasa)+' · '+cajaOpNum+' en manos de Jordan')}</div>
     <div class="stat-card"><div class="stat-label"><i class="ti ti-building-bank"></i>Bancos totales</div><div class="stat-value stat-blue">${fmtD(0)}</div></div><!-- fmtD(saldoBanco) -->
     <div class="stat-card" style="cursor:pointer" onclick="showPage('contable')"><div class="stat-label"><i class="ti ti-arrows-exchange"></i>CxC Bancos</div><div class="stat-value stat-amber">${fmtD(cxcBancos)}</div>${sub(nCxcBancos+' cuenta'+(nCxcBancos===1?'':'s')+' pendiente'+(nCxcBancos===1?'':'s')+' (Contable)')}</div>
   `;
@@ -14640,7 +14648,8 @@ function renderBancos(){
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           ${puede?`<button class="btn btn-sm" onclick="bancoSaldoInicialModal('${b.k}')"><i class="ti ti-flag"></i>Saldo inicial</button>
           <button class="btn btn-sm btn-primary" onclick="bancoMovModal('${b.k}','ingreso')"><i class="ti ti-plus"></i>Ingreso</button>
-          <button class="btn btn-sm btn-danger" onclick="bancoMovModal('${b.k}','egreso')"><i class="ti ti-minus"></i>Salida / Pago</button>`:''}
+          <button class="btn btn-sm btn-danger" onclick="bancoMovModal('${b.k}','egreso')"><i class="ti ti-minus"></i>Salida / Pago</button>
+          ${bancoEsNIO(b.k)?`<button class="btn btn-sm" style="color:#0B6E6E;border-color:#0B6E6E" onclick="bancoMovModal('${b.k}','egreso',null,true)" title="Transferir fondos a la Rendición de cuentas (Jordan) — le aparecen solos en Fondos recibidos"><i class="ti ti-arrows-right"></i>Traslado a Rendición</button>`:''}`:''}
         </div>
       </div>
       ${abierto?`<div style="display:flex;gap:1rem;flex-wrap:wrap;padding:.5rem 1rem;font-size:12px;color:var(--text2)">
@@ -14649,7 +14658,7 @@ function renderBancos(){
         <thead><tr><th>Fecha</th><th>Descripción</th><th>Ref. / Recibo</th><th style="text-align:right">Ingreso</th><th style="text-align:right">Salida</th><th style="text-align:right">Saldo</th><th></th></tr></thead>
         <tbody>${filaPrev}${ini.fecha?`<tr style="background:var(--blue-light)"><td style="white-space:nowrap">${ini.fecha}</td><td colspan="4"><b>Saldo inicial</b> (al cierre del ${ini.fecha})</td><td style="text-align:right;font-weight:800">${fmtBanco(b.k,ini.monto)}</td><td></td></tr>`:''}${filas.length?filas.map(m=>`<tr>
           <td style="white-space:nowrap">${m.fecha||'—'}</td>
-          <td>${m.desc||''}${m.autoCompra?' <span class="badge badge-amber" style="font-size:9px">Compra de vehículo</span>':m.autoFJ?' <span class="badge badge-purple" style="font-size:9px">Desde Fondos JM</span>':m.autoRep?' <span class="badge badge-amber" style="font-size:9px">Reparación</span>':m.auto?' <span class="badge badge-blue" style="font-size:9px">Desde Caja</span>':''}${m.nota?`<div style="font-size:10px;color:#E67700"><i class="ti ti-note"></i> ${m.nota}</div>`:''}${m.registradoPor&&!m.auto?`<div style="font-size:9px;color:var(--text3)">por ${m.registradoPor}</div>`:''}</td>
+          <td>${m.desc||''}${m.trasladoRendicion?' <span class="badge badge-green" style="font-size:9px">🔁 Rendición (Jordan)</span>':''}${m.autoCompra?' <span class="badge badge-amber" style="font-size:9px">Compra de vehículo</span>':m.autoFJ?' <span class="badge badge-purple" style="font-size:9px">Desde Fondos JM</span>':m.autoRep?' <span class="badge badge-amber" style="font-size:9px">Reparación</span>':m.auto?' <span class="badge badge-blue" style="font-size:9px">Desde Caja</span>':''}${m.nota?`<div style="font-size:10px;color:#E67700"><i class="ti ti-note"></i> ${m.nota}</div>`:''}${m.registradoPor&&!m.auto?`<div style="font-size:9px;color:var(--text3)">por ${m.registradoPor}</div>`:''}</td>
           <td>${m.ref||'—'}</td>
           <td style="text-align:right;color:var(--green)">${m.tipo==='ingreso'?fmtBanco(b.k,m.monto):''}</td>
           <td style="text-align:right;color:var(--red)">${m.tipo!=='ingreso'?fmtBanco(b.k,m.monto):''}</td>
@@ -14679,16 +14688,20 @@ function bancoModal(titulo,cuerpo,onGuardar){
   document.getElementById('bn-guardar').onclick=onGuardar;
   openOv('ov-bancos');
 }
-function bancoMovModal(k,tipo,editId){
+function bancoMovModal(k,tipo,editId,trasladoRend){
   if(!puedeMoverBancos()){alert('⛔ Solo el Administrador y Don Julio pueden registrar movimientos de banco.');return;}
   const m=editId?(contData.bancosMovs||[]).find(x=>x.id===editId):null;
+  const esTrasRend=!!(m?m.trasladoRendicion:trasladoRend);
   const nombre=(BANCOS_CTAS.find(b=>b.k===k)||{}).t;
   bancoModal(`${tipo==='ingreso'?'Ingreso a':'Salida / pago de'} ${nombre}`,`
     <div class="form-row"><div class="form-group"><label>Fecha</label><input type="date" id="bn-fecha" value="${m?.fecha||hoyLocal()}"></div>
     <div class="form-group"><label>Monto (${bancoEsNIO(k)?'C$ córdobas':'USD $'})</label><input type="number" step="0.01" id="bn-monto" value="${m?.monto||''}"></div></div>
     <div class="form-group"><label>Descripción</label><input id="bn-desc" value="${m?.desc||''}" placeholder="${tipo==='ingreso'?'Ej. Depósito de financiamiento La Fise — Venta Verna':'Ej. Pago de tarjeta, transferencia a proveedor…'}"></div>
     <div class="form-group"><label>Referencia / No. de transferencia</label><input id="bn-ref" value="${m?.ref||''}"></div>
-    <div class="form-group"><label>Nota / aclaración (opcional)</label><textarea id="bn-nota" rows="2" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:8px">${m?.nota||''}</textarea></div>`,
+    <div class="form-group"><label>Nota / aclaración (opcional)</label><textarea id="bn-nota" rows="2" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:8px">${m?.nota||''}</textarea></div>
+    ${tipo==='egreso'&&bancoEsNIO(k)?`<label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;background:#E6FCF5;border:1px solid #96F2D7;border-radius:8px;padding:.6rem .75rem;cursor:pointer">
+      <input type="checkbox" id="bn-trasrend" ${esTrasRend?'checked':''} style="width:16px;height:16px;margin-top:1px" onchange="if(this.checked&&!document.getElementById('bn-desc').value)document.getElementById('bn-desc').value='Traslado de fondos a Rendición (Jordan)'">
+      <span><b>🔁 Traslado a Rendición de cuentas (Jordan)</b><br>Este monto le aparece solo a Jordan en Rendición → <b>Fondos recibidos</b>, enlazado a este movimiento del banco.</span></label>`:''}`,
   async()=>{
     const monto=parseFloat(document.getElementById('bn-monto').value);
     if(!monto||monto<=0){alert('El monto es obligatorio.');return;}
@@ -14697,9 +14710,12 @@ function bancoMovModal(k,tipo,editId){
     contData.bancosMovs=contData.bancosMovs||[];
     const obj={...(m||{}),id:m?.id||('BNM_'+uid()),cuenta:k,tipo,fecha:document.getElementById('bn-fecha').value||hoyLocal(),monto,desc,
       ref:document.getElementById('bn-ref').value.trim(),nota:document.getElementById('bn-nota').value.trim(),registradoPor:m?.registradoPor||getNombreUsuario()};
+    obj.trasladoRendicion=!!document.getElementById('bn-trasrend')?.checked;
+    if(!obj.trasladoRendicion&&m?.trasladoRendicion&&!bancoRendFondoPuedeQuitar(obj.id))return;
     marcarEdicion(obj);
     const i=contData.bancosMovs.findIndex(x=>x.id===obj.id);
     if(i>=0)contData.bancosMovs[i]=obj;else contData.bancosMovs.push(obj);
+    sincronizarFondoRendicionDesdeBanco(obj);
     await saveOne('contable',{id:'main',...contData});closeOv('ov-bancos');renderBancos();
   });
 }
@@ -14730,8 +14746,34 @@ async function bancoAnularMov(id){
   if(!puedeMoverBancos())return;
   const m=(contData.bancosMovs||[]).find(x=>x.id===id);if(!m)return;
   if(!confirm(`¿Quitar este movimiento de ${fmtD(m.monto)}?`))return;
+  if(m.trasladoRendicion&&!bancoRendFondoPuedeQuitar(m.id))return;
   m.anulado=true;m.anuladoPor=getNombreUsuario();m.anuladoFecha=hoyLocal();
+  sincronizarFondoRendicionDesdeBanco(m);
   await saveOne('contable',{id:'main',...contData});renderBancos();
+}
+// ---- Enlace Bancos → Rendición (fondos recibidos) ----
+// El fondo queda con origenBancoMovId; si se edita el movimiento del banco se actualiza, y si se
+// anula o se desmarca se quita — siempre que la rendición donde quedó siga ABIERTA.
+function bancoRendFondoEnCerrada(movId){
+  return (contData.rendicionHistorial||[]).find(h=>!h.anulado&&(h.fondosRecibidos||[]).some(f=>f.origenBancoMovId===movId));
+}
+function bancoRendFondoPuedeQuitar(movId){
+  const h=bancoRendFondoEnCerrada(movId);
+  if(h){alert(`⛔ Este traslado ya está en la rendición ${fmtRDC(h.numero)}, que ya se CERRÓ. No se puede quitar ni cambiar desde Bancos sin descuadrar esa rendición.`);return false;}
+  return true;
+}
+function sincronizarFondoRendicionDesdeBanco(m){
+  if(bancoRendFondoEnCerrada(m.id))return; // ya cerrada: no se toca
+  const cfg=getRendicionConfig();
+  cfg.fondosRecibidos=cfg.fondosRecibidos||[];
+  const i=cfg.fondosRecibidos.findIndex(f=>f.origenBancoMovId===m.id);
+  if(!m.trasladoRendicion||m.anulado){if(i>=0)cfg.fondosRecibidos.splice(i,1);contData.rendicionConfig=cfg;return;}
+  const bnom=(BANCOS_CTAS.find(b=>b.k===m.cuenta)||{}).t||m.cuenta;
+  const f={id:i>=0?cfg.fondosRecibidos[i].id:('FBN_'+uid()),fecha:m.fecha,monto:Number(m.monto),
+    nota:`🏦 ${bnom}${m.ref?' — Ref. '+m.ref:''}${m.desc&&!/^Traslado de fondos a Rendici/i.test(m.desc)?' — '+m.desc:''}`,
+    registradoPor:m.registradoPor||getNombreUsuario(),origenBancoMovId:m.id,origenBanco:m.cuenta};
+  if(i>=0)cfg.fondosRecibidos[i]=f;else cfg.fondosRecibidos.push(f);
+  contData.rendicionConfig=cfg;
 }
 function bancoSaldoInicialModal(k){
   if(!puedeMoverBancos())return;
@@ -25486,8 +25528,9 @@ function renderCompras(){
     <td><span class="badge badge-gray" style="font-size:10px">${comp.origen||'—'}</span></td>
     <td><b>${comp.marca||'—'}</b></td><td>${comp.modelo||'—'}</td>
     <td style="text-align:center">${comp.anio||'—'}</td>
+    <td style="text-align:right;font-size:11px;white-space:nowrap">${comp.km!=null&&String(comp.km).trim()!==''?Number(String(comp.km).replace(/,/g,'')).toLocaleString('en-US'):'—'}</td>
     <td style="text-align:center;font-size:11px">${comp.trans||'—'}</td>
-    <td style="text-align:center"><span class="badge badge-${Number(comp.estado)>=8?'green':Number(comp.estado)>=5?'amber':'red'}">${comp.estado}/10</span></td>
+    <td style="text-align:center"><span class="badge badge-${Number(comp.estado)>=8?'green':Number(comp.estado)>=5?'amber':'red'}">${comp.estado?String(comp.estado).padStart(2,'0')+'-10':'—'}</span></td>
     <td style="font-weight:700;color:var(--blue)">${comp.precio?fmtD(comp.precio):'—'}</td>
     <td style="font-size:12px;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${comp.obs||''}">${comp.obs||'—'}</td>
     <td style="font-size:12px">${comp.duenio||'—'}</td>
@@ -25517,25 +25560,41 @@ function renderCompras(){
   </tr>`;
   const MESES_NOMBRE=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
   if(!data.length){
-    tbody.innerHTML=`<tr><td colspan="23"><div class="empty"><i class="ti ti-shopping-cart"></i><p>Sin solicitudes</p></div></td></tr>`;
+    tbody.innerHTML=`<tr><td colspan="24"><div class="empty"><i class="ti ti-shopping-cart"></i><p>Sin solicitudes</p></div></td></tr>`;
   } else {
     let html='',mesActualKey=null,contadorMes=0;
+    const _hoyMes=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');})();
+    window._comprasMesAbierto=window._comprasMesAbierto||{};
+    const _resMes={};
+    data.forEach(comp=>{const k=(comp.fecha||comp.fechaCreacion||'').slice(0,7);_resMes[k]=_resMes[k]||{n:0,t:0};_resMes[k].n++;_resMes[k].t+=Number(comp.precio||0);});
+    const _abierto=k=>(k in window._comprasMesAbierto)?window._comprasMesAbierto[k]:(k===_hoyMes);
+    let _hayHistorial=false;
     data.forEach(comp=>{
       const key=(comp.fecha||comp.fechaCreacion||'').slice(0,7);
       if(key!==mesActualKey){
         mesActualKey=key;contadorMes=0;
         const [y,mo]=key.split('-');
         const labelMes=(y&&mo)?`${MESES_NOMBRE[parseInt(mo,10)-1]||mo} ${y}`:'Sin fecha';
-        html+=`<tr><td colspan="23" style="background:var(--blue);color:#fff;font-weight:800;padding:8px 12px;font-size:13px">📅 ${labelMes}</td></tr>`;
+        const ab=_abierto(key);const rm=_resMes[key]||{n:0,t:0};
+        if(key!==_hoyMes&&!_hayHistorial){_hayHistorial=true;html+=`<tr><td colspan="24" style="background:var(--bg2,#f1f5f9);color:var(--text2,#475569);font-weight:800;padding:6px 12px;font-size:11px;letter-spacing:.5px">🗂️ HISTORIAL DE SOLICITUDES POR MES <span style="font-weight:600">(clic en un mes para ver/ocultar)</span></td></tr>`;}
+        html+=`<tr onclick="toggleMesCompras('${key}')" style="cursor:pointer" title="Clic para ${ab?'ocultar':'ver'} las solicitudes del mes"><td colspan="24" style="background:${key===_hoyMes?'var(--blue)':'#475569'};color:#fff;font-weight:800;padding:8px 12px;font-size:13px"><span style="display:inline-block;width:16px">${ab?'▾':'▸'}</span> 📅 ${labelMes}${key===_hoyMes?' <span style="font-size:10px;background:rgba(255,255,255,.25);padding:2px 7px;border-radius:10px;margin-left:6px">MES ACTUAL</span>':''}<span style="float:right;font-weight:700;font-size:12px">${rm.n} solicitud${rm.n===1?'':'es'} · ${fmtD(rm.t)}</span></td></tr>`;
       }
       contadorMes++;
-      html+=filaCompra(comp,contadorMes-1);
+      if(_abierto(key)) html+=filaCompra(comp,contadorMes-1);
     });
     tbody.innerHTML=html;
   }
   const totTotal=data.reduce((s,c)=>s+Number(c.precio||0),0);
-  document.getElementById('tfoot-compras').innerHTML=`<tr style="border-top:2px solid var(--text)"><td colspan="7" style="padding:10px 14px;text-align:right">TOTAL (${data.length}):</td><td style="padding:10px 14px;font-weight:800;color:var(--blue)">${fmtD(totTotal)}</td><td colspan="9"></td></tr>`;
+  document.getElementById('tfoot-compras').innerHTML=`<tr style="border-top:2px solid var(--text)"><td colspan="11" style="padding:10px 14px;text-align:right">TOTAL (${data.length}):</td><td style="padding:10px 14px;font-weight:800;color:var(--blue)">${fmtD(totTotal)}</td><td colspan="12"></td></tr>`;
   setTimeout(()=>makeResizable('tbl-compras-table'),200);
+}
+
+function toggleMesCompras(key){
+  const d=new Date();const hoy=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  window._comprasMesAbierto=window._comprasMesAbierto||{};
+  const actual=(key in window._comprasMesAbierto)?window._comprasMesAbierto[key]:(key===hoy);
+  window._comprasMesAbierto[key]=!actual;
+  renderCompras();
 }
 
 function abrirModalCompra(id){
@@ -25543,10 +25602,14 @@ function abrirModalCompra(id){
   const comp=id?comprasData.find(c=>c.id===id):null;
   document.getElementById('mcompra-id').value=id||'';
   document.getElementById('mcompra-title').textContent=id?'Editar solicitud':'Nueva solicitud';
-  ['comprador','fecha','tipo','origen','marca','modelo','anio','trans','estado','precio','color','obs','duenio','telefono','cedula','primercontacto','antecedentes','prenda','bancogravamen','profesion','estcivil'].forEach(f=>{
+  ['comprador','fecha','tipo','origen','marca','modelo','anio','trans','estado','km','precio','color','obs','duenio','telefono','cedula','primercontacto','antecedentes','prenda','bancogravamen','profesion','estcivil'].forEach(f=>{
     const el=document.getElementById('mcompra-'+f);if(el)el.value=comp?comp[f]||'':'';
   });
   if(!comp)document.getElementById('mcompra-trans').value='AT';
+  {const se=document.getElementById('mcompra-estado');[...se.querySelectorAll('option[data-viejo]')].forEach(o=>o.remove());
+   const ev=comp?String(comp.estado||''):'';
+   if(ev&&![...se.options].some(o=>o.value===ev)){const o=document.createElement('option');o.value=ev;o.textContent=String(ev).padStart(2,'0')+'-10';o.dataset.viejo='1';se.insertBefore(o,se.firstChild);}
+   if(comp)se.value=ev||'7';}
   toggleBancoGravamen('mcompra');
   if(!comp){
     document.getElementById('mcompra-fecha').value=hoyLocal();
@@ -25608,7 +25671,7 @@ async function guardarCompra(){
   const id=document.getElementById('mcompra-id').value||uid();
   const existing=(contData.compras||[]).find(c=>c.id===id);
   const obj={id,aprobado:existing?.aprobado||false,creadoPor:existing?.creadoPor||getNombreUsuario(),fechaCreacion:existing?.fechaCreacion||hoyLocal()};
-  ['comprador','fecha','tipo','origen','marca','modelo','anio','trans','estado','precio','color','obs','duenio','telefono','cedula','primercontacto','antecedentes','prenda','bancogravamen','cita','profesion','estcivil'].forEach(f=>{const el=document.getElementById('mcompra-'+f);if(el)obj[f]=el.value;});
+  ['comprador','fecha','tipo','origen','marca','modelo','anio','trans','estado','km','precio','color','obs','duenio','telefono','cedula','primercontacto','antecedentes','prenda','bancogravamen','cita','profesion','estcivil'].forEach(f=>{const el=document.getElementById('mcompra-'+f);if(el)obj[f]=el.value;});
   if(!alertaSiFueraDeMes(obj.fecha,'compra'))return;
   obj.atendido=document.getElementById('mcompra-atendido')?.checked||false;
   obj.perdida=document.getElementById('mcompra-perdida')?.checked||false;
@@ -27235,8 +27298,8 @@ function renderRendicionCuentas(){
         <tbody>${(cfg.fondosRecibidos||[]).map(f=>`<tr>
           <td>${f.fecha||'—'}</td>
           <td style="color:var(--green);font-weight:700">C$ ${fmtNio(f.monto)}</td>
-          <td style="color:var(--text2)">${f.nota||'—'}</td>
-          ${puede?`<td><button class="btn btn-sm btn-danger" onclick="eliminarFondoRecibido('${f.id}')" style="padding:2px 6px"><i class="ti ti-trash" style="font-size:11px"></i></button></td>`:''}
+          <td style="color:var(--text2)">${f.nota||'—'}${f.origenBancoMovId?' <span class="badge badge-blue" style="font-size:9px" title="Enviado desde la hoja Bancos — se corrige o quita desde ahí">Desde Bancos</span>':''}${f.registradoPor?` <span style="font-size:10px;color:var(--text3)">(${f.registradoPor})</span>`:''}</td>
+          ${puede?`<td>${f.origenBancoMovId?`<button class="btn btn-sm" onclick="showPage('contable');showContTab('bancos')" title="Ver el movimiento en Bancos" style="padding:2px 6px"><i class="ti ti-building-bank" style="font-size:11px"></i></button>`:`<button class="btn btn-sm btn-danger" onclick="eliminarFondoRecibido('${f.id}')" style="padding:2px 6px"><i class="ti ti-trash" style="font-size:11px"></i></button>`}</td>`:''}
         </tr>`).join('')}</tbody>
         <tfoot><tr style="background:var(--amber-light);font-weight:800">
           <td>TOTAL</td><td style="color:var(--green)">C$ ${fmtNio(fondoRecibido)}</td><td colspan="${puede?2:1}"></td>
@@ -28070,6 +28133,7 @@ async function agregarFondoRecibido(){
 }
 async function eliminarFondoRecibido(id){
   if(MODO!=='admin'){alert('⛔ Solo el Administrador (Edwin) puede eliminar un fondo recibido.');return;}
+  {const f0=(getRendicionConfig().fondosRecibidos||[]).find(f=>f.id===id);if(f0&&f0.origenBancoMovId){alert('Este fondo vino de la hoja Bancos (traslado). Para quitarlo, anulá o editá ese movimiento en Contable › Bancos.');return;}}
   if(!confirm('¿Eliminar este fondo recibido?'))return;
   const cfg=getRendicionConfig();
   cfg.fondosRecibidos=(cfg.fondosRecibidos||[]).filter(f=>f.id!==id);
@@ -31532,15 +31596,33 @@ function renderComprasAprobadosBox(){
       <span style="font-size:11px;opacity:.85">${aprobados.length} en total</span>
     </div>
     <div style="max-height:280px;overflow-y:auto">
-      ${aprobados.length?aprobados.map(c=>`
+      ${aprobados.length?(()=>{
+        const MN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+        const d0=new Date();const hoyM=d0.getFullYear()+'-'+String(d0.getMonth()+1).padStart(2,'0');
+        window._aprobMesAbierto=window._aprobMesAbierto||{};
+        const keyDe=c=>{const f=String(c.fechaAprobacion||c.fecha||'');let m=f.match(/^(\d{4})-(\d{2})/);if(m)return m[1]+'-'+m[2];m=f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?m[3]+'-'+String(m[2]).padStart(2,'0'):'';};
+        const grupos={};const orden=[];
+        aprobados.forEach(c=>{const k=keyDe(c);if(!grupos[k]){grupos[k]=[];orden.push(k);}grupos[k].push(c);});
+        orden.sort((a,b)=>b.localeCompare(a));
+        return orden.map(k=>{
+          const ab=(k in window._aprobMesAbierto)?window._aprobMesAbierto[k]:(k===hoyM);
+          const [y,mo]=k.split('-');const lab=(y&&mo)?`${MN[parseInt(mo,10)-1]} ${y}`:'Sin fecha';
+          return `<div onclick="toggleMesAprobados('${k}')" style="cursor:pointer;padding:.45rem .9rem;background:${k===hoyM?'#d3f9d8':'var(--bg2,#f1f5f9)'};border-bottom:1px solid var(--border);font-weight:800;font-size:12px;display:flex;justify-content:space-between"><span>${ab?'▾':'▸'} 📅 ${lab}${k===hoyM?' · MES ACTUAL':''}</span><span>${grupos[k].length}</span></div>`+
+          (ab?grupos[k].map(c=>`
         <div style="padding:.6rem .9rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px">
           <div>
             <div style="font-weight:700;font-size:13px">${c.marca} ${c.modelo} ${c.anio||''}</div>
             <div style="font-size:11px;color:var(--text2)">Comprador: ${c.comprador||'—'} • Aprobado: ${c.fechaAprobacion||'—'}</div>
           </div>
           <span class="badge badge-green">✅</span>
-        </div>`).join(''):`<div style="padding:1.5rem;text-align:center;color:var(--text3);font-size:12px">Todavía no hay vehículos aprobados</div>`}
+        </div>`).join(''):'');}).join('');})():`<div style="padding:1.5rem;text-align:center;color:var(--text3);font-size:12px">Todavía no hay vehículos aprobados</div>`}
     </div>`;
+}
+function toggleMesAprobados(k){
+  const d=new Date();const hoy=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  window._aprobMesAbierto=window._aprobMesAbierto||{};
+  const act=(k in window._aprobMesAbierto)?window._aprobMesAbierto[k]:(k===hoy);
+  window._aprobMesAbierto[k]=!act;renderComprasAprobadosBox();
 }
 function renderCalendarioCompras(){
   const el=document.getElementById('compras-calendario');
