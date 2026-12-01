@@ -548,6 +548,7 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
 
 <!-- ======================== INVENTARIO ======================== -->
 <div class="page" id="page-inventario">
+  <div id="inv-alertas-facturado"></div>
   <div class="section-header">
     <h2 class="section-title">Inventario de vehículos</h2>
     <div style="display:flex;gap:8px">
@@ -10338,6 +10339,7 @@ async function deshacerPlanGerencial(){
   alert('✅ Precios revertidos al punto inicial antes del Plan Gerencial.');
 }
 function renderInv(){
+  {const ea=document.getElementById('inv-alertas-facturado');if(ea)ea.innerHTML=alertasCostoFacturadoHTML();}
   corregirVendidosSegunVentas();
   actualizarBotonCorregirRepCordobas();
   const btnPG=document.getElementById('btn-plan-gerencial');
@@ -10984,6 +10986,76 @@ function abrirReparaciones(vid){
   }
 }
 
+
+// ======================== REGLA: NO CARGAR COSTOS A VEHÍCULOS FACTURADOS ========================
+// Un carro ya vendido (facturado) no puede recibir más costos (reparaciones, inversión de
+// Rendición o gastos conectados): eso infla el costo de una venta ya cerrada. Lo que se gaste
+// después de vendido es un RECLAMO (cuenta "Reclamos de Clientes"). Cada intento queda anotado
+// en contData.alertasCostoFacturado y se avisa en Inventario a Edwin y Don Julio.
+// Solo el Administrador puede pasar por encima de la regla (para correcciones), confirmando.
+function iniciales(nombre){
+  const p=String(nombre||'').trim().split(/\s+/).filter(Boolean);
+  if(!p.length)return '';
+  return (p.length===1?p[0].slice(0,2):p[0][0]+p[p.length-1][0]).toUpperCase();
+}
+function inicialesBadge(nombre){
+  const i=iniciales(nombre);
+  return i?` <span title="Registrado por ${String(nombre).replace(/"/g,'&quot;')}" style="display:inline-block;font-size:9.5px;font-weight:800;color:#1971C2;background:#E7F5FF;border:1px solid #A5D8FF;border-radius:4px;padding:0 4px;vertical-align:middle">${i}</span>`:'';
+}
+function vehiculoActivoPorPlaca(placa){
+  const pl=String(placa||'').replace(/\s+/g,'').toUpperCase();if(!pl)return null;
+  const norm=x=>String(x||'').replace(/\s+/g,'').toUpperCase();
+  const cand=[...vehiculos.map(v=>({v,src:'vehiculos'})),...(vehGerencia||[]).map(v=>({v,src:'vehgerencia'})),...((contData.consignacion||[]).map(v=>({v,src:'consig'})))].filter(x=>norm(x.v.placa)===pl);
+  if(!cand.length)return null;
+  return cand.find(x=>x.v.estado!=='Vendido')||cand[0]; // si hay recompra, manda el que está en inventario
+}
+function estaFacturado(v){return !!v&&v.estado==='Vendido';}
+function registrarAlertaCostoFacturado(v,origen,desc,monto){
+  contData.alertasCostoFacturado=contData.alertasCostoFacturado||[];
+  contData.alertasCostoFacturado.push({id:uid(),fecha:hoyLocal(),hora:new Date().toLocaleTimeString('es-NI',{hour:'2-digit',minute:'2-digit'}),
+    por:getNombreUsuario(),vehiculo:`${String(v.marca||'').trim()} ${String(v.modelo||'').trim()} ${v.anio||''}`.trim(),placa:v.placa||'',origen,desc:desc||'',monto:monto||'',visto:false});
+  try{saveOne('contable',{id:'main',...contData});}catch(e){}
+}
+// Devuelve true si hay que BLOQUEAR el cargo
+function bloqueaCostoFacturado(v,origen,desc,monto){
+  if(!estaFacturado(v))return false;
+  const nom=`${String(v.marca||'').trim()} ${String(v.modelo||'').trim()} ${v.anio||''}${v.placa?' ('+v.placa+')':''}`;
+  registrarAlertaCostoFacturado(v,origen,desc,monto);
+  if(MODO==='admin'){
+    return !confirm(`🚫 VEHÍCULO YA FACTURADO\n\n${nom} ya está VENDIDO. No se deben cargar más costos a una venta cerrada.\nSi es un gasto después de la venta, registralo como "Reclamos de Clientes".\n\nSolo vos (Administrador) podés cargarlo igual para una corrección.\n¿Cargarlo de todos modos?`);
+  }
+  alert(`🚫 NO SE PUEDE CARGAR ESTE COSTO\n\n${nom} ya está FACTURADO (vendido).\nNo se permiten costos a vehículos vendidos.\n\nSi es un gasto posterior a la venta, registralo como gasto en la cuenta "Reclamos de Clientes" (sin marcarlo como inversión del carro).\n\nSe le avisó a Administración.`);
+  return true;
+}
+function alertasCostoFacturadoHTML(){
+  if(!(MODO==='admin'||MODO==='gerente1'))return '';
+  const l=(contData.alertasCostoFacturado||[]).filter(a=>!a.visto);
+  if(!l.length)return '';
+  return `<div class="card" style="border:2px solid var(--red);margin-bottom:1rem">
+    <div class="card-head" style="background:#FFF5F5"><h3 style="color:var(--red)"><i class="ti ti-alert-octagon"></i> Intentos de cargar costos a vehículos facturados (${l.length})</h3>
+      <button class="btn btn-sm" onclick="marcarAlertasFacturadoVistas()"><i class="ti ti-check"></i>Marcar todas como vistas</button></div>
+    <table class="tbl" style="font-size:12px"><thead><tr><th>Fecha</th><th>Usuario</th><th>Vehículo</th><th>Desde</th><th>Descripción</th><th>Monto</th></tr></thead>
+    <tbody>${l.slice().reverse().map(a=>`<tr><td style="white-space:nowrap">${a.fecha.split('-').reverse().join('/')} ${a.hora||''}</td><td><b>${a.por}</b></td><td>${a.vehiculo} <span style="color:var(--text3)">${a.placa}</span></td><td>${a.origen}</td><td>${a.desc}</td><td>${a.monto}</td></tr>`).join('')}</tbody></table>
+  </div>`;
+}
+async function marcarAlertasFacturadoVistas(){
+  (contData.alertasCostoFacturado||[]).forEach(a=>{a.visto=true;a.vistoPor=getNombreUsuario();});
+  renderInv();await saveOne('contable',{id:'main',...contData});
+}
+
+
+// Quién registró un costo del vehículo: la reparación misma, o el gasto de Rendición / contable del que vino
+function repRegistradoPor(r){
+  if(!r)return '';
+  if(r.registradoPor)return r.registradoPor;
+  if(r.rendicionMovId){
+    const m=[...(contData.rendicionMovs||[]),...(contData.rendicionHistorial||[]).flatMap(h=>h.movs||[])].find(x=>x.id===r.rendicionMovId);
+    if(m&&m.registradoPor)return m.registradoPor;
+  }
+  if(r.gastoId){const g=(contData.gastos||[]).find(x=>x.id===r.gastoId);if(g)return g.creadoPor||g.ultimaEdicionPor||'';}
+  return '';
+}
+
 function renderListaRep(v){
   const reps=v.reparaciones||[];
   const totRep=reps.reduce((s,r)=>s+Number(r.costo),0);
@@ -11003,7 +11075,7 @@ function renderListaRep(v){
       const pago=r.pago||'—';
       const origenAuto=r.origen==='rendicion'||r.origen==='gasto';
       return`<tr>
-      <td style="white-space:nowrap">${r.fecha||'—'}</td>
+      <td style="white-space:nowrap">${r.fecha||'—'}${inicialesBadge(repRegistradoPor(r))}</td>
       <td><span class="badge badge-amber" style="font-size:10px">${r.tipo||(origenAuto?'Conectado':'—')}</span></td>
       <td style="font-size:12px;max-width:200px">${r.desc||'—'}${trazaHTML({rendicionMovId:r.rendicionMovId,desc:r.desc},true)}</td>
       <td style="font-size:12px;color:var(--text2)">${r.taller||'—'}</td>
@@ -11143,6 +11215,7 @@ async function guardarReparacion(){
     if(!r){alert('⚠️ No se encontró el vehículo al intentar guardar. Cerrá esta ventana, volvé a abrir Reparaciones desde Inventario e intentá de nuevo.');return;}
     if(!r.obj.reparaciones)r.obj.reparaciones=[];
     const ridEditando=document.getElementById('mrep-rid').value;
+    if(!ridEditando&&bloqueaCostoFacturado(r.obj,'Reparaciones',document.getElementById('mrep-desc').value,'$'+costo))return;
     const datos={fecha:document.getElementById('mrep-fecha').value,tipo:document.getElementById('mrep-tipo').value,desc:document.getElementById('mrep-desc').value,taller:document.getElementById('mrep-taller').value,costo:parseFloat(costo),pago:document.getElementById('mrep-pago').value,factura:document.getElementById('mrep-factura').value};
     if(r.esConsig)datos.cxcTipo=document.getElementById('mrep-cxc-tipo').value||null;
     // De dónde salió el dinero → Caja fuerte (Reporte de Caja) / Fondos JM / Banco (hoja Bancos)
@@ -11170,7 +11243,7 @@ async function guardarReparacion(){
       const ri=r.obj.reparaciones.findIndex(x=>x.id===ridEditando);
       if(ri>=0){r.obj.reparaciones[ri]={...r.obj.reparaciones[ri],...datos};repGuardada=r.obj.reparaciones[ri];}
     } else {
-      const nuevaRep={id:uid(),...datos};
+      const nuevaRep={id:uid(),...datos,registradoPor:getNombreUsuario()};
       r.obj.reparaciones.push(nuevaRep);
       repGuardada=nuevaRep;
     }
@@ -15129,7 +15202,7 @@ async function guardarGasto(){
   const responsable=document.getElementById('mgto-responsable')?.value||'';
   const isNew=!document.getElementById('mgto-id').value;
   const vehId=document.getElementById('mgto-vehiculo').value;
-  const esReparacion=document.getElementById('mgto-esreparacion').checked&&!!vehId;
+  let esReparacion=document.getElementById('mgto-esreparacion').checked&&!!vehId;
   const obj={
     id:document.getElementById('mgto-id').value||uid(),
     fecha:document.getElementById('mgto-fecha').value,
@@ -15155,6 +15228,13 @@ async function guardarGasto(){
   obj.numeroControl=isNew?siguienteNumeroControl():((i>=0?contData.gastos[i].numeroControl:null)||siguienteNumeroControl());
   if(i>=0)contData.gastos[i]=obj; else contData.gastos.push(obj);
   // Sumar al costo de reparaciones del vehículo seleccionado (Inventario o Gerencia/Taller)
+  if(esReparacion){
+    const vObj=vehId.startsWith('VGER_')?vehGerencia.find(v=>v.id===vehId.replace('VGER_','')):vehiculos.find(v=>v.id===vehId);
+    const yaConectado=vObj&&(vObj.reparaciones||[]).some(r=>r.gastoId===obj.id);
+    if(vObj&&!yaConectado&&estaFacturado(vObj)&&bloqueaCostoFacturado(vObj,'Gasto contable',obj.desc||obj.cat,'$'+obj.monto)){
+      esReparacion=false; // el gasto se guarda, pero NO se suma al costo del carro vendido
+    }
+  }
   if(esReparacion){
     const desc='[Gasto Contable] '+(obj.desc||obj.cat);
     if(vehId.startsWith('VGER_')){
@@ -27213,7 +27293,7 @@ function renderRendicionCuentas(){
         <thead><tr><th>Rendición</th><th>Fecha</th><th>Placa</th><th>Descripción</th><th>Monto C$</th><th>Forma Pago</th><th>Proveedor</th></tr></thead>
         <tbody>${resultados.map(m=>`<tr style="cursor:pointer" onclick="${m._activo?`abrirModalRendicion('${m.id}')`:`abrirValidarRendicionCerrada('${m._histId}')`}" title="Clic para abrir ${fmtRDC(m._rdc)}${m._activo?' (activa)':''}">
           <td style="font-weight:700;color:var(--blue);text-decoration:underline">${fmtRDC(m._rdc)}${m._activo?' <span style="font-size:9px;color:var(--green)">● activa</span>':''}</td>
-          <td style="font-size:12px">${m.fecha||'—'}</td>
+          <td style="font-size:12px">${m.fecha||'—'}${inicialesBadge(m.registradoPor)}</td>
           <td style="font-family:monospace;font-size:12px">${m.placa||'—'}</td>
           <td style="font-size:12px">${m.desc||'—'}</td>
           <td style="font-weight:700">C$ ${fmtNio(m.monto)}</td>
@@ -27237,7 +27317,7 @@ function renderRendicionCuentas(){
       <thead><tr><th>#</th><th>Fecha</th><th>Placa</th><th>Descripción</th><th>Cuenta contable</th><th>Monto C$</th><th>Contabilidad (USD)</th><th>Forma Pago</th><th>Proveedor</th>${puede?'<th>Acciones</th>':''}</tr></thead>
       <tbody>${movsEfectivoDisplay.length?movsEfectivoDisplay.map((m,i)=>`<tr>
         <td style="text-align:center;font-weight:700;color:var(--text2)">${i+1}</td>
-        <td style="font-size:12px">${m.fecha||'—'}</td>
+        <td style="font-size:12px">${m.fecha||'—'}${inicialesBadge(m.registradoPor)}</td>
         <td style="font-family:monospace;font-size:12px">${m.placa||'—'}</td>
         <td style="font-size:12px">${m.desc||'—'}</td>
         <td>${puede?`<select style="padding:4px;font-size:11px;width:100%" onchange="corregirCampoMovRendicionActiva('${m.id}','cuenta',this.value)">${opcionesCuentaGastoPlano(m.cuenta)}</select>`:`<div style="font-size:11.5px;font-weight:600">${m.cuenta||'—'}</div><span class="badge badge-${m.clasif==='Admón'?'blue':m.clasif==='Gastos JM'?'purple':m.clasif==='Inversión'?'green':'amber'}" style="font-size:9.5px">${m.clasif}</span>${m.esInversion?' <span class="badge badge-amber" style="font-size:9.5px">🔧 Inversión</span>':''}`}</td>
@@ -27270,7 +27350,7 @@ function renderRendicionCuentas(){
         <thead><tr><th>#</th><th>Fecha</th><th>Placa</th><th>Descripción</th><th>Clasificación</th><th>Monto C$</th><th>Contabilidad (USD)</th><th>Proveedor</th>${puede?'<th>Acciones</th>':''}</tr></thead>
         <tbody>${movsDisplay.length?movsDisplay.map((m,i)=>`<tr>
           <td style="text-align:center;font-weight:700;color:var(--text2)">${i+1}</td>
-          <td style="font-size:12px">${m.fecha||'—'}</td>
+          <td style="font-size:12px">${m.fecha||'—'}${inicialesBadge(m.registradoPor)}</td>
           <td style="font-family:monospace;font-size:12px">${m.placa||'—'}</td>
           <td style="font-size:12px">${m.desc||'—'}</td>
           <td><span class="badge badge-${m.clasif==='Admón'?'blue':m.clasif==='Gastos JM'?'purple':m.clasif==='Inversión'?'green':'amber'}">${m.clasif}</span></td>
@@ -28527,7 +28607,8 @@ async function _desconectarReparacionDeOtros(movId,placaQueda){
   if(cambioC)await saveOne('contable',{id:'main',...contData});
 }
 async function _conectarReparacionPorPlaca(placa,id,desc,montoUSD,fecha,montoOrigenCordobas,tasa){
-  const vi=vehiculos.findIndex(v=>v.placa===placa);
+  let vi=vehiculos.findIndex(v=>v.placa===placa&&v.estado!=='Vendido');
+  if(vi<0)vi=vehiculos.findIndex(v=>v.placa===placa);
   if(vi>=0){
     vehiculos[vi].reparaciones=vehiculos[vi].reparaciones||[];
     const yaExiste=vehiculos[vi].reparaciones.find(r=>r.rendicionMovId===id);
@@ -28598,6 +28679,12 @@ async function guardarRendicion(){
   const placa=document.getElementById('mrend-placa').value;
   const esInversion=document.getElementById('mrend-esinversion').checked;
   if(esInversion&&!placa){alert('⚠️ En la pestaña "Inversión" es obligatorio seleccionar la placa del vehículo.');return;}
+  if(esInversion){
+    const prevMov=idExistente?(contData.rendicionMovs||[]).find(m=>m.id===idExistente):null;
+    const cambioACarro=!prevMov||!prevMov.esInversion||prevMov.placa!==placa;
+    const va=vehiculoActivoPorPlaca(placa);
+    if(cambioACarro&&va&&bloqueaCostoFacturado(va.v,'Rendición',desc,'C$ '+monto))return;
+  }
   const cuenta=document.getElementById('mrend-cuenta').value;
   const fechaMov=document.getElementById('mrend-fecha').value;
   if(!alertaSiFueraDeMes(fechaMov,'gasto'))return;
@@ -28609,7 +28696,8 @@ async function guardarRendicion(){
     pago:document.getElementById('mrend-pago').value,
     refBanco:document.getElementById('mrend-refbanco').value,
     proveedor:document.getElementById('mrend-proveedor').value,
-    cuenta,esInversion};
+    cuenta,esInversion,
+    registradoPor:(idExistente&&((contData.rendicionMovs||[]).find(m=>m.id===idExistente)||{}).registradoPor)||getNombreUsuario()};
   contData.rendicionMovs=contData.rendicionMovs||[];
   const i=(contData.rendicionMovs||[]).findIndex(m=>m.id===id);
   const esNuevo=i<0;
@@ -28694,7 +28782,7 @@ async function guardarRendicionHistorial(histNumero){
     pago:document.getElementById('mrend-pago').value,
     refBanco:document.getElementById('mrend-refbanco').value,
     proveedor:document.getElementById('mrend-proveedor').value,
-    cuenta,esInversion};
+    cuenta,esInversion,registradoPor:((h.movs||[]).find(m=>m.id===id)||{}).registradoPor||getNombreUsuario()};
   const mi=h.movs.findIndex(m=>m.id===id);
   if(mi>=0)h.movs[mi]=obj; else h.movs.push(obj);
   // Recalcular los totales de la rendición cerrada con el monto corregido — excluyendo
@@ -28824,7 +28912,7 @@ function generarHTMLRendicion(numero,saldoInicial,fondoRecibido,totalGastos,sald
         <th style="padding:5px">#</th><th style="padding:5px">Fecha</th><th style="padding:5px">Placa</th><th style="padding:5px">Descripción</th><th style="padding:5px">Clasif.</th><th style="padding:5px">Monto C$</th><th style="padding:5px">Pago</th><th style="padding:5px">Proveedor</th>
       </tr></thead>
       <tbody>${movs.map((m,i)=>`<tr style="border-bottom:1px solid #eee">
-        <td style="padding:5px;text-align:center">${i+1}</td><td style="padding:5px">${m.fecha||''}</td><td style="padding:5px">${m.placa||''}</td>
+        <td style="padding:5px;text-align:center">${i+1}</td><td style="padding:5px">${m.fecha||''}${m.registradoPor?' <b style="font-size:9px;color:#1971C2">'+iniciales(m.registradoPor)+'</b>':''}</td><td style="padding:5px">${m.placa||''}</td>
         <td style="padding:5px">${m.desc||''}</td><td style="padding:5px">${m.clasif||''}</td>
         <td style="padding:5px;text-align:right">${fmtNio(m.monto)}</td><td style="padding:5px">${m.pago||''}</td><td style="padding:5px">${m.proveedor||''}</td>
       </tr>`).join('')}</tbody>
@@ -28842,7 +28930,7 @@ function generarHTMLRendicion(numero,saldoInicial,fondoRecibido,totalGastos,sald
             <th style="padding:5px">#</th><th style="padding:5px">Fecha</th><th style="padding:5px">Placa</th><th style="padding:5px">Descripción</th><th style="padding:5px">Clasif.</th><th style="padding:5px">Monto C$</th><th style="padding:5px">Proveedor</th>
           </tr></thead>
           <tbody>${lista.map((m,i)=>`<tr style="border-bottom:1px solid #eee">
-            <td style="padding:5px;text-align:center">${i+1}</td><td style="padding:5px">${m.fecha||''}</td><td style="padding:5px">${m.placa||''}</td>
+            <td style="padding:5px;text-align:center">${i+1}</td><td style="padding:5px">${m.fecha||''}${m.registradoPor?' <b style="font-size:9px;color:#1971C2">'+iniciales(m.registradoPor)+'</b>':''}</td><td style="padding:5px">${m.placa||''}</td>
             <td style="padding:5px">${m.desc||''}</td><td style="padding:5px">${m.clasif||''}</td>
             <td style="padding:5px;text-align:right;color:${color}">${fmtNio(m.monto)}</td><td style="padding:5px">${m.proveedor||''}</td>
           </tr>`).join('')}</tbody>
@@ -31077,7 +31165,7 @@ function verDetalleRendicion(numero){
         <thead><tr><th>#</th><th>Fecha</th><th>Placa</th><th>Descripción</th><th>Monto C$</th><th>Pago</th>${(esAdminEd()||MODO==='coordinador')?'<th>Inversión</th><th>Acciones</th>':''}</tr></thead>
         <tbody>${movs.length?movs.map((m,i)=>`<tr>
           <td style="text-align:center">${i+1}</td>
-          <td>${m.fecha||'—'}</td>
+          <td>${m.fecha||'—'}${inicialesBadge(m.registradoPor)}</td>
           <td style="font-family:monospace">${m.placa||'—'}</td>
           <td>${m.desc||'—'}</td>
           <td style="font-weight:700;color:${esTCPago(m.pago)?'var(--purple)':'var(--red)'}">C$ ${fmtNio(m.monto)}</td>
