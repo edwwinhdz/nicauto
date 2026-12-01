@@ -27022,6 +27022,42 @@ async function eliminarRegistroDirectoGasto(id){
 // sentía como si la búsqueda "se borrara sola"). Con la pausa, el navegador maneja el tecleo de
 // forma normal y solo se reconstruye la pantalla una vez, cuando ya terminaste de escribir.
 let _rendicionQTimer=null;
+
+// ======================== FONDOS RECIBIDOS POR MES (Rendición) ========================
+// Junta los fondos de la rendición abierta y de todas las cerradas (cada uno con su No. de RDC).
+function rendFondosTodos(){
+  const cfg=getRendicionConfig();
+  const abiertos=(cfg.fondosRecibidos||[]).map(f=>({...f,rdc:cfg.numeroActual,abierta:true}));
+  const cerrados=getRendicionHistorial().filter(h=>!h.anulado).flatMap(h=>(h.fondosRecibidos||[]).map(f=>({...f,rdc:h.numero})));
+  const vistos=new Set();
+  return [...cerrados,...abiertos].filter(f=>{const k=f.id||(f.fecha+'|'+f.monto+'|'+f.nota);if(vistos.has(k))return false;vistos.add(k);return true;});
+}
+function verFondosRendicionMes(key){
+  const lista=rendFondosTodos().filter(f=>((f.fecha||'').slice(0,7)||'Sin fecha')===key).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''));
+  const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const [y,mo]=key.split('-');const label=(y&&mo)?`${MESES[parseInt(mo,10)-1]} ${y}`:key;
+  const tot=lista.reduce((s,f)=>s+Number(f.monto||0),0);
+  const fF=f=>String(f||'').split('-').reverse().join('/');
+  const tabla=(imp)=>`<table class="tbl" style="font-size:12px;width:100%;border-collapse:collapse"><thead><tr><th>#</th><th>Fecha</th><th>Rendición</th><th>Nota / origen</th><th>Registrado por</th><th style="text-align:right">Monto</th></tr></thead>
+    <tbody>${lista.map((f,i)=>`<tr><td>${i+1}</td><td>${fF(f.fecha)}</td><td style="font-weight:700;color:#1971C2">${fmtRDC(f.rdc)}${f.abierta&&!imp?' <span class="badge badge-amber" style="font-size:9px">abierta</span>':''}</td><td>${f.nota||'—'}</td><td>${f.registradoPor||'—'}</td><td style="text-align:right;font-weight:700">C$ ${fmtNio(f.monto)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr style="font-weight:800;background:#f1f5f9"><td colspan="5" style="text-align:right">TOTAL FONDOS RECIBIDOS ${label.toUpperCase()}</td><td style="text-align:right">C$ ${fmtNio(tot)}</td></tr></tfoot></table>`;
+  window._fondosMesImprimir=()=>{
+    const w=window.open('','_blank');if(!w){alert('Permití las ventanas emergentes para imprimir.');return;}
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Fondos recibidos ${label}</title><style>body{font-family:Arial,sans-serif;margin:18px;color:#0f172a}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left}th{background:#e2e8f0;font-size:11px}@page{size:letter portrait;margin:12mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>
+      <h2 style="margin:0">NICAUTO — Rendición de cuentas</h2><div style="color:#475569;margin:2px 0 12px">Fondos recibidos — ${label}</div>${tabla(true)}
+      <script>setTimeout(()=>window.print(),300)<\/script></body></html>`);w.document.close();};
+  document.getElementById('rfm-ov')?.remove();
+  const ov=document.createElement('div');ov.id='rfm-ov';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:3000;display:flex;align-items:flex-start;justify-content:center;padding:6vh 1rem;overflow:auto';
+  ov.innerHTML=`<div style="background:var(--surface,#fff);border-radius:12px;width:min(820px,100%);padding:1rem 1.2rem;box-shadow:0 20px 50px rgba(0,0,0,.3)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.7rem;gap:8px"><h3 style="margin:0;font-size:16px"><i class="ti ti-cash" style="color:var(--blue)"></i> Fondos recibidos — ${label} <span style="font-size:12px;color:var(--text3);font-weight:400">(${lista.length})</span></h3>
+      <div style="display:flex;gap:6px"><button class="btn btn-sm" onclick="window._fondosMesImprimir()"><i class="ti ti-printer"></i>Imprimir</button><button class="btn btn-sm" onclick="document.getElementById('rfm-ov').remove()"><i class="ti ti-x"></i>Cerrar</button></div></div>
+    ${lista.length?tabla(false):'<p style="color:var(--text3)">Sin fondos en este mes.</p>'}
+  </div>`;
+  ov.addEventListener('click',e=>{if(e.target===ov)ov.remove();});
+  document.body.appendChild(ov);
+}
+
 function renderRendicionCuentasDebounced(){
   clearTimeout(_rendicionQTimer);
   _rendicionQTimer=setTimeout(renderRendicionCuentas,300);
@@ -27327,20 +27363,26 @@ function renderRendicionCuentas(){
     // tarjetas corporativas), de la rendición activa MÁS el historial, agrupados por mes y
     // separados en Inversión vs Gastos (todo lo que no sea Inversión).
     const todosLosMovs=[...movs,...historial.flatMap(h=>h.movs||[])];
-    if(!todosLosMovs.length)return'';
+    const todosFondos=rendFondosTodos();
+    if(!todosLosMovs.length&&!todosFondos.length)return'';
     const porMes={};
     todosLosMovs.forEach(m=>{
       const key=(m.fecha||'').slice(0,7)||'Sin fecha';
       const tipo=m.clasif==='Inversión'?'inversion':'gastos';
-      porMes[key]=porMes[key]||{inversion:0,gastos:0};
+      porMes[key]=porMes[key]||{inversion:0,gastos:0,fondos:0,nFondos:0};
       porMes[key][tipo]+=Number(m.monto||0);
+    });
+    todosFondos.forEach(f=>{
+      const key=(f.fecha||'').slice(0,7)||'Sin fecha';
+      porMes[key]=porMes[key]||{inversion:0,gastos:0,fondos:0,nFondos:0};
+      porMes[key].fondos+=Number(f.monto||0);porMes[key].nFondos++;
     });
     const MESES_NOMBRE2=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
     const mesesOrdenados=Object.keys(porMes).sort((a,b)=>b.localeCompare(a));
     return`<div class="card" style="margin-bottom:1.5rem">
       <div class="card-head"><h3><i class="ti ti-report-money"></i> Resumen mensual de Rendición — Inversión vs Gastos (todas las categorías)</h3></div>
       <table class="tbl">
-        <thead><tr><th>Mes</th><th style="color:var(--green)">Inversión</th><th style="color:var(--red)">Gastos</th><th>Total del mes</th></tr></thead>
+        <thead><tr><th>Mes</th><th style="color:var(--blue)">Fondos recibidos</th><th style="color:var(--green)">Inversión</th><th style="color:var(--red)">Gastos</th><th>Total del mes</th></tr></thead>
         <tbody>${mesesOrdenados.map(key=>{
           const d=porMes[key];
           const [y,mo]=key.split('-');
@@ -27348,6 +27390,7 @@ function renderRendicionCuentas(){
           const total=d.inversion+d.gastos;
           return`<tr>
             <td style="font-weight:700;color:var(--blue)">${label}</td>
+            <td>${d.fondos?`<a href="#" onclick="verFondosRendicionMes('${key}');return false" style="color:var(--blue);font-weight:800;text-decoration:underline" title="Ver los fondos recibidos de ${label}">C$ ${fmtNio(d.fondos)}</a> <span style="font-size:10px;color:var(--text3)">(${d.nFondos})</span>`:'<span style="color:var(--text3)">—</span>'}</td>
             <td style="color:var(--green);font-weight:700">C$ ${fmtNio(d.inversion)}</td>
             <td style="color:var(--red);font-weight:700">C$ ${fmtNio(d.gastos)}</td>
             <td style="font-weight:800">C$ ${fmtNio(total)}</td>
