@@ -3646,7 +3646,7 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
       <p style="font-size:11px;color:var(--text2);margin-top:4px">El monto se sumará automáticamente al costo de reparaciones de ese vehículo y aparecerá reflejado en Inventario.</p>
     </div>
     <div id="mrend-consig-nota" style="display:none;background:var(--purple-light);border:1px solid #D0BFFF;border-radius:var(--radius);padding:.75rem;margin-bottom:.75rem">
-      <p style="font-size:12px;font-weight:600;margin:0;color:var(--purple)">🔑 Este vehículo está en <b>Consignación</b> — por eso este gasto se registra automáticamente como <b>Cuenta por Cobrar</b> al dueño (Nicauto lo adelanta y el dueño lo reembolsa).</p>
+      <p style="font-size:12px;font-weight:600;margin:0;color:var(--purple)">🔑 Este vehículo está en <b>Consignación</b>. Si este gasto se le cobra al dueño, marcá abajo <b>"Es cuenta por cobrar"</b> (no se marca solo).</p>
     </div>
     <div style="background:var(--blue-light);border:1px solid #74C0FC;border-radius:var(--radius);padding:.75rem;margin-top:.5rem">
       <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:12px">
@@ -15242,6 +15242,7 @@ function botonesReporteCuentas(tipos,titulo){
   const t=JSON.stringify(tipos).replace(/"/g,"'");
   return`<button class="btn btn-sm" onclick="imprimirCuentas(${t},'${titulo}')" title="Imprimir (solo saldos pendientes)"><i class="ti ti-printer"></i></button><button class="btn btn-sm" onclick="exportarCuentas(${t},'${titulo}')" title="Exportar a Excel (solo saldos pendientes)"><i class="ti ti-download"></i></button>`;
 }
+function toggleMesCuenta(key){window._ctaMesAbierto=window._ctaMesAbierto||{};const mk=key.split('|').pop();const ab=(key in window._ctaMesAbierto)?window._ctaMesAbierto[key]:(mk===hoyLocal().slice(0,7));window._ctaMesAbierto[key]=!ab;renderCuentas();}
 function renderCuentas(){
   const cuentas=contData.cuentas||[];
   const cxcTipos=['CxC-Cliente','CxC-Banco','CxC-Tercero','CxC-Empleado'];
@@ -15297,7 +15298,26 @@ function renderCuentas(){
     window._ecGrupos=window._ecGrupos||{};
     const filaSub=g=>{const kEC=tipo+'|'+g.nombre;window._ecGrupos[kEC]={nombre:g.nombre,tipo,ids:g.filas.map(c=>c.id)};
       return `<tr style="background:var(--surface2);font-size:12px"><td></td><td style="font-weight:700">Subtotal ${g.nombre} <span style="font-weight:400;color:var(--text3)">(${g.filas.length})</span>${/^CxC/.test(String(tipo))?` <button class="btn btn-sm" onclick="event.stopPropagation();elegirMonedaEstadoCuenta('${kEC.replace(/'/g,"\\'").replace(/"/g,'&quot;')}')" title="Imprimir estado de cuenta de esta persona" style="padding:2px 8px;font-size:11px;margin-left:6px;color:var(--purple);border-color:var(--purple)"><i class="ti ti-printer"></i> Estado de cuenta</button>`:''}</td><td></td>${celdasTot(g.filas,700)}<td style="font-weight:800;text-align:right">${fmtD(pendDe(g.filas))}</td><td colspan="4"></td></tr>`;};
-    const cuerpo=grupos.map(g=>g.filas.map(c=>tblRows(c)+filasAbonosCxC(c,10)).join('')+filaSub(g)).join('')
+    // Agrupado por MES (el mes actual abierto, los anteriores cerrados como historial); dentro de cada
+    // mes, por persona con su subtotal.
+    window._ctaMesAbierto=window._ctaMesAbierto||{};
+    const MNc=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    const mesHoy=hoyLocal().slice(0,7);
+    const meses=[...new Set(filas.map(c=>String(c.fecha||'').slice(0,7)))].sort((a,b)=>b.localeCompare(a));
+    const cuerpoMes=meses.map(mk=>{
+      const fm=filas.filter(c=>String(c.fecha||'').slice(0,7)===mk);
+      const key=tipo+'|'+mk;const ab=(key in window._ctaMesAbierto)?window._ctaMesAbierto[key]:(mk===mesHoy);
+      const lab=/^\d{4}-\d{2}$/.test(mk)?MNc[parseInt(mk.slice(5),10)-1]+' '+mk.slice(0,4):'Sin fecha';
+      const pend=pendDe(fm);const nPend=fm.filter(c=>c.estado!=='Pagada').length;
+      const head=`<tr onclick="toggleMesCuenta('${key}')" style="cursor:pointer"><td colspan="10" style="background:${mk===mesHoy?'var(--blue)':'#475569'};color:#fff;font-weight:800;padding:6px 10px;font-size:12px">${ab?'▾':'▸'} 📅 ${lab}${mk===mesHoy?' · MES ACTUAL':''}<span style="float:right;font-weight:600">${fm.length} mov. · ${nPend} pendiente${nPend===1?'':'s'} · ${fmtD(pend)}</span></td></tr>`;
+      if(!ab)return head;
+      const gm=[];const ix={};fm.forEach(c=>{const k=normP(c.persona);if(ix[k]===undefined){ix[k]=gm.length;gm.push({nombre:(c.persona||'—').trim()||'—',filas:[]});}gm[ix[k]].filas.push(c);});
+      if(!filasForzadas)gm.sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+      return head+gm.map(g=>g.filas.map(c=>tblRows(c)+filasAbonosCxC(c,10)).join('')+filaSub(g)).join('');
+    }).join('');
+    // Resumen por persona (todos los meses) para ver el saldo de cada uno sin abrir el historial
+    const resumenPers=grupos.filter(g=>pendDe(g.filas)>0.004).map(g=>filaSub(g)).join('');
+    const cuerpo=(resumenPers?`<tr><td colspan="10" style="background:var(--surface2);font-weight:800;font-size:11px;padding:5px 10px;letter-spacing:.3px">SALDO PENDIENTE POR PERSONA (todos los meses)</td></tr>`+resumenPers:'')+cuerpoMes
       +`<tr style="background:var(--blue-light);font-weight:800"><td></td><td>TOTAL ${String(titulo).replace(/<[^>]*>/g,'').trim()}</td><td></td>${celdasTot(filas,800)}<td style="text-align:right">${fmtD(pendDe(filas))}</td><td colspan="4" style="font-size:11px;font-weight:400;color:var(--text2)">saldo pendiente (sin contar las pagadas)</td></tr>`;
     return`<div class="card" style="margin-bottom:1rem">
       <div class="card-head"><h3>${icono} ${titulo} <span style="font-weight:400;font-size:12px;color:var(--text2)">— ${fmtD(tot)} pendiente</span></h3>
@@ -15681,13 +15701,15 @@ function renderBalance(){
   const pasivosPersonalizados=(contData.cuentasPersonalizadas||[]).filter(c=>c.tipo==='pasivo');
   // Corriente / No corriente: lo que se haya arrastrado manda; si no, se usa el Mayor de la
   // cuenta en el Catálogo (1200 = No corriente). Antes todo caía en Corriente por defecto.
-  const seccionPers=c=>clasifBalance[c.nombre]||(String(c.mayor||'').startsWith('12')?'no-corriente':'corriente');
+  const seccionPers=c=>(String(c.mayor||'').startsWith('13')||String(c.codigo||'')==='1300')?'otros':(clasifBalance[c.nombre]||(String(c.mayor||'').startsWith('12')?'no-corriente':'corriente'));
   const activosPersCorrientes=activosPersonalizados.filter(c=>seccionPers(c)==='corriente');
   const activosPersNoCorrientes=activosPersonalizados.filter(c=>seccionPers(c)==='no-corriente');
   const totActivosPersCorr=activosPersCorrientes.reduce((s,c)=>s+saldoRealCuentaPersonalizada(c,fechaCorte||undefined),0);
   const totActivosPersNoCorr=activosPersNoCorrientes.reduce((s,c)=>s+saldoRealCuentaPersonalizada(c,fechaCorte||undefined),0);
   const totPasivosPersonalizados=pasivosPersonalizados.reduce((s,c)=>s+saldoRealCuentaPersonalizada(c),0);
-  const totalActivosConPers=totalActivos+totActivosPersCorr+totActivosPersNoCorr;
+  const activosPersOtros=activosPersonalizados.filter(c=>seccionPers(c)==='otros'&&!c.esMayor);
+  const totActivosPersOtros=activosPersOtros.reduce((s,c)=>s+saldoRealCuentaPersonalizada(c,fechaCorte||undefined),0);
+  const totalActivosConPers=totalActivos+totActivosPersCorr+totActivosPersNoCorr+totActivosPersOtros;
   const totalPasivosConPers=totalPasivos+totPasivosPersonalizados;
   const totalPatrimonioConPers=totalActivosConPers-totalPasivosConPers;
   const r=(l,v,cls='')=>`<div class="contable-row ${cls}"><span>${l}</span><span>${v}</span></div>`;
@@ -15778,7 +15800,10 @@ function renderBalance(){
       ${htmlActNoCorr}
       </div>
       <div class="contable-row subtotal"><span>Total activos no corrientes</span><span>${fmtD(totActNoCorr)}</span></div>
-      <div class="contable-row total"><span>TOTAL ACTIVOS</span><span>${fmtD(totActCorr+totActNoCorr)}</span></div>
+      <h4 style="margin-top:1rem">Otros activos (diferidos)</h4>
+      ${activosPersOtros.length?activosPersOtros.map(c=>fM(c.codigo+' '+c.nombre,sp(c),aux(c.nombre))).join(''):'<p style="font-size:11px;color:var(--text3);padding:2px 0">Sin otros activos.</p>'}
+      <div class="contable-row subtotal"><span>Total otros activos</span><span>${fmtD(totActivosPersOtros)}</span></div>
+      <div class="contable-row total"><span>TOTAL ACTIVOS</span><span>${fmtD(totActCorr+totActNoCorr+totActivosPersOtros)}</span></div>
     </div></div>
     <div class="card"><div class="card-head"><h3 style="color:var(--red)"><i class="ti ti-trending-down"></i> PASIVOS Y PATRIMONIO</h3></div>
     <div class="contable-section">
@@ -18684,6 +18709,7 @@ function listaMayoresDisponibles(){
   const fijos=[
     {codigo:'1100',nombre:'1100 — Activos Corrientes'},
     {codigo:'1200',nombre:'1200 — Activos No Corrientes'},
+    {codigo:'1300',nombre:'1300 — Otros Activos (Diferidos)'},
     {codigo:'2100',nombre:'2100 — Pasivos Corrientes'},
     {codigo:'4000',nombre:'4000 — Ingresos'},
     {codigo:'6000',nombre:'6000 — Gastos Operativos'},
@@ -18704,7 +18730,7 @@ function listaMayoresDisponibles(){
 // una cuenta — es lo que usan los cálculos del Balance y del ER, así que una subcuenta de 1101
 // cuenta igual que cualquier otra cuenta de Activos Corrientes.
 function grupoDeCuenta(codigo){
-  const grupos=['1100','1200','2100','4000','6000','7000'];
+  const grupos=['1100','1200','1300','2100','4000','6000','7000'];
   if(grupos.includes(codigo))return codigo;
   const cp=(contData.cuentasPersonalizadas||[]).find(c=>c.codigo===codigo);
   if(cp)return cp.esMayor?cp.codigo:(cp.mayor||grupoDeCuenta(cp.cuentaPadre||''));
@@ -19123,7 +19149,9 @@ function renderCatalogo(){
   };
 
   const activosPersCorrientes=cuentasPers.filter(c=>c.tipo==='activo'&&c.mayor==='1100');
-  const activosPersNoCorrientes=cuentasPers.filter(c=>c.tipo==='activo'&&c.mayor!=='1100');
+  const esOtroAct=c=>String(c.mayor||'').startsWith('13')||String(c.codigo||'')==='1300';
+  const activosPersNoCorrientes=cuentasPers.filter(c=>c.tipo==='activo'&&c.mayor!=='1100'&&!esOtroAct(c));
+  const activosPersOtros=cuentasPers.filter(c=>c.tipo==='activo'&&esOtroAct(c)&&!c.esMayor);
   const totalActivosPersCorr=activosPersCorrientes.reduce((s,c)=>s+saldoRealCuentaPersonalizada(c),0);
   document.getElementById('cont-catalogo').innerHTML=`
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
@@ -19141,6 +19169,8 @@ function renderCatalogo(){
       <div class="cat-item" style="background:var(--green-light);font-weight:700"><span>Total Activos Corrientes</span><span style="color:var(--green)">${fmtD(saldoCaja+saldoBanco+cxc_cli+cxc_ban+cxc_ter+valorInv+valorInvGer+totalActivosPersCorr)}</span></div>
       <div class="cat-group-title" style="padding-left:28px;font-size:10px">1200 — Activos No Corrientes</div>
       ${activosPersNoCorrientes.filter(sueltas).map(c=>filaCuentaPersonalizada(c,'var(--green)')).join('')}
+      <div class="cat-group-title" style="padding-left:28px;font-size:10px">1300 — Otros Activos (Diferidos)</div>
+      ${activosPersOtros.map(c=>filaCuentaPersonalizada(c,'var(--green)')).join('')||'<div style="font-size:11px;color:var(--text3);padding:2px 28px">Sin cuentas.</div>'}
       <div class="cat-item" style="background:var(--green-light);font-weight:700"><span>TOTAL ACTIVOS</span><span style="color:var(--green)">${fmtD(totalActivos+totalActivosPers)}</span></div>
 
       <div class="cat-group-title" style="margin-top:.5rem">2000 — PASIVOS</div>
@@ -28923,11 +28953,11 @@ function revisarSiEsConsignacion(){
   const vehConsig=(contData.consignacion||[]).find(v=>v.placa===placa);
   const chkCxc=document.getElementById('mrend-escxc');
   const notaConsig=document.getElementById('mrend-consig-nota');
+  // La casilla "Es cuenta por cobrar" NUNCA se marca sola: solo si el usuario la toca a mano.
+  // En consignación solo se deja el nombre del dueño listo por si la marcan.
   if(vehConsig){
-    chkCxc.checked=true;
-    chkCxc.disabled=true;
-    document.getElementById('mrend-cxc-box').style.display='block';
-    document.getElementById('mrend-cxc-persona').value=vehConsig.duenio||'';
+    chkCxc.disabled=false;
+    const per=document.getElementById('mrend-cxc-persona');if(per&&!per.value)per.value=vehConsig.duenio||'';
     notaConsig.style.display='block';
   } else {
     chkCxc.disabled=false;
