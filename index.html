@@ -2020,6 +2020,17 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
       <p style="font-size:10px;color:var(--text3);margin-top:.5rem">Las fotos se comprimen automáticamente antes de guardarse</p>
     </div>
 
+    <!-- CIRCULACIÓN Y DOCUMENTOS DEL VEHÍCULO (se guardan con el carro) -->
+    <div style="background:#EEF5FF;border:1px solid #A5C8F0;border-radius:var(--radius);padding:.875rem;margin-bottom:.875rem">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:.6rem">
+        <p style="font-size:11px;font-weight:700;color:#0C447C;margin:0;text-transform:uppercase"><i class="ti ti-file-certificate"></i> Circulación y documentos (hasta 6)</p>
+        <label style="font-size:11px;display:flex;align-items:center;gap:5px;cursor:pointer;color:#0C447C"><input type="checkbox" id="mv-doc-jpg" checked style="width:14px;height:14px"> Convertir a JPG liviano (recomendado)</label>
+      </div>
+      <input type="file" id="mv-doc-input" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif,.pdf,application/pdf" multiple style="display:none" onchange="cargarDocsCirculacion(this)">
+      <div id="mv-doc-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>
+      <p id="mv-doc-status" style="font-size:10.5px;color:#0C447C;margin-top:.5rem">Acepta fotos (JPG, PNG, WEBP, HEIC de iPhone) y PDF. Se pueden elegir varias a la vez.</p>
+    </div>
+
     <div class="form-row">
       <div class="form-group"><label>Procedencia</label>
         <select id="mv-procedencia"><option value="">-- Seleccionar --</option><option value="Grupo Q">Grupo Q</option><option value="Deshon">Deshon</option><option value="Local">Local</option><option value="Particular">Particular</option><option value="Importado">Importado</option></select>
@@ -4050,7 +4061,7 @@ function reintentarPiezasFallidas(pendientes){
         try{if(['gastos','recibos','compras','cuentas','tallerRegistros'].includes(pz.campo))setBaseLista(pz.campo,remoto);}catch(e){}
       }else quedan.push(nombre);
     }
-    try{const pg=safeStorage.getItem('nicauto_page');if(pg)showPage(pg);}catch(e){}
+    try{const pg=safeStorage.getItem('nicauto_page');if(pg)irAPaginaGuardada(pg);}catch(e){}
     if(quedan.length)reintentarPiezasFallidas(quedan);
   },15000);
 }
@@ -6361,6 +6372,7 @@ function renderInversores(){
 }
 function puedeVerContable(){return['admin','coordinador','gerente1','gerente2','gerencia'].includes(MODO);}
 function showPage(p){
+  window._rdgMesesAbiertos=new Set(); // Registro directo de gastos: al entrar, siempre plegado
   if(p==='inversores'&&!puedeVerInversores())p='dashboard';
   if(p==='contable'){
     // Contable SOLO para estos perfiles (por rol, no solo por el botón del menú). Jordan NO.
@@ -9017,7 +9029,7 @@ function renderListaPrecios(){
   <div class="card" style="overflow-x:auto">
     <table class="tbl" id="lp-tbl" style="min-width:900px">
       <thead><tr>
-        <th style="width:36px">#</th><th>Vehículo</th><th>Foto</th><th>Placa</th><th>Km</th><th>Trans.</th><th>Color</th><th>Motor</th>
+        <th style="width:36px">#</th><th>Vehículo</th><th>Foto / Circulación</th><th>Placa</th><th>Km</th><th>Trans.</th><th>Color</th><th>Motor</th>
         <th>Días</th><th>Lista A</th><th>Lista B</th><th>Comisión</th><th>Estado</th><th>Precio Gerencia</th><th>Reserva</th><th>Proforma</th><th>Recibo</th><th>Factura</th><th>Cierre Venta</th><th>Compartir</th><th>Cuota</th><th>QR</th>
       </tr></thead>
       <tbody>${lpFilasOrdenadas(veh,orden)}</tbody>
@@ -9127,7 +9139,8 @@ function lpRow(v,idx){
   return`<tr ${rowCls} style="cursor:pointer" onclick="verInfoVehiculoLP('${v.id}')">
     <td style="font-weight:700;color:var(--text2);text-align:center;width:36px">${idx+1}</td>
     <td><b style="color:var(--blue)">${v.marca} ${v.modelo} <span style="color:var(--text2);font-weight:400">${v.anio}</span></b>${((contData.llaveFaltante||{})[v.id]&&!(contData.llaveAlertaOculta||{})[v.id])?`<div class="badge badge-red" style="margin-top:3px;cursor:${(esAdminEd()||MODO==='jefecomercial')?'context-menu':'default'}" oncontextmenu="${(esAdminEd()||MODO==='jefecomercial')?`event.preventDefault();event.stopPropagation();quitarAlertaLlaveLP('${v.id}')`:'event.stopPropagation()'}" title="${(esAdminEd()||MODO==='jefecomercial')?'Llave sin confirmar en el último cierre de Chequeo Físico — clic derecho para quitar esta alerta':'Llave sin confirmar en el último cierre de Chequeo Físico'}"><i class="ti ti-key-off"></i> SIN LLAVE</div>`:''}</td>
-    <td><button class="btn btn-sm" onclick="event.stopPropagation();verFotosVehiculo('${v.id}')" title="Ver fotos" style="color:var(--purple);border-color:var(--purple)"><i class="ti ti-photo"></i></button></td>
+    <td style="white-space:nowrap"><button class="btn btn-sm" onclick="event.stopPropagation();verFotosVehiculo('${v.id}')" title="Ver fotos" style="color:var(--purple);border-color:var(--purple)"><i class="ti ti-photo"></i></button>
+      <button class="btn btn-sm" onclick="event.stopPropagation();verFotosVehiculo('${v.id}','circ')" title="Ver circulación y documentos" style="color:#0C447C;border-color:#74A9E0;position:relative"><i class="ti ti-file-certificate"></i>${(v.fotosCirculacion||[]).filter(Boolean).length?`<span style="position:absolute;top:-6px;right:-6px;background:#1971C2;color:#fff;border-radius:9px;font-size:9px;min-width:15px;height:15px;line-height:15px;text-align:center;padding:0 3px">${(v.fotosCirculacion||[]).filter(Boolean).length}</span>`:''}</button></td>
     <td style="font-family:monospace;font-size:12px">${v.placa}</td>
     <td style="font-size:12px">${Number(v.km||0).toLocaleString()}</td>
     <td><span class="badge badge-${v.trans==='Automático'?'blue':'gray'}" style="font-size:10px">${v.trans||'—'}</span></td>
@@ -10648,6 +10661,9 @@ function abrirModalVehiculo(id){
     const inp0=document.getElementById('circ-foto-'+i);if(inp0)inp0.value='';
     const inp1=document.getElementById('ced-duenio-'+i);if(inp1)inp1.value='';
   });
+  // Circulación y documentos guardados del carro
+  window._docCirc=(v&&Array.isArray(v.fotosCirculacion)?v.fotosCirculacion:[]).filter(Boolean).map(d=>typeof d==='string'?{url:d}:d);
+  try{renderDocsCirculacion();const st=document.getElementById('mv-doc-status');if(st)st.textContent='Acepta fotos (JPG, PNG, WEBP, HEIC de iPhone) y PDF. Se pueden elegir varias a la vez.';}catch(e){}
   // Reset and load photos
   fotoSlots=[null,null,null];
   for(let s=0;s<3;s++){
@@ -10829,6 +10845,9 @@ function guardarVehiculo(){
   const vi=vehiculos.findIndex(v=>v.id===id);
   if(vi>=0)vehiculos[vi].fotos=fotos;
   obj.fotos=fotos;
+  // Circulación y documentos (se guardan con el carro)
+  obj.fotosCirculacion=(window._docCirc||[]).filter(d=>d&&d.url).map(d=>({url:d.url,nombre:d.nombre||'',kb:d.kb||null,fecha:d.fecha||hoyLocal()}));
+  if(vi>=0)vehiculos[vi].fotosCirculacion=obj.fotosCirculacion;
   saveOne('vehiculos',obj);
   // Partidas dobles contables
   if(esNuevo&&vals.mediopago&&vals.costo&&parseFloat(vals.costo)>0){
@@ -27345,7 +27364,12 @@ async function eliminarOrdenServicio(id){
 // VALIDACIÓN del Administrador antes de contar en Contabilidad (para evitar errores).
 function getRegistroDirectoGastos(){if(!contData.registroDirectoGastos)contData.registroDirectoGastos=[];return contData.registroDirectoGastos;}
 function renderRegistroDirectoGastos(){
-  const regs=getRegistroDirectoGastos().slice().sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+  // PROTECCIÓN: todo gasto hecho por Registro directo (Contable › Gastos, medio "Registro Directo")
+  // SIEMPRE aparece aquí, aunque su línea se haya perdido de esta lista (se muestra desde Gastos,
+  // solo para ver; no mueve Caja/Bancos/Fondos JM).
+  const _ids=new Set(getRegistroDirectoGastos().map(r=>r&&r.gastoId).filter(Boolean));
+  const _desdeGastos=(contData.gastos||[]).filter(g=>g&&g.medio==='Registro Directo'&&!_ids.has(g.id)).map(g=>({id:'VG_'+g.id,gastoId:g.id,fecha:g.fecha,cuenta:g.cat,proveedor:g.beneficiario||'',desc:(g.desc||'')+' (desde Contable › Gastos)',monto:Number(g.monto||0),salioDe:'',validado:true,creadoPor:g.creadoPor||'',soloVista:true}));
+  const regs=[...getRegistroDirectoGastos(),..._desdeGastos].slice().sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
   const pendientes=regs.filter(r=>!r.validado).length;
   const cuentasBalanceEIngresoPers=(contData.cuentasPersonalizadas||[]).filter(c=>c.tipo==='activo'||c.tipo==='pasivo'||c.tipo==='ingreso').map(c=>c.nombre);
   const catsDisponibles=[...getGastosAdminCatsCompleto(),...getGastosOperativosCatsCompleto(),...getGastosFinancierosCatsCompleto(),...cuentasBalanceEIngresoPers];
@@ -27387,9 +27411,9 @@ function renderRegistroDirectoGastosPorMes(regs){
   const meses=Object.keys(porMes).sort((a,b)=>b.localeCompare(a));
   // La primera vez que se abre esta pantalla, solo el mes más reciente queda abierto — los
   // demás empiezan plegados, para que la lista no se vea enorme de entrada.
-  if(!window._rdgMesesColapsados){
-    window._rdgMesesColapsados=new Set(meses.slice(1));
-  }
+  // Siempre arranca TODO plegado (oculto); solo se abre el mes que el usuario toque.
+  if(!window._rdgMesesAbiertos)window._rdgMesesAbiertos=new Set();
+  window._rdgMesesColapsados=new Set(meses.filter(m=>!window._rdgMesesAbiertos.has(m)));
   const nombreMes=mes=>{
     if(mes==='Sin fecha')return mes;
     const[a,m]=mes.split('-');
@@ -27443,7 +27467,8 @@ async function rdgCambiarSalio(id){
   await saveOne('contable',{id:'main',...contData});renderRendicionCuentas();
 }
 function toggleMesRegistroDirecto(mes){
-  if(window._rdgMesesColapsados.has(mes))window._rdgMesesColapsados.delete(mes);else window._rdgMesesColapsados.add(mes);
+  window._rdgMesesAbiertos=window._rdgMesesAbiertos||new Set();
+  if(window._rdgMesesAbiertos.has(mes))window._rdgMesesAbiertos.delete(mes);else window._rdgMesesAbiertos.add(mes);
   renderRendicionCuentas();
 }
 async function guardarRegistroDirectoGasto(){
@@ -30032,6 +30057,100 @@ function comprimirImagen(file,maxW,quality){
   });
 }
 
+// ======================== CIRCULACIÓN Y DOCUMENTOS DEL VEHÍCULO ========================
+const MAX_DOC_CIRC=6;
+function renderDocsCirculacion(){
+  const g=document.getElementById('mv-doc-grid');if(!g)return;
+  const docs=window._docCirc||[];
+  const n=Math.max(3,Math.min(MAX_DOC_CIRC,docs.length+1));
+  let h='';
+  for(let i=0;i<n;i++){
+    const d=docs[i];
+    if(d&&d.url){
+      h+=`<div style="border:1px solid #A5C8F0;border-radius:var(--radius);height:110px;position:relative;overflow:hidden;background:#fff">
+        <img src="${d.url}" style="width:100%;height:100%;object-fit:cover;cursor:zoom-in" onclick="verDocCirculacion(${i})" title="Ver en grande">
+        <div style="position:absolute;left:0;right:0;bottom:0;background:rgba(12,68,124,.85);color:#fff;font-size:9.5px;padding:2px 4px;display:flex;justify-content:space-between;align-items:center;gap:3px">
+          <span style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${d.kb?d.kb+' KB':'Doc '+(i+1)}</span>
+          <span style="display:flex;gap:3px">
+            <button type="button" onclick="verDocCirculacion(${i})" title="Ver" style="background:none;border:none;color:#fff;cursor:pointer;padding:0"><i class="ti ti-eye"></i></button>
+            <button type="button" onclick="descargarDocCirculacion(${i})" title="Descargar" style="background:none;border:none;color:#fff;cursor:pointer;padding:0"><i class="ti ti-download"></i></button>
+            <button type="button" onclick="quitarDocCirculacion(${i})" title="Quitar" style="background:none;border:none;color:#FFC9C9;cursor:pointer;padding:0"><i class="ti ti-trash"></i></button>
+          </span></div></div>`;
+    }else{
+      h+=`<div onclick="document.getElementById('mv-doc-input').click()" style="border:2px dashed #A5C8F0;border-radius:var(--radius);height:110px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#0C447C;text-align:center"><div><i class="ti ti-camera-plus" style="font-size:20px"></i><div style="font-size:10px">${i===0?'Circulación frente':i===1?'Circulación reverso':'Otro documento'}</div></div></div>`;
+    }
+  }
+  g.innerHTML=h;
+}
+function _cargarScript(url){return new Promise((res,rej)=>{if(document.querySelector('script[src="'+url+'"]')){res();return;}const sc=document.createElement('script');sc.src=url;sc.onload=()=>res();sc.onerror=()=>rej(new Error('No se pudo cargar '+url));document.head.appendChild(sc);});}
+async function _pdfAJpgs(file,maxPag){
+  await _cargarScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+  const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise;
+  const out=[];
+  for(let p=1;p<=Math.min(pdf.numPages,maxPag);p++){
+    const pg=await pdf.getPage(p);const vp0=pg.getViewport({scale:1});const esc=Math.min(2,1400/vp0.width);const vp=pg.getViewport({scale:esc});
+    const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
+    await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+    out.push(cv.toDataURL('image/jpeg',0.75));
+  }
+  return out;
+}
+async function _heicAJpg(file){
+  await _cargarScript('https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js');
+  const b=await window.heic2any({blob:file,toType:'image/jpeg',quality:0.8});
+  return new File([Array.isArray(b)?b[0]:b],(file.name||'foto').replace(/\.(heic|heif)$/i,'.jpg'),{type:'image/jpeg'});
+}
+function _leerComoDataURL(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.onerror=()=>rej(new Error('No se pudo leer el archivo.'));r.readAsDataURL(file);});}
+async function _subirDocStorage(dataUrl,nombre){
+  try{
+    const vid=document.getElementById('mv-id').value||('temp_'+Date.now());
+    const ext=/^data:image\/png/.test(dataUrl)?'png':/^data:image\/webp/.test(dataUrl)?'webp':'jpg';
+    const filename=`${vid}/circ_${Date.now()}_${Math.random().toString(36).slice(2,6)}.${ext}`;
+    const blob=await fetch(dataUrl).then(r=>r.blob());
+    const r=await fetch(`${SB_URL}/storage/v1/object/vehiculos-fotos/${filename}`,{method:'POST',headers:{'Authorization':`Bearer ${SB_KEY}`,'Content-Type':blob.type||'image/jpeg','x-upsert':'true'},body:blob});
+    if(r.ok)return`${SB_URL}/storage/v1/object/public/vehiculos-fotos/${filename}`;
+  }catch(e){console.warn('Documento: no se pudo subir a almacenamiento, se guarda en el registro:',e);}
+  return dataUrl;
+}
+async function cargarDocsCirculacion(input){
+  const files=[...(input.files||[])];input.value='';if(!files.length)return;
+  window._docCirc=window._docCirc||[];
+  const st=document.getElementById('mv-doc-status');const conv=document.getElementById('mv-doc-jpg')?.checked!==false;
+  const lineas=[];
+  for(const f of files){
+    if(window._docCirc.length>=MAX_DOC_CIRC){lineas.push('⚠️ Máximo '+MAX_DOC_CIRC+' documentos por carro.');break;}
+    try{
+      if(st)st.textContent='⏳ Procesando '+(f.name||'archivo')+'…';
+      const kbOrig=Math.round((f.size||0)/1024);
+      let dataUrls=[];
+      if(/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name||'')){
+        dataUrls=await _pdfAJpgs(f,MAX_DOC_CIRC-window._docCirc.length);
+      }else{
+        let file=f;
+        if(/heic|heif/i.test(f.type)||/\.(heic|heif)$/i.test(f.name||''))file=await _heicAJpg(f);
+        if(conv||file!==f)dataUrls=[await comprimirImagen(file,1400,0.75)];
+        else{if(f.size>5*1024*1024){lineas.push('⚠️ '+f.name+' pesa '+(kbOrig/1024).toFixed(1)+' MB: activá "Convertir a JPG liviano" para subirla.');continue;}dataUrls=[await _leerComoDataURL(f)];}
+      }
+      for(const du of dataUrls){
+        const kb=Math.round(du.length*0.75/1024);
+        const url=await _subirDocStorage(du,f.name);
+        window._docCirc.push({url,nombre:f.name||'',kb,fecha:hoyLocal()});
+        lineas.push('✅ '+(f.name||'Documento')+(dataUrls.length>1?' (pág.)':'')+(kbOrig?': '+(kbOrig>=1024?(kbOrig/1024).toFixed(1)+' MB':kbOrig+' KB')+' → '+kb+' KB':''));
+        if(window._docCirc.length>=MAX_DOC_CIRC)break;
+      }
+    }catch(e){console.error('Documento circulación:',e);lineas.push('⚠️ No se pudo cargar '+(f.name||'el archivo')+': '+e.message);}
+  }
+  renderDocsCirculacion();
+  if(st)st.innerHTML=lineas.join('<br>')+'<br><b>Recordá presionar Guardar para que queden con el carro.</b>';
+}
+function quitarDocCirculacion(i){if(!confirm('¿Quitar este documento del carro?'))return;(window._docCirc||[]).splice(i,1);renderDocsCirculacion();}
+function verDocCirculacion(i){const d=(window._docCirc||[])[i];if(!d)return;const w=window.open('','_blank');if(w){w.document.write('<title>Documento</title><body style="margin:0;background:#222;display:flex;justify-content:center"><img src="'+d.url+'" style="max-width:100%;height:auto">');w.document.close();}}
+function descargarDocCirculacion(i){const d=(window._docCirc||[])[i];if(!d)return;
+  const placa=(document.getElementById('mv-placa')?.value||'vehiculo').replace(/\s+/g,'');
+  const a=document.createElement('a');a.download=`circulacion_${placa}_${i+1}.jpg`;
+  if(/^data:/.test(d.url)){a.href=d.url;document.body.appendChild(a);a.click();a.remove();}
+  else fetch(d.url).then(r=>r.blob()).then(b=>{a.href=URL.createObjectURL(b);document.body.appendChild(a);a.click();a.remove();}).catch(()=>window.open(d.url,'_blank'));}
 async function cargarFoto(slot,input){
   const file=input.files[0];if(!file)return;
   try{
@@ -30069,17 +30188,20 @@ async function cargarFoto(slot,input){
 }
 
 // Ver fotos del vehículo desde Inventario / Lista de Precios (recuadro emergente)
-function verFotosVehiculo(vid){
+function verFotosVehiculo(vid,modo){
   const v=buscarVehiculoOConsig(vid);
   if(!v)return;
-  document.getElementById('fotosveh-title').innerHTML=`<i class="ti ti-photo"></i> Fotos — ${v.marca||''} ${v.modelo||''} ${v.anio||''} (${v.placa||'—'})`;
-  const fotos=(v.fotos||[]).filter(Boolean);
+  const esCirc=modo==='circ';
+  const nF=(v.fotos||[]).filter(Boolean).length,nC=(v.fotosCirculacion||[]).filter(Boolean).length;
+  const tab=(m,ic,txt,n)=>`<button class="btn btn-sm${(m==='circ')===esCirc?' btn-primary':''}" style="margin-left:6px;font-size:11px" onclick="verFotosVehiculo('${vid}'${m==='circ'?",'circ'":''})"><i class="ti ti-${ic}"></i> ${txt} (${n})</button>`;
+  document.getElementById('fotosveh-title').innerHTML=`<i class="ti ti-${esCirc?'file-certificate':'photo'}"></i> ${v.marca||''} ${v.modelo||''} ${v.anio||''} (${v.placa||'—'}) ${tab('fotos','photo','Fotos',nF)}${tab('circ','file-certificate','Circulación',nC)}`;
+  const fotos=esCirc?(v.fotosCirculacion||[]).filter(Boolean).map(d=>typeof d==='string'?d:d.url).filter(Boolean):(v.fotos||[]).filter(Boolean);
   const grid=document.getElementById('fotosveh-grid');
   grid.innerHTML=fotos.length?fotos.map((url,i)=>`
     <div style="position:relative;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;height:150px">
       <img src="${url}" style="width:100%;height:100%;object-fit:cover;cursor:pointer" onclick="window.open('${url}','_blank')">
       <button class="btn btn-sm" onclick="descargarFotoVehiculoLista('${url}',${i})" title="Descargar" style="position:absolute;bottom:6px;right:6px;background:rgba(25,113,194,.9);color:#fff;border:none;border-radius:50%;width:26px;height:26px"><i class="ti ti-download"></i></button>
-    </div>`).join(''):`<div style="grid-column:1/-1"><div class="empty" style="padding:2rem"><i class="ti ti-photo-off"></i><p>Este vehículo no tiene fotos cargadas todavía.</p></div></div>`;
+    </div>`).join(''):`<div style="grid-column:1/-1"><div class="empty" style="padding:2rem"><i class="ti ti-photo-off"></i><p>${esCirc?'Este vehículo no tiene la circulación cargada todavía. Se sube desde Inventario › editar el carro › "Circulación y documentos".':'Este vehículo no tiene fotos cargadas todavía.'}</p></div></div>`;
   openOv('ov-fotos-veh');
 }
 function descargarFotoVehiculoLista(url,i){
@@ -32248,7 +32370,7 @@ function restaurarSesionSiExiste(){
       try{aplicarCorreccionPizarraAgosto2026();}catch(e){console.error('aplicarCorreccionPizarraAgosto2026 error:',e);}
       const paginaGuardada=safeStorage.getItem('nicauto_page');
       if(paginaGuardada&&document.getElementById('page-'+paginaGuardada)){
-        showPage(paginaGuardada);
+        irAPaginaGuardada(paginaGuardada);
       } else if(puedeVerDashboard()){showPage('dashboard');renderDash();} else if(['coordinador'].includes(MODO)){showPage('dashboard');}
       else if(['gerencia'].includes(MODO)){showPage('inventario');}
       else if(MODO==='vendedor')showPage('listaprecios');
@@ -32274,6 +32396,32 @@ function restaurarSesionSiExiste(){
 // Evitar que el navegador pregunte "¿Seguro que desea salir?" y que un refresco accidental
 // interrumpa el trabajo del usuario a medio llenar un formulario no es el objetivo aquí;
 // lo que pide el sistema es simplemente no cerrar la sesión ni el módulo activo al refrescar.
+
+// ======================== AL REFRESCAR (F5 / Ctrl+R): QUEDARSE DONDE ESTABA ========================
+// Se recuerda la pestaña interna de cada módulo (Contable › Cuentas, Operaciones › Rendición, etc.)
+// y la posición de la pantalla; al refrescar se vuelve exactamente ahí.
+const _FN_PESTANAS=['showContTab','showOpsTab','showVentasTab','showComprasTab','showCliTab','showLPTab','showPizTab','showRepTab','showLegalTab','showRrhhTab'];
+_FN_PESTANAS.forEach(nombre=>{
+  const orig=window[nombre];if(typeof orig!=='function'||orig._recuerda)return;
+  const envuelta=function(t){const r=orig.apply(this,arguments);
+    try{if(!window._restaurandoPestana&&t!=null){const pg=safeStorage.getItem('nicauto_page');if(pg)safeStorage.setItem('nicauto_subtab_'+pg,JSON.stringify({fn:nombre,t}));}}catch(e){}
+    return r;};
+  envuelta._recuerda=true;window[nombre]=envuelta;
+});
+function leerPestanaGuardada(pg){try{return JSON.parse(safeStorage.getItem('nicauto_subtab_'+pg)||'null');}catch(e){return null;}}
+function aplicarPestanaGuardada(sub){
+  if(!sub||typeof window[sub.fn]!=='function')return;
+  try{window._restaurandoPestana=true;window[sub.fn](sub.t);}catch(e){}finally{window._restaurandoPestana=false;}
+}
+function irAPaginaGuardada(pg){
+  const sub=leerPestanaGuardada(pg);
+  showPage(pg);
+  aplicarPestanaGuardada(sub);
+  if(sub)try{safeStorage.setItem('nicauto_subtab_'+pg,JSON.stringify(sub));}catch(e){}
+  // posición de la pantalla
+  if(!window._scrollRestaurado){window._scrollRestaurado=true;try{const y=Number(sessionStorage.getItem('nicauto_scroll_'+pg)||0);if(y>0)setTimeout(()=>window.scrollTo(0,y),500);}catch(e){}}
+}
+window.addEventListener('beforeunload',()=>{try{const pg=safeStorage.getItem('nicauto_page');if(pg)sessionStorage.setItem('nicauto_scroll_'+pg,String(window.scrollY||0));}catch(e){}});
 
 // ======================== INIT ========================
 // Si la URL trae ?veh=ID (viene de un código QR), mostrar la ficha pública sin pedir login (punto 4)
