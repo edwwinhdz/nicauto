@@ -2752,7 +2752,7 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
         </select>
       </div>
       <div class="form-group"><label>Medio de pago</label>
-        <select id="mgto-medio"><option>Caja (efectivo)</option><option>Banco (transferencia)</option><option>Tarjeta de crédito</option><option>Cheque</option></select>
+        <select id="mgto-medio"><option>Caja (efectivo)</option><option>Banco (transferencia)</option><option>TC Corporativa 1</option><option>TC Corporativa 2</option><option>Tarjeta de crédito</option><option>Cheque</option></select>
       </div>
     </div>
     <div class="form-row">
@@ -2977,6 +2977,7 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
           <option value="cajafuerte">💵 Cash — Caja fuerte</option>
           <option value="fondojm">💼 Cash JM (Fondos JM)</option>
           <optgroup label="🏦 Bancos"><option value="banco:BACJM">BAC JM</option><option value="banco:BACGO">BAC GO</option><option value="banco:LAFISE">La Fise</option><option value="banco:FICOHSA">Ficohsa</option><option value="banco:BACNIO">BAC C$</option></optgroup>
+          <optgroup label="💳 Tarjetas (crea Cuenta por Pagar)"><option value="tc:TC Corporativa 1">TC Corporativa 1</option><option value="tc:TC Corporativa 2">TC Corporativa 2</option></optgroup>
         </select>
         <div style="font-size:10px;color:var(--text2);margin-top:4px"><b>Caja fuerte</b> → Egreso en el Reporte de Caja · <b>Cash JM</b> → Egreso en Fondos JM · <b>Banco</b> → Salida en la hoja Bancos. Con la fecha de la reparación. Si después se corrige o se borra la reparación, la salida se corrige sola.</div>
       </div>
@@ -3034,7 +3035,7 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
       <p style="font-size:11px;font-weight:600;color:var(--blue);margin-bottom:.5rem">Registrar en contable</p>
       <div class="form-row" style="margin:0">
         <div class="form-group" style="margin:0"><label>Medio de pago</label>
-          <select id="mvger-medio"><option value="">No registrar</option><option>Caja (efectivo)</option><option>Banco (transferencia)</option><option>Tarjeta de crédito</option></select>
+          <select id="mvger-medio"><option value="">No registrar</option><option>Caja (efectivo)</option><option>Banco (transferencia)</option><option>TC Corporativa 1</option><option>TC Corporativa 2</option><option>Tarjeta de crédito</option></select>
         </div>
         <div class="form-group" style="margin:0"><label>Ref./Recibo</label><input id="mvger-ref" placeholder="REF-001…"></div>
       </div>
@@ -6358,8 +6359,19 @@ function renderInversores(){
   const hoja=INV_HOJAS.find(h=>h.k===invHojaActiva);
   try{hoja.render(cont);}catch(e){console.error(e);cont.innerHTML='<div class="empty"><p>No se pudo mostrar esta hoja.</p></div>';}
 }
+function puedeVerContable(){return['admin','coordinador','gerente1','gerente2','gerencia'].includes(MODO);}
 function showPage(p){
   if(p==='inversores'&&!puedeVerInversores())p='dashboard';
+  if(p==='contable'){
+    // Contable SOLO para estos perfiles (por rol, no solo por el botón del menú). Jordan NO.
+    if(!puedeVerContable()){
+      const prim=[...document.querySelectorAll('.nav-btn')].find(b=>b.id&&b.id.startsWith('nb-')&&b.id!=='nb-contable'&&b.style.display!=='none');
+      if(window.event&&window.event.type==='click'){alert('⛔ No tenés acceso a Contable.');return;}
+      p=prim?prim.id.replace('nb-',''):'listaprecios';
+      if(MODO==='operaciones2')p='operaciones';
+      if(p==='dashboard'&&!puedeVerDashboard())p='listaprecios';
+    }
+  }
   if(p==='dashboard'&&!puedeVerDashboard()){
     // Quien no tiene acceso al Dashboard entra a la primera pantalla que sí tiene visible.
     const prim=[...document.querySelectorAll('.nav-btn')].find(b=>b.id!=='nb-dashboard'&&b.id&&b.id.startsWith('nb-')&&b.style.display!=='none');
@@ -9310,6 +9322,8 @@ async function guardarReservaRapida(){
       await saveOne('vehiculos',vehiculos[vi]);
     }
   }
+  sincronizarCxPReserva(nuevaReserva,vid);
+  await saveOne('contable',{id:'main',...contData});
   closeOv('ov-reserva-rapida');
   renderListaPrecios();
   abrirReciboVenta(nueva.id,'reserva');
@@ -9683,7 +9697,7 @@ function renderDash(){
     <div class="stat-card"><div class="stat-label"><i class="ti ti-cash"></i>Caja Finanzas</div><div class="stat-value stat-green">${fmtD(cajaFin)}</div>${sub('Caja fuerte '+fmtD(cf1)+' + Fondos JM '+fmtD(cf2))}</div>
     <div class="stat-card" style="cursor:pointer" onclick="showPage('contable');showContTab('fondosjm')"><div class="stat-label"><i class="ti ti-wallet"></i>Fondos JM</div><div class="stat-value ${cf2>=0?'stat-purple':'stat-red'}">${fmtD(cf2)}</div>${sub('Saldo actual de Fondos JM')}</div>
     <div class="stat-card" style="cursor:pointer" onclick="showPage('operaciones');showOpsTab('rendicion')"><div class="stat-label"><i class="ti ti-briefcase"></i>Caja Operativa (Rendición)</div><div class="stat-value ${cajaOpNio>=0?'stat-green':'stat-red'}">C$ ${fmtNio(cajaOpNio)}</div>${sub('≈ '+fmtD(cajaOpNio/cajaOpTasa)+' · '+cajaOpNum+' en manos de Jordan')}</div>
-    <div class="stat-card"><div class="stat-label"><i class="ti ti-building-bank"></i>Bancos totales</div><div class="stat-value stat-blue">${fmtD(0)}</div></div><!-- fmtD(saldoBanco) -->
+    <div class="stat-card" style="cursor:pointer" onclick="showPage('contable');showContTab('bancos')"><div class="stat-label"><i class="ti ti-building-bank"></i>Bancos totales</div><div class="stat-value stat-blue">${fmtD(saldoBanco)}</div>${sub(BANCOS_CTAS.filter(b=>Math.abs(bancoSaldo(b.k))>0.004).map(b=>b.t+' '+fmtBanco(b.k,bancoSaldo(b.k))).join(' · ')||'Hoja Bancos')}</div>
     <div class="stat-card" style="cursor:pointer" onclick="showPage('contable')"><div class="stat-label"><i class="ti ti-arrows-exchange"></i>CxC Bancos</div><div class="stat-value stat-amber">${fmtD(cxcBancos)}</div>${sub(nCxcBancos+' cuenta'+(nCxcBancos===1?'':'s')+' pendiente'+(nCxcBancos===1?'':'s')+' (Contable)')}</div>
   `;
   const ultV=ventas.slice(-5).reverse();
@@ -10374,7 +10388,9 @@ function renderInv(){
   // Ordenado por fecha de compra (el más antiguo primero) — así el número de cada fila sigue
   // el orden real en que se fueron comprando los vehículos, no agrupado por tipo.
   const data=vehiculos.filter(v=>v.estado!=='Vendido'
-    &&(!q||(v.marca+v.modelo+v.placa+v.color+(v.numeroControl||'')).toLowerCase().includes(q))
+    &&(!q||(()=>{const t=[v.marca,v.modelo,v.anio,v.placa,v.color,v.numeroControl||''].join(' ').toLowerCase();const sinEsp=t.replace(/\s+/g,'');
+        // Busca ignorando espacios (ej. "M300327" encuentra "M 300 327") y cada palabra por separado (ej. "apv 2018")
+        return q.split(/\s+/).filter(Boolean).every(w=>t.includes(w)||sinEsp.includes(w))||sinEsp.includes(q.replace(/\s+/g,''));})())
     &&(!festLista.length||festLista.includes(v.estado))
     &&(!ftipo||v.tipo===ftipo)
     &&(!fcolor||v.color===fcolor)
@@ -11173,7 +11189,7 @@ function editarReparacion(rid){
   document.getElementById('mrep-costo').value=rep.costo||'';
   document.getElementById('mrep-pago').value=rep.pago||'Caja (efectivo)';
   document.getElementById('mrep-factura').value=rep.factura||'';
-  {const fe=document.getElementById('mrep-fuente');if(fe)fe.value=rep.fuentePago?(rep.fuentePago==='banco'?'banco:'+(rep.bancoPago||''):rep.fuentePago):'';}
+  {const fe=document.getElementById('mrep-fuente');if(fe)fe.value=rep.fuentePago?(rep.fuentePago==='banco'?'banco:'+(rep.bancoPago||''):rep.fuentePago==='tc'?'tc:'+(rep.pago||'TC Corporativa 1'):rep.fuentePago):'';}
   const cxcTipoEl2=document.getElementById('mrep-cxc-tipo');if(cxcTipoEl2)cxcTipoEl2.value=rep.cxcTipo||'';
   document.getElementById('mrep-btn-guardar').innerHTML='<i class="ti ti-check"></i> Guardar corrección';
   document.getElementById('mrep-btn-cancelar').style.display='inline-flex';
@@ -11230,6 +11246,7 @@ async function guardarReparacion(){
     {
       const fv=document.getElementById('mrep-fuente')?.value||'';
       if(fv.startsWith('banco:')){datos.fuentePago='banco';datos.bancoPago=fv.slice(6);datos.pago='Banco (transferencia)';}
+      else if(fv.startsWith('tc:')){datos.fuentePago='tc';datos.bancoPago='';datos.pago=fv.slice(3);}
       else if(fv){datos.fuentePago=fv;datos.bancoPago='';datos.pago='Caja (efectivo)';}
       else{datos.fuentePago='';datos.bancoPago='';}
       if(fv==='cajafuerte'&&datos.fecha){try{if(cdCierreDe(datos.fecha))alert(`⚠️ La caja del ${datos.fecha} ya está cerrada, así que esta salida NO va a aparecer en ese cierre.\n\nSi corresponde a ese día, el Administrador tiene que reabrir la caja del ${datos.fecha} y volver a cerrarla.`);}catch(e){}}
@@ -11256,6 +11273,10 @@ async function guardarReparacion(){
       repGuardada=nuevaRep;
     }
     if(r.esConsig&&repGuardada)syncCxCReparacionConsig(r.obj,repGuardada);
+    if(repGuardada){
+      const vtxt=`${String(r.obj.marca||'').trim()} ${String(r.obj.modelo||'').trim()} ${r.obj.anio||''}${r.obj.placa?' — '+r.obj.placa:''}`.trim();
+      if(sincronizarCxPTC('rep:'+repGuardada.id,repGuardada.fuentePago==='tc'?repGuardada.pago:'',repGuardada.costo,repGuardada.fecha,`Reparación: ${repGuardada.desc||''} — ${vtxt}`,vid))await saveOne('contable',{id:'main',...contData});
+    }
     await _repGuardar(vid);
     cancelarEdicionReparacion();
     renderListaRep(r.obj);renderInv();
@@ -11283,6 +11304,7 @@ async function delReparacion(rid){
   }
   const aviso=conectados.length?`\n\n⚠️ Esto también va a eliminar de raíz: ${conectados.join(', ')}.`:'';
   if(!confirmDelete('reparación'+aviso))return;
+  if(sincronizarCxPTC('rep:'+rid,'',0,'',''))await saveOne('contable',{id:'main',...contData});
   // Eliminación de raíz: si esta reparación vino de un gasto registrado en Rendición de
   // Cuentas, se elimina también el movimiento original y cualquier partida contable conectada
   // — para que no quede ningún rastro suelto de ese gasto en otras áreas del sistema.
@@ -12432,6 +12454,37 @@ function devolverReservaLP(vid,idx,origen){
   if(!vt||vt.estado!=='Pendiente'){alert('Esta reserva no tiene un registro de reserva (Pendiente) vinculado en Ventas, así que su anticipo no entró a Cash in Hand.\n\nSi solo hay que quitarla, usá el botón 🗑.');return;}
   cancelarReservaConDevolucion(vt.id,{vid,idx,origen});
 }
+// ======================== RESERVAS → CxP "Reservas de clientes" ========================
+// Cada reserva de Lista de Precios lleva su Cuenta por Pagar al cliente (cliente, vehículo, vendedor y monto).
+// Se enlaza por el id de la venta pendiente de la reserva (origenReservaVentaId).
+function sincronizarCxPReserva(r,vid){
+  if(!r||!r.ventaId)return;
+  const monto=Number(r.monto||0);
+  contData.cuentas=contData.cuentas||[];
+  const vh=buscarVehiculoOConsig(vid);
+  const descVeh=vh?`${String(vh.marca||'').trim()} ${String(vh.modelo||'').trim()} ${vh.anio||''}${vh.placa?' ('+vh.placa+')':''}`.trim():'';
+  const desc=`Reserva: ${descVeh} — Cliente: ${r.cliente||''} — Vendedor: ${r.vendedor||''} — Recibo ${r.recibo||'—'} | VehID:${vid}`;
+  const ex=contData.cuentas.find(c=>c&&c.tipo==='CxP-Reserva'&&c.origenReservaVentaId===r.ventaId);
+  if(ex){
+    if(ex.estado==='Pagada'||ex.anulado)return;
+    const pagado=Number(ex.monto||0)-Number(ex.saldo||0);
+    ex.monto=monto;ex.saldo=Math.max(0,monto-pagado);ex.persona=r.cliente||ex.persona;ex.vendedor=r.vendedor||ex.vendedor;ex.recibo=r.recibo||ex.recibo;ex.desc=desc;
+    return;
+  }
+  if(!(monto>0))return;
+  contData.cuentas.push({id:uid(),fecha:r.fecha||hoyLocal(),vence:'',tipo:'CxP-Reserva',estado:'Pendiente',monto,saldo:monto,
+    persona:r.cliente||'',vehId:vid,recibo:r.recibo||'',vendedor:r.vendedor||'',origenReservaVentaId:r.ventaId,desc,registradoPor:getNombreUsuario()});
+}
+// Cierra la CxP de una reserva (venta, devolución, reserva flotante o reserva quitada) sin borrarla.
+function cerrarCxPReserva(ventaReservaId,nota){
+  if(!ventaReservaId)return false;
+  const c=(contData.cuentas||[]).find(x=>x&&x.tipo==='CxP-Reserva'&&x.origenReservaVentaId===ventaReservaId&&x.estado!=='Pagada');
+  if(!c)return false;
+  const s0=Number(c.saldo||0);
+  c.historialPagos=[...(Array.isArray(c.historialPagos)?c.historialPagos:[]),{fecha:hoyLocal(),monto:s0,recibo:'',concepto:nota||'Reserva cerrada',formas:[],ajuste:true,registradoPor:getNombreUsuario()}];
+  c.estado='Pagada';c.saldo=0;c.fechaPago=hoyLocal();c.notaAjuste=nota||'';
+  return true;
+}
 async function _liberarVehiculoDeReserva(v,desdeLP){
   const esConsig=(v.vehiculoId||'').startsWith('CONSIG_');
   const lista=esConsig?(contData.consignacion||[]):vehiculos;
@@ -12500,6 +12553,7 @@ function cancelarReservaConDevolucion(id,desdeLP){
       v.devolucionReserva={fecha,monto:Number(monto.toFixed(2)),partes:[],externa:{quien},detalle:`Pagado por ${quien} (no salió de cuentas de NICAUTO)`,movId:'',
         reciboDevolucion:cdVal('cd-recibo'),registradoPor:getNombreUsuario(),registradoFecha:hoyLocal()};
       await saveOne('ventas',v);
+      if(cerrarCxPReserva(v.id,'Anticipo devuelto al cliente ('+fecha+')'))await saveOne('contable',{id:'main',...contData});
       await _liberarVehiculoDeReserva(v,desdeLP);
       closeOv('ov-cajadiaria');
       if(desdeLP){try{renderListaPrecios();verReservadoLP(desdeLP.vid,desdeLP.origen);}catch(e){}}
@@ -12532,6 +12586,7 @@ function cancelarReservaConDevolucion(id,desdeLP){
     v.ajusteContableRealizado=true;
     v.devolucionReserva={fecha,monto:suma,partes:partesObj,detalle,movId,reciboDevolucion:cdVal('cd-recibo'),registradoPor:getNombreUsuario(),registradoFecha:hoyLocal()};
     await saveOne('ventas',v);
+    if(cerrarCxPReserva(v.id,'Anticipo devuelto al cliente ('+fecha+')'))await saveOne('contable',{id:'main',...contData});
     await _liberarVehiculoDeReserva(v,desdeLP);
     closeOv('ov-cajadiaria');
     if(desdeLP){try{renderListaPrecios();verReservadoLP(desdeLP.vid,desdeLP.origen);}catch(e){}}
@@ -12573,6 +12628,7 @@ function reservaEsDelComprador(reserva,venta){
 }
 async function cancelarOtrasReservasDelVehiculo(vehiculoId,ventaGanadoraId){
   const ganadora=ventas.find(v=>v.id===ventaGanadoraId);
+  if(cerrarCxPReserva(ventaGanadoraId,'Anticipo aplicado a la venta'))await saveOne('contable',{id:'main',...contData});
   const otras=ventas.filter(v=>v.vehiculoId===vehiculoId&&v.estado==='Pendiente'&&v.id!==ventaGanadoraId);
   for(const otra of otras){
     otra.estado='Anulada';
@@ -12582,10 +12638,12 @@ async function cancelarOtrasReservasDelVehiculo(vehiculoId,ventaGanadoraId){
     if(reservaEsDelComprador(otra,ganadora)){
       otra.motivoCancelacion='Reserva convertida en venta';
       otra.convertidaEnVenta=ventaGanadoraId;
+      cerrarCxPReserva(otra.id,'Anticipo aplicado a la venta');
       await saveOne('ventas',otra);
       continue; // es el mismo cliente: el anticipo ya va aplicado en su venta, no es Reserva Flotante
     }
     otra.motivoCancelacion='El vehículo se vendió a otro comprador/reserva';
+    cerrarCxPReserva(otra.id,'Pasó a Reserva flotante (el vehículo se vendió a otro comprador)');
     await saveOne('ventas',otra);
     const anticipoPerdido=Number(otra.anticipo||0);
     if(anticipoPerdido>0){
@@ -13244,34 +13302,73 @@ function pfPuedeEditar(){return esAdminEd()||MODO==='coordinador';}
 // a este arreglo y a la función de abajo.
 const PF_FUENTES=[
   {grupo:'Caja y Banco',opciones:[
-    {key:'caja',label:'Caja (efectivo)'},
-    {key:'banco',label:'Banco (depósitos)'}
+    {key:'caja_efectivo',label:'Efectivo: Caja fuerte + Fondos JM + Caja Operativa'},
+    {key:'caja_fuerte',label:'Caja fuerte (Cash in Hand)'},
+    {key:'fondos_jm',label:'Fondos JM'},
+    {key:'caja_operativa',label:'Caja Operativa (Rendición, en US$)'},
+    {key:'bancos_total',label:'Bancos (total hoja Bancos)'},
+    {key:'caja',label:'Caja (recibos viejos — historial)'},
+    {key:'banco',label:'Banco (recibos viejos — historial)'}
   ]},
   {grupo:'Inventario',opciones:[
+    {key:'inv_venta',label:'Inventario de Venta (no vendidos)'},
+    {key:'inv_gerencia',label:'Inventario Gerencia'},
+    {key:'inv_taller',label:'Taller — Reparación largo plazo'},
     {key:'inventario',label:'Inventario de vehículos (total, no vendidos)'}
   ]},
   {grupo:'Cuentas por Cobrar',opciones:[
     {key:'cxc_cliente',label:'CxC — Clientes'},
     {key:'cxc_banco',label:'CxC — Bancos'},
     {key:'cxc_tercero',label:'CxC — Terceros'},
-    {key:'cxc_inversor',label:'CxC — Inversores'}
+    {key:'cxc_inversor',label:'CxC — Inversores'},
+    {key:'cxc_empleado',label:'CxC — Empleados'}
   ]},
   {grupo:'Cuentas por Pagar',opciones:[
     {key:'cxp_reserva',label:'CxP — Reservas de clientes'},
     {key:'cxp_inversor',label:'CxP — Inversores'},
     {key:'cxp_otra',label:'CxP — Otras'},
     {key:'cxp_prestamo',label:'CxP — Préstamos bancarios'},
-    {key:'cxp_tarjeta',label:'CxP — Tarjetas de crédito'}
+    {key:'cxp_tarjeta',label:'CxP — Tarjetas de crédito (incluye TC 1 y 2)'},
+    {key:'cxp_interes',label:'CxP — Intereses (todos)'},
+    {key:'cxpinv:Ricardo Mendoza',label:'CxP Inversor — Ricardo Mendoza'},
+    {key:'cxpinv:Julio Mendoza Irigoyen',label:'CxP Inversor — Julio Mendoza Irigoyen'},
+    {key:'cxpinv:Humberto Gurdian',label:'CxP Inversor — Humberto Gurdian'},
+    {key:'cxpint:Ricardo Mendoza',label:'CxP Intereses — Ricardo Mendoza'}
   ]},
   {grupo:'Resultados',opciones:[
     {key:'capital_contable',label:'Capital contable (Activos − Pasivos)'},
     {key:'utilidad_neta',label:'Utilidad neta acumulada'}
   ]}
 ];
+// Inventario por categoría para Posición Financiera: valor y unidades
+function pfInventarioCat(cat){
+  const costoGer=v=>Number(v.costo||0)+(v.reparaciones||[]).reduce((s,r)=>s+Number(r.costo||0),0);
+  let lista=[],valor=0;
+  if(cat==='venta'){lista=vehiculos.filter(v=>v.estado!=='Vendido'&&v.estado!=='Gerencia');valor=lista.reduce((s,v)=>s+costoInventarioVeh(v),0);}
+  else if(cat==='gerencia'){const a=vehiculos.filter(v=>v.estado==='Gerencia');const b=(vehGerencia||[]).filter(v=>v.estado!=='Vendido'&&v.uso!=='Taller');lista=[...a,...b];valor=a.reduce((s,v)=>s+costoInventarioVeh(v),0)+b.reduce((s,v)=>s+costoGer(v),0);}
+  else if(cat==='taller'){lista=(vehGerencia||[]).filter(v=>v.estado!=='Vendido'&&v.uso==='Taller');valor=lista.reduce((s,v)=>s+costoGer(v),0);}
+  return{n:lista.length,valor};
+}
+function pfUnidadesFuente(key){const m={inv_venta:'venta',inv_gerencia:'gerencia',inv_taller:'taller'}[key];return m?pfInventarioCat(m).n:null;}
 function pfValorFuente(key){
-  const saldoCuentas=tipo=>(contData.cuentas||[]).filter(c=>c.tipo===tipo&&c.estado!=='Pagada').reduce((s,c)=>s+Number(c.saldo||0),0);
+  const saldoCuentas=tipo=>(contData.cuentas||[]).filter(c=>c.tipo===tipo&&c.estado!=='Pagada'&&!(tipo==='CxP-Otra'&&c.cuentaContable)).reduce((s,c)=>s+Number(c.saldo||0),0);
   const rec=contData.recibos||[];
+  const _np=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+  if(String(key).startsWith('cxpinv:')||String(key).startsWith('cxpint:')){
+    const tipo=key.startsWith('cxpinv:')?'CxP-Inversor':'CxP-Interes';const nom=_np(key.slice(7));
+    return(contData.cuentas||[]).filter(c=>c.tipo===tipo&&c.estado!=='Pagada'&&_np(c.persona)===nom).reduce((s,c)=>s+Number(c.saldo||0),0);
+  }
   switch(key){
+    case'caja_efectivo':return cajaFuerte1Saldo()+cajaFuerte2Saldo()+cajaOperativaSaldo().usd;
+    case'caja_fuerte':return cajaFuerte1Saldo();
+    case'fondos_jm':return cajaFuerte2Saldo();
+    case'caja_operativa':return cajaOperativaSaldo().usd;
+    case'bancos_total':return bancosTotal();
+    case'inv_venta':return pfInventarioCat('venta').valor;
+    case'inv_gerencia':return pfInventarioCat('gerencia').valor;
+    case'inv_taller':return pfInventarioCat('taller').valor;
+    case'cxc_empleado':return saldoCuentas('CxC-Empleado');
+    case'cxp_interes':return saldoCuentas('CxP-Interes');
     case'caja':return rec.filter(r=>r.tipo==='Ingreso'&&r.medio==='Caja (efectivo)').reduce((s,r)=>s+r.monto,0)-rec.filter(r=>r.tipo==='Egreso'&&r.medio==='Caja (efectivo)').reduce((s,r)=>s+r.monto,0);
     case'banco':return rec.filter(r=>r.tipo==='Ingreso'&&r.medio==='Banco (transferencia)').reduce((s,r)=>s+r.monto,0)-rec.filter(r=>r.tipo==='Egreso'&&r.medio==='Banco (transferencia)').reduce((s,r)=>s+r.monto,0);
     case'inventario':return vehiculos.filter(v=>v.estado!=='Vendido').reduce((s,v)=>s+costoInventarioVeh(v),0);
@@ -13279,11 +13376,11 @@ function pfValorFuente(key){
     case'cxc_banco':return saldoCuentas('CxC-Banco');
     case'cxc_tercero':return saldoCuentas('CxC-Tercero');
     case'cxc_inversor':return saldoCuentas('CxC-Inversor');
-    case'cxp_reserva':return saldoCuentas('CxP-Reserva');
+    case'cxp_reserva':return saldoCuentas('CxP-Reserva')+saldoCuentas('CxP-ReservaFlotante');
     case'cxp_inversor':return saldoCuentas('CxP-Inversor');
     case'cxp_otra':return saldoCuentas('CxP-Otra');
     case'cxp_prestamo':return saldoCuentas('CxP-Prestamo');
-    case'cxp_tarjeta':return saldoCuentas('CxP-Tarjeta');
+    case'cxp_tarjeta':return saldoCuentas('CxP-Tarjeta')+saldoCuentas('CxP-TCCorporativo1')+saldoCuentas('CxP-TCCorporativo')+saldoCuentas('CxP-TCCorporativo2');
     case'capital_contable':{
       const vtasC=ventas.filter(v=>v.estado==='Completada');
       const com=vtasC.reduce((s,v)=>s+Number(v.comision||0),0);
@@ -13526,9 +13623,10 @@ function renderPosicionFinanciera(){
   const puede=pfPuedeEditar();
   const valCat=c=>c.fuenteValor?pfValorFuente(c.fuenteValor):Number(c.valor||0);
   const valMonto=x=>x.fuente?pfValorFuente(x.fuente):Number(x.monto||0);
-  const totUnidCat=pf.categorias.reduce((s,c)=>s+Number(c.unidades||0),0);
+  const unidCat=c=>{const u=c.fuenteValor?pfUnidadesFuente(c.fuenteValor):null;return u!=null?u:Number(c.unidades||0);};
+  const totUnidCat=pf.categorias.reduce((s,c)=>s+unidCat(c),0);
   const totValCat=pf.categorias.reduce((s,c)=>s+valCat(c),0);
-  const totInv=pf.inversionistas.reduce((s,i)=>s+Number(i.monto||0),0);
+  const totInv=pf.inversionistas.reduce((s,i)=>s+valMonto(i),0);
   const totActCirc=pf.activosCirculante.reduce((s,a)=>s+valMonto(a),0);
   const totActFijo=pf.activosFijo.reduce((s,a)=>s+valMonto(a),0);
   const totActivos=totActCirc+totActFijo;
@@ -13543,7 +13641,7 @@ function renderPosicionFinanciera(){
   </select>`;
   const filaCat=(c,i)=>`<tr style="background:#fff">
     <td style="border:1px solid #ccc;padding:4px 8px"><input value="${(c.nombre||'').replace(/"/g,'&quot;')}" ${puede?'':'disabled'} onchange="pfActualizar('categorias','${c.id}','nombre',this.value)" style="border:none;background:transparent;width:100%"></td>
-    <td style="border:1px solid #ccc;padding:4px 8px;text-align:right"><input class="calc-input" type="text" inputmode="decimal" value="${c.unidades||0}" ${puede?'':'disabled'} onchange="pfActualizar('categorias','${c.id}','unidades',this.value)" style="border:none;background:transparent;width:100%;text-align:right"></td>
+    <td style="border:1px solid #ccc;padding:4px 8px;text-align:right">${c.fuenteValor&&pfUnidadesFuente(c.fuenteValor)!=null?`<b>${unidCat(c)} 🔗</b>`:`<input class="calc-input" type="text" inputmode="decimal" value="${c.unidades||0}" ${puede?'':'disabled'} onchange="pfActualizar('categorias','${c.id}','unidades',this.value)" style="border:none;background:transparent;width:100%;text-align:right">`}</td>
     <td style="border:1px solid #ccc;padding:4px 8px;text-align:right">${c.fuenteValor?`<b title="Conectado a: ${pfLabelFuente(c.fuenteValor)}">${fmtD(pfValorFuente(c.fuenteValor))} 🔗</b>`:`<input class="calc-input" type="text" inputmode="decimal" value="${c.valor||0}" ${puede?'':'disabled'} onchange="pfActualizar('categorias','${c.id}','valor',this.value)" style="border:none;background:transparent;width:100%;text-align:right">`}</td>
     <td style="border:1px solid #ccc;padding:4px 8px;text-align:right">${totValCat>0?(((c.fuenteValor?pfValorFuente(c.fuenteValor):c.valor)/totValCat)*100).toFixed(0)+'%':'0%'}</td>
     ${puede?`<td style="border:1px solid #ccc;padding:2px">${selectorFuente('categorias',c.id,'valor',c.fuenteValor)}</td>`:''}
@@ -13551,8 +13649,9 @@ function renderPosicionFinanciera(){
   </tr>`;
   const filaInv=(x,i)=>`<tr style="background:#fff">
     <td style="border:1px solid #ccc;padding:4px 8px"><input value="${(x.nombre||'').replace(/"/g,'&quot;')}" ${puede?'':'disabled'} onchange="pfActualizar('inversionistas','${x.id}','nombre',this.value)" style="border:none;background:transparent;width:100%"></td>
-    <td style="border:1px solid #ccc;padding:4px 8px;text-align:right"><input class="calc-input" type="text" inputmode="decimal" value="${x.monto||0}" ${puede?'':'disabled'} onchange="pfActualizar('inversionistas','${x.id}','monto',this.value)" style="border:none;background:transparent;width:100%;text-align:right"></td>
-    <td style="border:1px solid #ccc;padding:4px 8px;text-align:right">${totInv>0?((x.monto/totInv)*100).toFixed(0)+'%':'0%'}</td>
+    <td style="border:1px solid #ccc;padding:4px 8px;text-align:right">${x.fuente?`<b title="Conectado a: ${pfLabelFuente(x.fuente)}">${fmtD(valMonto(x))} 🔗</b>`:`<input class="calc-input" type="text" inputmode="decimal" value="${x.monto||0}" ${puede?'':'disabled'} onchange="pfActualizar('inversionistas','${x.id}','monto',this.value)" style="border:none;background:transparent;width:100%;text-align:right">`}</td>
+    <td style="border:1px solid #ccc;padding:4px 8px;text-align:right">${totInv>0?((valMonto(x)/totInv)*100).toFixed(0)+'%':'0%'}</td>
+    ${puede?`<td style="border:1px solid #ccc;padding:2px;width:150px">${selectorFuente('inversionistas',x.id,'monto',x.fuente)}</td>`:''}
     ${puede?`<td style="border:1px solid #ccc;text-align:center"><button class="btn btn-sm btn-danger" onclick="pfEliminarFila('inversionistas','${x.id}')" style="padding:2px 6px"><i class="ti ti-trash" style="font-size:11px"></i></button></td>`:''}
   </tr>`;
   const filaMonto=(grupo,x)=>`<tr style="background:#fff">
@@ -13605,6 +13704,7 @@ function renderPosicionFinanciera(){
         <th style="background:${AZUL};color:#fff;padding:6px 8px;text-align:left;border:1px solid #ccc">Inversionista</th>
         <th style="background:${AZUL};color:#fff;padding:6px 8px;border:1px solid #ccc">Monto</th>
         <th style="background:${AZUL};color:#fff;padding:6px 8px;border:1px solid #ccc">% Participación</th>
+        ${puede?`<th style="background:${AZUL};color:#fff;padding:6px 8px;border:1px solid #ccc">Fuente</th>`:''}
         ${puede?`<th style="background:${AZUL};color:#fff;border:1px solid #ccc"><button class="btn btn-sm" onclick="pfAgregarFila('inversionistas')" style="color:#fff;border-color:#fff;padding:2px 6px"><i class="ti ti-plus"></i></button></th>`:''}
       </tr></thead>
       <tbody>${pf.inversionistas.map(filaInv).join('')}</tbody>
@@ -13612,7 +13712,7 @@ function renderPosicionFinanciera(){
         <td style="border:1px solid #ccc;padding:5px 8px">TOTAL</td>
         <td style="border:1px solid #ccc;padding:5px 8px;text-align:right">${fmtD(totInv)}</td>
         <td style="border:1px solid #ccc;padding:5px 8px;text-align:right">100%</td>
-        ${puede?'<td style="border:1px solid #ccc"></td>':''}
+        ${puede?'<td style="border:1px solid #ccc"></td><td style="border:1px solid #ccc"></td>':''}
       </tr></tfoot>
     </table>
 
@@ -13966,7 +14066,7 @@ function aplicarLineaDiario(linea,fecha,numero,concepto,vehiculoRefInfo){
     contData.gastos.push({id:gastoId,fecha,cat:nombreCuenta,medio:'Diario',monto,beneficiario:'',ref:numero,desc:`[${numero}] ${concepto}`,comprobanteDiarioId:true,vehiculoRef:vehiculoRefInfo||''});
     return{tipo:'gasto',id:gastoId};
   }
-  const MAPA_CXC_CXP={'1103':'CxC-Cliente','1104':'CxC-Banco','1105':'CxC-Tercero','1106':'CxC-Inversor','2101':'CxP-Reserva','2102':'CxP-Inversor','2103':'CxP-Otra','2104':'CxP-Prestamo','2105':'CxP-Tarjeta','2106':'CxP-TCCorporativo1','2107':'CxP-TCCorporativo2'};
+  const MAPA_CXC_CXP={'1103':'CxC-Cliente','1104':'CxC-Banco','1105':'CxC-Tercero','1106':'CxC-Inversor','2101':'CxP-Reserva','2102':'CxP-Inversor','2103':'CxP-Otra','2104':'CxP-Prestamo','2105':'CxP-Tarjeta','2110':'CxP-Interes','2106':'CxP-TCCorporativo1','2107':'CxP-TCCorporativo2'};
   if(MAPA_CXC_CXP[codigo]){
     const cuentaId=uid();
     const esActivo=codigo.startsWith('11');
@@ -14080,28 +14180,94 @@ async function eliminarComprobanteDiario(id){
   renderComprobanteDiario();
   alert('✅ Comprobante eliminado y sus movimientos revertidos.');
 }
+// ======================== CAJA Y BANCO (inicio oficial BG 02/12/2026) ========================
+// Saldos a hoy de las 4 partes que forman el efectivo y bancos del Balance General, resumen por mes
+// desde el inicio del BG, y los recibos viejos como historial (ya no suman).
+function cbMovsMes(mes){
+  const ini=mes+'-01'>INICIO_BG?mes+'-01':INICIO_BG;
+  const fin=(()=>{const [y,m]=mes.split('-').map(Number);const d=new Date(y,m,0).getDate();const f=mes+'-'+String(d).padStart(2,'0');const h=hoyLocal();return f<h?f:h;})();
+  const enR=f=>f&&f>=ini&&f<=fin;
+  const out=[];
+  // Caja fuerte (Cash in Hand), día por día
+  {let ent=0,sal=0;const det=[];
+    for(let d=new Date(ini+'T12:00:00');d.toISOString().slice(0,10)<=fin;d.setDate(d.getDate()+1)){
+      const f=d.toISOString().slice(0,10);let c=null;try{c=cdCalcular(f);}catch(e){}
+      if(!c)continue;
+      (c.ingresos||[]).filter(l=>l.col==='cajafuerte').forEach(l=>{ent+=Number(l.monto||0);det.push({f,t:'+',d:(l.vehiculo||l.desc||l.forma||'Ingreso'),m:Number(l.monto||0)});});
+      (c.egresos||[]).filter(l=>l.col==='cajafuerte').forEach(l=>{sal+=Number(l.monto||0);det.push({f,t:'-',d:(l.vehiculo||l.desc||l.forma||'Egreso'),m:Number(l.monto||0)});});
+    }
+    const finS=cajaFuerte1Saldo(fin);out.push({k:'cf1',t:'Caja fuerte (Cash in Hand)',ent,sal,fin:finS,ini:finS-ent+sal,det,link:"showContTab('auxiliares')"});}
+  // Fondos JM
+  {const movs=[...(contData.fondosJM||[]),...fondosJMMovsAuto()].filter(x=>!x.anulado&&enR(x.fechaIngreso));
+    const ent=movs.filter(x=>x.tipo==='Ingreso').reduce((s,x)=>s+Number(x.monto||0),0),sal=movs.filter(x=>x.tipo!=='Ingreso').reduce((s,x)=>s+Number(x.monto||0),0);
+    const finS=cajaFuerte2Saldo(fin);out.push({k:'fjm',t:'Fondos JM',ent,sal,fin:finS,ini:finS-ent+sal,det:movs.map(x=>({f:x.fechaIngreso,t:x.tipo==='Ingreso'?'+':'-',d:x.detalle||x.clasificacion||'',m:Number(x.monto||0)})),link:"showContTab('fondosjm')"});}
+  // Caja Operativa (Rendición) — en C$, convertida a US$
+  {const co=cajaOperativaSaldo();const t=co.tasa||36.5;
+    const rc=getRendicionConfig();const hist=getRendicionHistorial().filter(h=>!h.anulado);
+    const fondos=[...(rc.fondosRecibidos||[]),...hist.flatMap(h=>h.fondosRecibidos||[])].filter(f=>enR(f.fecha));
+    const gastos=[...getRendicionMovs(),...hist.flatMap(h=>h.movs||[])].filter(m=>!esTCPago(m.pago)&&enR(m.fecha));
+    const ent=fondos.reduce((s,f)=>s+Number(f.monto||0),0)/t,sal=gastos.reduce((s,m)=>s+Number(m.monto||0),0)/t;
+    const finS=fin>=hoyLocal()?co.usd:co.usd; // la Rendición solo tiene saldo vigente
+    out.push({k:'cop',t:'Caja Operativa (Rendición, C$ a '+t+')',ent,sal,fin:finS,ini:finS-ent+sal,det:[...fondos.map(f=>({f:f.fecha,t:'+',d:'Fondo recibido '+(f.nota||''),m:Number(f.monto||0)/t})),...gastos.map(m=>({f:m.fecha,t:'-',d:m.desc||m.cuenta||'Gasto',m:Number(m.monto||0)/t}))],link:"showPage('operaciones');showOpsTab('rendicion')"});}
+  // Bancos
+  BANCOS_CTAS.forEach(b=>{
+    const nio=bancoEsNIO(b.k),tasa=bancoTasa();const conv=v=>nio?v/tasa:v;
+    const movs=bancosMovs(b.k).filter(m=>bancoMovCuenta(b.k,m)&&enR(m.fecha));
+    const ent=conv(movs.filter(m=>m.tipo==='ingreso').reduce((s,m)=>s+Number(m.monto||0),0)),sal=conv(movs.filter(m=>m.tipo!=='ingreso').reduce((s,m)=>s+Number(m.monto||0),0));
+    const finS=bancoSaldoUSD(b.k,fin);
+    out.push({k:'b_'+b.k,t:'Banco — '+b.t+(nio?' (C$ a '+tasa+')':''),ent,sal,fin:finS,ini:finS-ent+sal,det:movs.map(m=>({f:m.fecha,t:m.tipo==='ingreso'?'+':'-',d:m.desc||'',m:conv(Number(m.monto||0))})),link:"showContTab('bancos')"});
+  });
+  return{ini,fin,filas:out};
+}
+function toggleMesCajaBanco(mes){window._cbMesAbierto=window._cbMesAbierto||{};const h=hoyLocal().slice(0,7);const a=(mes in window._cbMesAbierto)?window._cbMesAbierto[mes]:(mes===h);window._cbMesAbierto[mes]=!a;renderCaja();}
 function renderCaja(){
-  const rec=contData.recibos;
-  const totalCajaIng=rec.filter(r=>r.tipo==='Ingreso'&&r.medio==='Caja (efectivo)').reduce((s,r)=>s+r.monto,0);
-  const totalCajaEgr=rec.filter(r=>r.tipo==='Egreso'&&r.medio==='Caja (efectivo)').reduce((s,r)=>s+r.monto,0);
-  const totalBancoIng=rec.filter(r=>r.tipo==='Ingreso'&&r.medio==='Banco (transferencia)').reduce((s,r)=>s+r.monto,0);
-  const totalBancoEgr=rec.filter(r=>r.tipo==='Egreso'&&r.medio==='Banco (transferencia)').reduce((s,r)=>s+r.monto,0);
-  const saldoCaja=totalCajaIng-totalCajaEgr;
-  const saldoBanco=totalBancoIng-totalBancoEgr;
+  const cf1=cajaFuerte1Saldo(),cf2=cajaFuerte2Saldo(),co=cajaOperativaSaldo(),bt=bancosTotal();
+  const total=cf1+cf2+co.usd+bt;
+  const card=(ic,t,v,sub,onc)=>`<div class="stat-card" ${onc?`style="cursor:pointer" onclick="${onc}"`:''}><div class="stat-label"><i class="ti ti-${ic}"></i>${t}</div><div class="stat-value ${v>=0?'stat-green':'stat-red'}">${fmtD(v)}</div>${sub?`<div style="font-size:10.5px;color:var(--text3);margin-top:2px">${sub}</div>`:''}</div>`;
+  // meses desde el inicio del BG hasta hoy
+  const meses=[];{let m=INICIO_BG.slice(0,7);const h=hoyLocal().slice(0,7);while(m<=h){meses.push(m);const [y,mm]=m.split('-').map(Number);m=mm===12?(y+1)+'-01':y+'-'+String(mm+1).padStart(2,'0');}}
+  meses.reverse();
+  const MN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  window._cbMesAbierto=window._cbMesAbierto||{};
+  const hM=hoyLocal().slice(0,7);
+  const bloqueMes=mes=>{
+    const ab=(mes in window._cbMesAbierto)?window._cbMesAbierto[mes]:(mes===hM);
+    const lab=MN[parseInt(mes.slice(5),10)-1]+' '+mes.slice(0,4);
+    let cuerpo='';let tot={ini:0,ent:0,sal:0,fin:0};
+    if(ab){const r=cbMovsMes(mes);
+      r.filas.forEach(f=>{tot.ini+=f.ini;tot.ent+=f.ent;tot.sal+=f.sal;tot.fin+=f.fin;});
+      cuerpo=`<table class="tbl" style="font-size:12px"><thead><tr><th>Cuenta</th><th style="text-align:right">Saldo inicial</th><th style="text-align:right">Entradas</th><th style="text-align:right">Salidas</th><th style="text-align:right">Saldo final</th></tr></thead><tbody>
+        ${r.filas.map(f=>`<tr><td><details><summary style="cursor:pointer">${f.t} <span style="font-size:10px;color:var(--text3)">(${f.det.length} mov.)</span></summary>
+          <div style="max-height:220px;overflow:auto;margin-top:4px">${f.det.length?f.det.sort((a,b)=>String(a.f).localeCompare(String(b.f))).map(d=>`<div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;border-bottom:1px dashed var(--border);padding:2px 0"><span>${d.f||''} — ${String(d.d||'').replace(/</g,'&lt;')}</span><span style="color:${d.t==='+'?'var(--green)':'var(--red)'};white-space:nowrap">${d.t}${fmtD(d.m)}</span></div>`).join(''):'<span style="font-size:11px;color:var(--text3)">Sin movimientos</span>'}
+          <button class="btn btn-sm" style="margin-top:4px" onclick="${f.link}">Abrir hoja</button></div></details></td>
+          <td style="text-align:right">${fmtD(f.ini)}</td><td style="text-align:right;color:var(--green)">${fmtD(f.ent)}</td><td style="text-align:right;color:var(--red)">${fmtD(f.sal)}</td><td style="text-align:right;font-weight:700">${fmtD(f.fin)}</td></tr>`).join('')}
+        <tr style="background:var(--surface2);font-weight:800"><td>TOTAL CAJA Y BANCOS</td><td style="text-align:right">${fmtD(tot.ini)}</td><td style="text-align:right;color:var(--green)">${fmtD(tot.ent)}</td><td style="text-align:right;color:var(--red)">${fmtD(tot.sal)}</td><td style="text-align:right">${fmtD(tot.fin)}</td></tr></tbody></table>
+        <div style="font-size:10.5px;color:var(--text3);padding:4px 2px">Del ${r.ini} al ${r.fin}. Los montos en córdobas se muestran convertidos a US$.</div>`;}
+    return`<div class="card" style="margin-bottom:.6rem"><div onclick="toggleMesCajaBanco('${mes}')" style="cursor:pointer;padding:.6rem .9rem;background:${mes===hM?'var(--blue)':'#475569'};color:#fff;font-weight:800;border-radius:var(--radius) var(--radius) 0 0">${ab?'▾':'▸'} 📅 ${lab}${mes===hM?' · MES ACTUAL':''}</div>${ab?`<div style="padding:.5rem">${cuerpo}</div>`:''}</div>`;
+  };
+  const rec=contData.recibos||[];
   document.getElementById('cont-caja').innerHTML=`
-  <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:1rem">
-    <div class="stat-card"><div class="stat-label"><i class="ti ti-cash"></i>Saldo Caja</div><div class="stat-value ${saldoCaja>=0?'stat-green':'stat-red'}">${fmtD(saldoCaja)}</div></div>
-    <div class="stat-card"><div class="stat-label"><i class="ti ti-building-bank"></i>Saldo Banco</div><div class="stat-value ${saldoBanco>=0?'stat-blue':'stat-red'}">${fmtD(saldoBanco)}</div></div>
-    <div class="stat-card"><div class="stat-label"><i class="ti ti-arrow-up"></i>Total ingresos</div><div class="stat-value stat-green">${fmtD(totalCajaIng+totalBancoIng)}</div></div>
-    <div class="stat-card"><div class="stat-label"><i class="ti ti-arrow-down"></i>Total egresos</div><div class="stat-value stat-red">${fmtD(totalCajaEgr+totalBancoEgr)}</div></div>
+  <div style="background:var(--blue-light);border-radius:var(--radius);padding:.6rem 1rem;margin-bottom:1rem;font-size:13px"><i class="ti ti-flag"></i> <b>Inicio oficial del Balance General: ${INICIO_BG.split('-').reverse().join('/')}</b>. Estos saldos son el efectivo y bancos que toma el BG.</div>
+  <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-bottom:1rem">
+    ${card('safe','Caja fuerte',cf1,'Cash in Hand',"showContTab('auxiliares')")}
+    ${card('wallet','Fondos JM',cf2,'Caja fuerte #2',"showContTab('fondosjm')")}
+    ${card('briefcase','Caja Operativa',co.usd,'Rendición '+co.num+': C$ '+fmtNio(co.nio),"showPage('operaciones');showOpsTab('rendicion')")}
+    ${card('building-bank','Bancos',bt,BANCOS_CTAS.filter(b=>Math.abs(bancoSaldo(b.k))>0.004).map(b=>b.t+' '+fmtBanco(b.k,bancoSaldo(b.k))).join(' · '),"showContTab('bancos')")}
+    <div class="stat-card" style="border:2px solid var(--blue)"><div class="stat-label"><i class="ti ti-sum"></i>TOTAL CAJA Y BANCOS</div><div class="stat-value stat-blue">${fmtD(total)}</div><div style="font-size:10.5px;color:var(--text3);margin-top:2px">Mismo total del Balance General</div></div>
   </div>
-  <div class="card">
-    <div class="card-head"><h3><i class="ti ti-list"></i> Movimientos registrados</h3>
-      <button class="btn btn-primary btn-sm" onclick="abrirModalRecibo()"><i class="ti ti-plus"></i>Nuevo</button>
-    </div>
+  <h3 style="font-size:14px;margin:.5rem 0"><i class="ti ti-calendar-stats"></i> Movimiento por mes</h3>
+  ${meses.map(bloqueMes).join('')}
+  <details class="card" style="margin-top:1rem"><summary style="padding:.7rem 1rem;cursor:pointer;font-weight:700"><i class="ti ti-history"></i> Historial (antes del ${INICIO_BG.split('-').reverse().join('/')}) — movimientos registrados en recibos (${rec.length}), ya no suman</summary>
+    <div style="padding:0 1rem .5rem;display:flex;justify-content:flex-end"><button class="btn btn-primary btn-sm" onclick="abrirModalRecibo()"><i class="ti ti-plus"></i>Nuevo</button></div>
     <table class="tbl">
       <thead><tr><th>Fecha</th><th>Tipo</th><th>Medio</th><th>Categoría</th><th>Ref.</th><th>Persona</th><th>Monto</th><th>Descripción</th><th></th></tr></thead>
-      <tbody>${[...rec].reverse().map(r=>`<tr style="cursor:pointer" onclick="abrirComprobante('recibo','${r.id}')">
+      <tbody>${renderCajaFilasHistorial(rec)}</tbody>
+    </table>
+  </details>`;
+}
+function renderCajaFilasHistorial(rec){
+  return [...rec].reverse().map(r=>`<tr style="cursor:pointer" onclick="abrirComprobante('recibo','${r.id}')">
+
         <td>${r.fecha}</td>
         <td><span class="badge badge-${r.tipo==='Ingreso'?'green':r.tipo==='Credito'?'purple':'red'}">${r.tipo}</span></td>
         <td><span class="badge badge-${r.medio.includes('Banco')?'blue':r.medio.includes('Tarjeta')?'purple':'gray'}">${r.medio}</span></td>
@@ -14115,10 +14281,7 @@ function renderCaja(){
           <button class="btn btn-sm" onclick="abrirModalRecibo('${r.id}')"><i class="ti ti-edit"></i></button>
           ${MODO==='admin'?`<button class="btn btn-sm btn-danger" onclick="delRecibo('${r.id}')"><i class="ti ti-trash"></i></button>`:''}
         </div></td>
-      </tr>`).join('')||'<tr><td colspan="9"><div class="empty"><i class="ti ti-cash"></i><p>Sin movimientos registrados</p></div></td></tr>'}
-      </tbody>
-    </table>
-  </div>`;
+      </tr>`).join('')||'<tr><td colspan="9"><div class="empty"><i class="ti ti-cash"></i><p>Sin movimientos registrados</p></div></td></tr>';
 }
 // Misma tarjeta de Comprobantes de Diario que antes vivía dentro de Caja y Banco, ahora en su
 // propia página — la lógica de abajo (abrirModalDiario, guardarComprobanteDiario,
@@ -14415,7 +14578,7 @@ function fmtBanco(k,n){return bancoEsNIO(k)?'C$ '+Number(n||0).toLocaleString('e
 function bancoSaldoUSD(k,hasta){const s=bancoSaldo(k,hasta);return bancoEsNIO(k)?s/bancoTasa():s;}
 function puedeVerBancos(){return['admin','gerente1','gerente2','coordinador'].includes(MODO);}
 function puedeMoverBancos(){return esAdminEd()||MODO==='gerente1';}
-function bancoSaldoInicial(k){const x=(contData.bancosSaldoInicial||[]).find(b=>b.id===k);return x?{monto:Number(x.monto||0),fecha:x.fecha||''}:{monto:0,fecha:''};}
+function bancoSaldoInicial(k){const x=(contData.bancosSaldoInicial||[]).find(b=>b.id===k);return x?{monto:Number(x.monto||0),fecha:x.fecha||'',ts:Number(x.ts||0)}:{monto:0,fecha:'',ts:0};}
 // Ingresos que vienen del Reporte de Caja (columnas BAC D.Julio, BAC Gisselle, La Fise, Ficohsa)
 function bancosMovsDesdeCaja(){
   const res=[];
@@ -14503,7 +14666,10 @@ function bancosMovs(k){
 }
 // Saldo inicial con fecha = saldo real de la cuenta al CIERRE de ese día (estado de cuenta). Desde ahí
 // solo suman los movimientos de días POSTERIORES; los anteriores quedan visibles solo para consulta.
-function bancoMovCuenta(k,m){const f=bancoSaldoInicial(k).fecha;return !f||(m.fecha||'')>f;}
+function bancoMovCuenta(k,m){const ini=bancoSaldoInicial(k);const f=ini.fecha;if(!f||(m.fecha||'')>f)return true;
+  // Saldo inicial con hora (ts): los movimientos del MISMO día registrados DESPUÉS de poner el saldo también cuentan.
+  if(ini.ts&&(m.fecha||'')===f){const t=Number((String(m.id||'').match(/id(\d{13})/)||[])[1]||0);return t>ini.ts;}
+  return false;}
 function bancoSaldo(k,hasta){
   const ini=bancoSaldoInicial(k);
   return ini.monto+bancosMovs(k).filter(m=>bancoMovCuenta(k,m)).filter(m=>!hasta||(m.fecha||'')<=hasta).reduce((s,m)=>s+(m.tipo==='ingreso'?1:-1)*Number(m.monto||0),0);
@@ -14620,6 +14786,13 @@ function fondosJMMovsRegistroDirecto(){
     detalle:`${r.cuenta||'Gasto'}${r.proveedor?' — '+r.proveedor:''}${r.desc?' — '+r.desc:''} (Registro directo)`,clasificacion:'Otro',placa:'',formaPago:'Cash',registradoPor:'Automático (Registro directo de gastos)'}));
 }
 function fondosJMMovsAuto(){return[...fondosJMMovsCompras(),...fondosJMMovsIngresosAuto(),...fondosJMMovsReparaciones(),...fondosJMMovsRegistroDirecto()];}
+// Caja Operativa = fondo de Rendición de cuentas (saldo inicial + fondos recibidos − gastos en efectivo; TC aparte)
+function cajaOperativaSaldo(){
+  try{const rc=getRendicionConfig();const tasa=Number(rc.tasaCambio||36.5)||36.5;
+    const nio=Number(rc.saldoInicial||0)+sumaFondosRecibidos(rc)-getRendicionMovs().filter(m=>!esTCPago(m.pago)).reduce((s,m)=>s+Number(m.monto||0),0);
+    return{nio,usd:nio/tasa,tasa,num:fmtRDC(rc.numeroActual||1)};}catch(e){return{nio:0,usd:0,tasa:36.5,num:''};}
+}
+const INICIO_BG='2026-12-02'; // Inicio oficial del Balance General
 function cajaFuerte2Saldo(hasta){
   return[...(contData.fondosJM||[]),...fondosJMMovsAuto()].filter(f=>!f.anulado&&(!hasta||!f.fechaIngreso||f.fechaIngreso<=hasta)).reduce((s,f)=>s+Number(f.monto||0)*(f.tipo==='Ingreso'?1:-1),0);
 }
@@ -15165,6 +15338,7 @@ function renderCuentas(){
   ${tablaTipo('CxP-Prestamo','CxP — Préstamos Bancarios','<i class="ti ti-building-bank"></i>')}
   ${tablaTipo('CxP-Interes','CxP — Intereses','<i class="ti ti-percentage"></i>')}
   ${tablaTipo('CxP-Tarjeta','CxP — Tarjetas de Crédito','<i class="ti ti-credit-card"></i>')}
+  ${['CxP-TCCorporativo1','CxP-TCCorporativo2'].map(t=>`<div style="display:flex;justify-content:flex-end;margin:-.25rem 0 .35rem">${puedeMoverBancos()?`<button class="btn btn-sm" style="color:var(--purple);border-color:var(--purple)" onclick="abrirPagarTarjeta('${t}')">💳 Pagar ${t==='CxP-TCCorporativo2'?'TC Corporativa 2':'TC Corporativa 1'}</button>`:''}</div>`+tablaTipo(t,t==='CxP-TCCorporativo2'?'CxP — TC Corporativa 2':'CxP — TC Corporativa 1','<i class="ti ti-credit-card"></i>')).join('')}
   ${tablaTipo('CxP-Reserva','CxP — Reservas de clientes','<i class="ti ti-calendar-event"></i>')}
   ${tablaTipo('CxP-ReservaFlotante','CxP — Reservas flotantes (por reembolsar)','<i class="ti ti-alert-triangle"></i>')}
   `;
@@ -15269,6 +15443,8 @@ async function guardarGasto(){
   const i=(contData.gastos||[]).findIndex(x=>x.id===obj.id);
   obj.numeroControl=isNew?siguienteNumeroControl():((i>=0?contData.gastos[i].numeroControl:null)||siguienteNumeroControl());
   if(i>=0)contData.gastos[i]=obj; else contData.gastos.push(obj);
+  // Pagado con TC Corporativa → Cuenta por Pagar de la tarjeta por esta transacción (los que vienen de Rendición ya la traen).
+  if(!obj.origenMovId)sincronizarCxPTC('gasto:'+obj.id,obj.medio,obj.monto,obj.fecha,`Gasto: ${obj.desc||obj.cat||''}${obj.beneficiario?' — '+obj.beneficiario:''}`,vehId||'');
   // Sumar al costo de reparaciones del vehículo seleccionado (Inventario o Gerencia/Taller)
   if(esReparacion){
     const vObj=vehId.startsWith('VGER_')?vehGerencia.find(v=>v.id===vehId.replace('VGER_','')):vehiculos.find(v=>v.id===vehId);
@@ -15311,7 +15487,7 @@ async function guardarGasto(){
   saveOne('contable',{id:'main',...contData});closeOv('ov-gasto');renderGastos();
 }
 function delGasto(id){if(MODO!=='admin'&&MODO!=='jefecomercial'){alert('⛔ Solo el Administrador (Edwin) puede eliminar este registro.');return;}
-  if(MODO==='jefecomercial'&&!verificarCodigoSeguridadBorrado())return;if(!confirmDelete('gasto'))return;contData.gastos=(contData.gastos||[]).filter(x=>x.id!==id);saveOne('contable',{id:'main',...contData});renderGastos();}
+  if(MODO==='jefecomercial'&&!verificarCodigoSeguridadBorrado())return;if(!confirmDelete('gasto'))return;sincronizarCxPTC('gasto:'+id,'',0,'','');contData.gastos=(contData.gastos||[]).filter(x=>x.id!==id);saveOne('contable',{id:'main',...contData});renderGastos();}
 
 // Opciones de cuenta (nombre plano, sin código) para los selectores de Gastos — combina las
 // categorías fijas del sistema con las cuentas personalizadas que hayas creado en Catálogo.
@@ -15466,7 +15642,8 @@ function renderBalance(){
   const cajaFuerte1=cajaFuerte1Saldo(fechaCorte||undefined);
   const cajaFuerte2=cajaFuerte2Saldo(fechaCorte||undefined);
   const saldoCajaRecibos=saldoCaja;
-  saldoCaja=cajaFuerte1+cajaFuerte2;
+  const cajaOp=cajaOperativaSaldo();
+  saldoCaja=cajaFuerte1+cajaFuerte2+cajaOp.usd;
   const valorInv=vehiculos.filter(v=>v.estado!=='Vendido'&&hastaCorte(v.fechacompra)).reduce((s,v)=>s+costoInventarioVeh(v,fechaCorte||undefined),0);
   const invGerTall=inventarioGerTaller(f=>hastaCorte(f));
   const valorInvGer=invGerTall.valor;
@@ -15483,12 +15660,16 @@ function renderBalance(){
   const cxpReservas=cuentasVigentes.filter(c=>c.tipo==='CxP-Reserva'&&c.estado!=='Pagada').reduce((s,c)=>s+c.saldo,0);
   const cxpFlotantes=cuentasVigentes.filter(c=>c.tipo==='CxP-ReservaFlotante'&&c.estado!=='Pagada').reduce((s,c)=>s+c.saldo,0);
   const cxpInversores=cuentasVigentes.filter(c=>c.tipo==='CxP-Inversor'&&c.estado!=='Pagada').reduce((s,c)=>s+c.saldo,0);
-  const cxpOtras=cuentasVigentes.filter(c=>c.tipo==='CxP-Otra'&&c.estado!=='Pagada').reduce((s,c)=>s+c.saldo,0);
+  // Las CxP enlazadas a una cuenta contable propia (ej. 2108 Don Julio) salen en su propia línea, no en "Otras".
+  const cxpOtras=cuentasVigentes.filter(c=>c.tipo==='CxP-Otra'&&!c.cuentaContable&&c.estado!=='Pagada').reduce((s,c)=>s+c.saldo,0);
+  const cxpIntereses=cuentasVigentes.filter(c=>c.tipo==='CxP-Interes'&&c.estado!=='Pagada').reduce((s,c)=>s+Number(c.saldo||0),0);
   const cxpPrestamo=cuentasVigentes.filter(c=>c.tipo==='CxP-Prestamo'&&c.estado!=='Pagada').reduce((s,c)=>s+c.saldo,0);
   const cxpTarjeta=cuentasVigentes.filter(c=>c.tipo==='CxP-Tarjeta'&&c.estado!=='Pagada').reduce((s,c)=>s+c.saldo,0);
   const cxpTCCorp1=cuentasVigentes.filter(c=>(c.tipo==='CxP-TCCorporativo1'||c.tipo==='CxP-TCCorporativo')&&c.estado!=='Pagada').reduce((s,c)=>s+c.saldo,0);
   const cxpTCCorp2=cuentasVigentes.filter(c=>c.tipo==='CxP-TCCorporativo2'&&c.estado!=='Pagada').reduce((s,c)=>s+c.saldo,0);
-  const totalPasivos=cxpReservas+cxpFlotantes+cxpInversores+cxpOtras+cxpPrestamo+cxpTarjeta+cxpTCCorp1+cxpTCCorp2+comisiones; // base efectivo - costos ya pagados
+  // Comisiones por pagar: solo las de ventas desde el inicio oficial del BG (las anteriores ya se pagaron en planilla).
+  const comisionesPorPagar=vtasC.filter(v=>(v.fecha||'')>=INICIO_BG).reduce((s,v)=>s+Number(v.comision||0),0);
+  const totalPasivos=cxpReservas+cxpFlotantes+cxpInversores+cxpOtras+cxpIntereses+cxpPrestamo+cxpTarjeta+cxpTCCorp1+cxpTCCorp2+comisionesPorPagar;
   const utilidad=ingVentas-costosVentas-comisiones-totGastosAdmin-totGastosNoOp;
   const totalPatrimonio=totalActivos-totalPasivos;
   // Cuentas personalizadas de tipo Activo/Pasivo (creadas en Catálogo) — antes no aparecían en
@@ -15529,7 +15710,7 @@ function renderBalance(){
   const cxcEmpPersTot=activosPersonalizados.filter(esCxCEmpPers).reduce((s,c)=>s+sp(c),0);
   const cxcEmpTot=cxcEmpleados+cxcEmpPersTot;
   const cf1Total=cajaFuerte1+cf1Pers.reduce((s,c)=>s+sp(c),0);
-  const totCaja=cf1Total+cajaFuerte2+cajaHijas.reduce((s,c)=>s+sp(c),0);
+  const totCaja=cf1Total+cajaFuerte2+cajaOp.usd+cajaHijas.reduce((s,c)=>s+sp(c),0);
   const totBanco=saldoBanco+bancoHijas.reduce((s,c)=>s+sp(c),0);
   const subCxC=[['Clientes',sumTipo('CxC-Cliente'),'CxC-Cliente'],['Bancos',sumTipo('CxC-Banco'),'CxC-Banco'],['Terceros',sumTipo('CxC-Tercero'),'CxC-Tercero'],['Inversores',sumTipo('CxC-Inversor'),'CxC-Inversor'],['Empleados',cxcEmpTot,'CxC-Empleado']];
   const totCxC=subCxC.reduce((s,x)=>s+x[1],0)+cxcHijas.reduce((s,c)=>s+sp(c),0);
@@ -15542,6 +15723,7 @@ function renderBalance(){
     fM('Caja General',totCaja)
     +fS('Caja Fuerte # 1 (Cash in Hand)',cf1Total,"showContTab('auxiliares')")
     +fS('Caja Fuerte # 2 (Fondos JM)',cajaFuerte2,"showContTab('fondosjm')")
+    +fS('Caja Operativa (Rendición '+cajaOp.num+': C$ '+fmtNio(cajaOp.nio)+' a '+cajaOp.tasa+')',cajaOp.usd,"showPage('operaciones');showOpsTab('rendicion')")
     +cajaHijas.map(c=>fS(c.nombre,sp(c),aux(c.nombre))).join('')
     +fM('Bancos',totBanco,"showContTab('bancos')")
     +BANCOS_CTAS.map(b=>fS(b.t+(bancoEsNIO(b.k)?` (${fmtBanco(b.k,bancoSaldo(b.k,fechaCorte||undefined))} a ${bancoTasa()})`:''),bancoSaldoUSD(b.k,fechaCorte||undefined))).join('')
@@ -15562,10 +15744,11 @@ function renderBalance(){
     +fS('Reservas (CxP)',cxpReservas,aux('CxP-Reserva'))+fS('Reservas flotantes (por reembolsar)',cxpFlotantes,aux('CxP-ReservaFlotante'))
     +fM('Cuentas por pagar',cxpInversores+cxpOtras,bgDet?'':aux('CxP-Otra'))
     +fS('Inversores',cxpInversores,aux('CxP-Inversor'))+fS('Otras cuentas por pagar',cxpOtras,aux('CxP-Otra'))
+    +fM('Intereses por pagar',cxpIntereses,aux('CxP-Interes'))
     +fM('Préstamos bancarios',cxpPrestamo,aux('CxP-Prestamo'))
     +fM('Tarjetas de crédito',cxpTarjeta+cxpTCCorp1+cxpTCCorp2,bgDet?'':aux('CxP-Tarjeta'))
     +fS('Tarjetas de crédito',cxpTarjeta,aux('CxP-Tarjeta'))+fS('TC Corporativa 1',cxpTCCorp1,aux('CxP-TCCorporativo1'))+fS('TC Corporativa 2',cxpTCCorp2,aux('CxP-TCCorporativo2'))
-    +fM('Comisiones por pagar',comisiones,aux('comisiones'))
+    +fM('Comisiones por pagar (desde '+INICIO_BG.split('-').reverse().join('/')+')',comisionesPorPagar,aux('comisiones'))
     +pasivosPersonalizados.map(c=>bgDet?`<div draggable="true" ondragstart="dragCuentaBalanceStart(event,'${c.nombre.replace(/'/g,"\\'")}')" style="cursor:grab">${r('↕️ '+c.nombre,fmtD(sp(c)))}</div>`:fM(c.nombre,sp(c))).join('');
   const pendRend=pendientesValidarRendicion();
   document.getElementById('cont-balance').innerHTML=`
@@ -15605,9 +15788,12 @@ function renderBalance(){
       </div>
       <div class="contable-row subtotal"><span>Total pasivos</span><span>${fmtD(totalPasivosConPers)}</span></div>
       <h4 style="margin-top:1rem">Patrimonio</h4>
-      ${r('Valor inventario inicial',fmtD(valorInv))}
-      ${r('Utilidad del período',fmtD(utilidad))}
-      <div class="contable-row subtotal"><span>Total patrimonio</span><span>${fmtD(totalPatrimonioConPers)}</span></div>
+      ${(()=>{const fc=fechaCorte||hoyLocal();const mesIni=fc.slice(0,8)+'01';let erM=null;try{erM=renderEstado({desde:mesIni,hasta:fc});}catch(e){}
+        const utilMes=erM?Number(erM.utilNeta||0):0;const MN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+        const lab=MN[parseInt(fc.slice(5,7),10)-1]+' '+fc.slice(0,4);
+        return r('Capital (Activos − Pasivos − Utilidad del período)',fmtD(totalPatrimonioConPers-utilMes))
+          +`<div class="contable-row" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" title="Ver el Estado de Resultado de ${lab}" onclick="showContTab('estado');setTimeout(()=>{const d=document.getElementById('estado-fecha-desde'),h=document.getElementById('estado-fecha-hasta');if(d&&h){d.value='${mesIni}';h.value='${fc}';renderEstado();}},50)"><span>Utilidad del período — ER ${lab} <i class="ti ti-chevron-right" style="font-size:10px;opacity:.5"></i></span><span style="color:${utilMes>=0?'var(--green)':'var(--red)'}">${fmtD(utilMes)}</span></div>`;})()}
+      <div class="contable-row subtotal"><span>Total patrimonio (Activos − Pasivos)</span><span>${fmtD(totalPatrimonioConPers)}</span></div>
       <div class="contable-row total"><span>TOTAL PASIVOS + PATRIMONIO</span><span>${fmtD(totalPasivosConPers+totalPatrimonioConPers)}</span></div>
       <p style="font-size:11px;color:var(--text3);margin-top:.5rem"><i class="ti ti-arrows-move"></i> Las cuentas personalizadas (↕️) se pueden <b>arrastrar</b> entre Activo Corriente/No Corriente, o soltar en Pasivo, para clasificarlas donde corresponda.</p>
     </div></div>
@@ -18705,6 +18891,11 @@ function saldoRealCuentaPersonalizada(c,hasta){
       +movsCuentaPers(c).filter(m=>enCorte(m.fecha)).reduce((s,m)=>s+Number(m.monto||0),0)
       +gastosDeCuentaActivoPers(c,hasta).reduce((s,g)=>s+Number(g.monto||0),0);
   }
+  // Pasivo personalizado enlazado a cuentas por pagar (ej. 2108 Don Julio): saldo + CxP pendientes con esa cuenta contable.
+  if(c.tipo==='pasivo'){
+    const enCorte=f=>!hasta||!f||f<=hasta;
+    return Number(c.saldo||0)+(contData.cuentas||[]).filter(x=>x&&String(x.cuentaContable||'')===String(c.codigo)&&x.estado!=='Pagada'&&!x.anulado&&enCorte(x.fecha)).reduce((s,x)=>s+Number(x.saldo||0),0);
+  }
   return Number(c.saldo||0);
 }
 // Registros históricos del Inventario de Bodega (Llantas y Herramientas) — se cargan una sola
@@ -18899,7 +19090,7 @@ function renderCatalogo(){
   const cxc_ter=(contData.cuentas||[]).filter(c=>c.tipo==='CxC-Tercero'&&c.estado!=='Pagada').reduce((s,c)=>s+c.saldo,0);
   const cxp_res=(contData.cuentas||[]).filter(c=>c.tipo==='CxP-Reserva'&&c.estado!=='Pagada').reduce((s,c)=>s+c.saldo,0);
   const cxp_inv=(contData.cuentas||[]).filter(c=>c.tipo==='CxP-Inversor'&&c.estado!=='Pagada').reduce((s,c)=>s+c.saldo,0);
-  const cxp_otr=(contData.cuentas||[]).filter(c=>c.tipo==='CxP-Otra'&&c.estado!=='Pagada').reduce((s,c)=>s+c.saldo,0);
+  const cxp_otr=(contData.cuentas||[]).filter(c=>c.tipo==='CxP-Otra'&&!c.cuentaContable&&c.estado!=='Pagada').reduce((s,c)=>s+c.saldo,0);
   const cxp_pre=(contData.cuentas||[]).filter(c=>c.tipo==='CxP-Prestamo'&&c.estado!=='Pagada').reduce((s,c)=>s+c.saldo,0);
   const cxp_tar=(contData.cuentas||[]).filter(c=>c.tipo==='CxP-Tarjeta'&&c.estado!=='Pagada').reduce((s,c)=>s+c.saldo,0);
   const cxp_tccorp1=(contData.cuentas||[]).filter(c=>(c.tipo==='CxP-TCCorporativo1'||c.tipo==='CxP-TCCorporativo')&&c.estado!=='Pagada').reduce((s,c)=>s+c.saldo,0);
@@ -18961,8 +19152,8 @@ function renderCatalogo(){
       ${cat('2105','Tarjetas de crédito',cxp_tar,'pasivo')}
       ${cat('2106','TC Corporativa 1',cxp_tccorp1,'pasivo')}
       ${cat('2107','TC Corporativa 2',cxp_tccorp2,'pasivo')}
-      <!-- Costos de ventas no son pasivo en base efectivo -->
-      ${cat('2107','Comisiones por pagar',com,'pasivo')}
+      ${cat('2109','Comisiones por pagar',(ventas||[]).filter(v=>v.estado==='Completada'&&(v.fecha||'')>=INICIO_BG).reduce((s,v)=>s+Number(v.comision||0),0),'pasivo')}
+      ${cat('2110','Intereses por pagar',(contData.cuentas||[]).filter(c=>c.tipo==='CxP-Interes'&&c.estado!=='Pagada').reduce((s,c)=>s+Number(c.saldo||0),0),'pasivo')}
       ${cuentasPers.filter(c=>c.tipo==='pasivo').filter(sueltas).map(c=>filaCuentaPersonalizada(c,'var(--red)')).join('')}
       <div class="cat-item" style="background:var(--red-light);font-weight:700"><span>TOTAL PASIVOS</span><span style="color:var(--red)">${fmtD(totalPasivos+totalPasivosPers)}</span></div>
 
@@ -19109,7 +19300,9 @@ function guardarVehGer(){
     const recObj={id:uid(),fecha:vals.fecha||hoyLocal(),tipo:'Egreso',medio,
       monto:parseFloat(vals.costo),cat:'Gasto operativo',ref:vals.ref||'',persona:vals.resp||'',
       desc:`Adquisición vehículo ${vals.uso}: ${vals.marca} ${vals.modelo} ${vals.anio} (${vals.placa})`};
-    contData.recibos.push(recObj);saveOne('contable',{id:'main',...contData});
+    contData.recibos.push(recObj);
+    sincronizarCxPTC('vger:'+id,medio,parseFloat(vals.costo),vals.fecha||hoyLocal(),`Adquisición vehículo ${vals.uso||''}: ${vals.marca} ${vals.modelo} ${vals.anio||''} (${vals.placa||''})`,'VGER_'+id);
+    saveOne('contable',{id:'main',...contData});
   }
   saveOne('vehgerencia',obj);closeOv('ov-vehger');renderInvGer();
 }
@@ -21771,8 +21964,9 @@ async function guardarEdicionReserva(vid,i,origen){
   r.monto=adelantos.reduce((s,a)=>s+Number(a.monto||0),0);
   r.recibo=adelantos.length?adelantos[adelantos.length-1].recibo:'';
   if(i===0){v.vendedorreserva=r.vendedor;v.clientereserva=r.cliente;}
-  if(origen==='consig'){await saveOne('contable',{id:'main',...contData});}
-  else{await saveOne('vehiculos',v);}
+  sincronizarCxPReserva(r,origen==='consig'?'CONSIG_'+v.id:v.id);
+  await saveOne('contable',{id:'main',...contData});
+  if(origen!=='consig'){await saveOne('vehiculos',v);}
   alert('✅ Reserva actualizada correctamente.');
   verReservadoLP(vid,origen);
 }
@@ -21786,6 +21980,7 @@ async function eliminarReservaVehiculo(vid,idx,origen){
   const v=lista[vi];
   if(!v.reservas||!v.reservas[idx])return;
   if(!confirm(`¿Quitar la reserva de "${v.reservas[idx].cliente}"?`))return;
+  if(cerrarCxPReserva(v.reservas[idx].ventaId,'Reserva quitada por '+getNombreUsuario()))await saveOne('contable',{id:'main',...contData});
   v.reservas.splice(idx,1);
   if(v.reservas.length===0){
     // Sin reservas restantes: si no hay venta completada, el vehículo vuelve a Disponible
@@ -24840,24 +25035,44 @@ function ensureBaseDatosCompras(){
 const FECHA_CORTE_HISTORICO_COMPRAS='2026-07-01';
 function obtenerBaseCompletaConsulta(){
   const base=ensureBaseDatosCompras();
-  const desdeInventario=vehiculos.filter(v=>v.fechacompra&&v.fechacompra>=FECHA_CORTE_HISTORICO_COMPRAS).map(v=>{
-    const ventaVinc=v.estado==='Vendido'?ventas.find(x=>x.vehiculoId===v.id&&x.estado==='Completada'):null;
-    return{
-      id:'inv-'+v.id,
-      marca:v.marca||'',
-      modelo:v.modelo||'',
-      anio:v.anio?String(v.anio):'',
-      trans:v.trans||'',
-      km:v.km!=null?Number(v.km):null,
-      fecha:v.fechacompra||'',
-      estado:'',
-      precio:Number(v.costo||0),
-      precioVenta:ventaVinc?Number(ventaVinc.precio||0):null,
-      desdeInventario:true,
-      raw:{'Marca':v.marca||'',Modelo:v.modelo||'',Año:v.anio?String(v.anio):'',Placa:v.placa||'',Color:v.color||'',Transmisión:v.trans||'',Km:v.km!=null?String(v.km):'','Fecha de Compra':v.fechacompra||'','Precio Compra':fmtD(v.costo||0),'Precio Venta':ventaVinc?fmtD(ventaVinc.precio||0):'','Estado actual':v.estado||''}
-    };
+  const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+  const dias=(a,b)=>{if(!a||!b)return null;const d=Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000);return d>=0?d:null;};
+  const vendedorDe=vt=>vt?((clientes.find(c=>c.id===vt.vendedorId)||{}).nombre||''):'';
+  const reg=(o)=>{
+    const rep=(o.reps||[]).reduce((s,r)=>s+Number(r.costo||0),0);
+    const costoTotal=o.costoTotal!=null?o.costoTotal:o.precio+rep;
+    const margen=o.precioVenta!=null?(o.ganancia!=null?o.ganancia:o.precioVenta-costoTotal-Number(o.comision||0)):null;
+    const cls=margen!=null&&typeof clasificarMargen==='function'?clasificarMargen(margen,o.esConsig):'';
+    const clsTxt=cls&&typeof cls==='object'?(cls.label||cls.nombre||''):String(cls||'');
+    const d=dias(o.fecha,o.fechaVenta);
+    return{id:o.id,marca:o.marca||'',modelo:o.modelo||'',anio:o.anio?String(o.anio):'',trans:o.trans||'',km:o.km!=null&&o.km!==''?Number(o.km):null,fecha:o.fecha||'',estado:'',
+      precio:Number(o.precio||0),precioVenta:o.precioVenta,desdeInventario:true,origen:o.esConsig?'consig':'sistema',
+      reparacion:rep,costoTotal,margen,clasif:clsTxt,diasVenta:d,vendido:o.precioVenta!=null,
+      raw:{'Origen':o.esConsig?'🤝 Consignación':'🚗 Sistema NICAUTO','Marca':o.marca||'',Modelo:o.modelo||'',Año:o.anio?String(o.anio):'',Placa:o.placa||'',Color:o.color||'',Transmisión:o.trans||'',Km:o.km!=null?String(o.km):'',
+        'Fecha de Compra':o.fecha||'','Agente de compra':o.agente||'','Procedencia':o.procedencia||'',
+        [o.esConsig?'Precio pactado al dueño':'Precio Compra']:fmtD(o.precio||0),
+        'Costos de reparación':fmtD(rep)+((o.reps||[]).length?' ('+o.reps.length+'): '+o.reps.map(r=>(r.desc||r.tipo||'Reparación')+' '+fmtD(r.costo||0)).join(' · '):''),
+        'Comisión':fmtD(o.comision||0),'Costo total':fmtD(costoTotal),
+        'Estado':o.estadoVeh||'','Fecha de venta':o.fechaVenta||'','Vendedor':o.vendedor||'','Precio Venta':o.precioVenta!=null?fmtD(o.precioVenta):'—','Forma de pago':o.pago||'',
+        'Margen':margen!=null?fmtD(margen)+(o.precioVenta?' ('+(margen/o.precioVenta*100).toFixed(1)+'%)':''):'—','Clasificación':clsTxt||'—','Días para venderse':d!=null?String(d):'—'}};
+  };
+  const sist=vehiculos.map(v=>{
+    const vt=v.estado==='Vendido'?ventas.find(x=>x.vehiculoId===v.id&&x.estado==='Completada'):null;
+    return reg({id:'inv-'+v.id,marca:v.marca,modelo:v.modelo,anio:v.anio,trans:v.trans,km:v.km,placa:v.placa,color:v.color,fecha:v.fechacompra,agente:v.agentecompra,procedencia:v.procedencia,
+      precio:Number(v.costo||0),reps:v.reparaciones||[],comision:vt?Number(vt.comision||0):Number(v.comisionEstimada||0),
+      costoTotal:vt&&Number(vt.costoTotal)>0?Number(vt.costoTotal):null,ganancia:vt&&vt.ganancia!=null&&vt.ganancia!==''?Number(vt.ganancia):null,
+      precioVenta:vt?Number(vt.precio||0):null,fechaVenta:vt?vt.fecha:'',vendedor:vendedorDe(vt),pago:vt?vt.pago:'',estadoVeh:v.estado});
   });
-  return[...base,...desdeInventario];
+  const cons=(contData.consignacion||[]).filter(c=>c.estado==='Vendido').map(c=>{
+    const vt=ventas.find(x=>x.vehiculoId==='CONSIG_'+c.id&&x.estado==='Completada');
+    return reg({id:'cons-'+c.id,esConsig:true,marca:c.marca,modelo:c.modelo,anio:c.anio,trans:c.trans,km:c.km,placa:c.placa,color:c.color,fecha:c.fecha,procedencia:'Consignación — '+(c.duenio||''),
+      precio:Number(c.preciopactado||c.costoInicial||0),reps:c.reparaciones||[],comision:vt?Number(vt.comision||0):Number(c.comision||0),
+      ganancia:vt&&vt.ganancia!=null&&vt.ganancia!==''?Number(vt.ganancia):null,precioVenta:vt?Number(vt.precio||0):(Number(c.precioA||0)||null),fechaVenta:vt?vt.fecha:(c.fechaVenta||''),vendedor:vendedorDe(vt),pago:vt?vt.pago:'',estadoVeh:'Vendido'});
+  });
+  // Sin duplicar: si un carro del sistema ya está en el Excel (misma marca, modelo, año y precio de compra) se queda el del sistema.
+  const claves=new Set([...sist,...cons].map(r=>norm(r.marca)+'|'+norm(r.modelo)+'|'+r.anio+'|'+Math.round(r.precio)));
+  const baseLimpia=base.filter(r=>!claves.has(norm(r.marca)+'|'+norm(r.modelo)+'|'+String(r.anio||'')+'|'+Math.round(Number(r.precio||0)))).map(r=>({...r,origen:'excel'}));
+  return[...baseLimpia,...sist,...cons];
 }
 function renderValidadorCompra(){
   const base=ensureBaseDatosCompras();
@@ -24874,7 +25089,7 @@ function renderValidadorCompra(){
       </div>
     </div>
     <p style="font-size:11px;color:var(--text3);padding:0 1rem .5rem">El sistema detecta automáticamente las columnas de tu Excel buscando los encabezados "Marca", "Modelo", "Año", "Transmisión", "Compra" y "Venta" (no hace falta reordenar nada — el orden de las columnas no importa).</p>
-    <p style="font-size:11px;color:var(--blue);padding:0 1rem .5rem"><i class="ti ti-history"></i> Las dos opciones de abajo también consultan, automáticamente, los <b>${vehiculos.filter(v=>v.fechacompra&&v.fechacompra>=FECHA_CORTE_HISTORICO_COMPRAS).length} vehículo(s)</b> que Nicauto ha comprado desde julio 2026 en adelante (tomado en vivo de Inventario) — sin necesidad de importarlos, ya están incluidos.</p>
+    <p style="font-size:11px;color:var(--blue);padding:0 1rem .5rem"><i class="ti ti-history"></i> Las dos opciones de abajo también consultan, automáticamente, todos los vehículos del sistema: <b>${vehiculos.length}</b> de Inventario (${vehiculos.filter(v=>v.estado==='Vendido').length} vendidos) y <b>${(contData.consignacion||[]).filter(c=>c.estado==='Vendido').length}</b> de consignación vendidos, con precio de compra, reparaciones, costo total, venta, margen y días para venderse. Cada venta nueva entra sola.</p>
     ${base.length&&det?`<div style="padding:0 1rem 1rem;display:flex;gap:6px;flex-wrap:wrap">
       ${[['marca','Marca'],['modelo','Modelo'],['anio','Año'],['trans','Transmisión'],['km','Km'],['venta','Precio Venta'],['fechacompra','Fecha Compra']].map(([k,l])=>
         `<span class="badge badge-${det[k]?'green':'gray'}" style="font-size:10px">${det[k]?'✅':'—'} ${l}</span>`
@@ -24961,18 +25176,26 @@ function buscarEnBaseDatos(){
       ${promedio!=null?` Precio de compra promedio: <b style="color:var(--blue)">$${fmt(promedio)}</b>.`:''}
     </div>
     <table class="tbl" style="font-size:12px">
-      <thead><tr><th>Marca</th><th>Modelo</th><th>Año</th><th>Fecha Compra</th><th>Km</th><th>Transmisión</th><th>Precio Compra</th><th>Precio Venta</th></tr></thead>
+      <thead><tr><th>Origen</th><th>Marca</th><th>Modelo</th><th>Año</th><th>Fecha Compra</th><th>Km</th><th>Transmisión</th><th>Precio Compra</th><th>Reparación</th><th>Costo total</th><th>Precio Venta</th><th>Margen</th><th>Días</th></tr></thead>
       <tbody>${resultados.map((r,i)=>`<tr style="cursor:pointer" onclick="verDetalleRegistroValidador(${i},'busqueda')" title="Click para ver todos los datos de este vehículo">
-        <td style="font-weight:700">${r.marca||'—'}${r.desdeInventario?' <span class="badge badge-blue" style="font-size:9px">Nicauto</span>':''}</td>
+        <td><span class="badge badge-${r.origen==='consig'?'amber':r.origen==='sistema'?'blue':'gray'}" style="font-size:9px">${r.origen==='consig'?'🤝 Consig.':r.origen==='sistema'?'🚗 Sistema':'📊 Excel'}</span></td>
+        <td style="font-weight:700">${r.marca||'—'}</td>
         <td>${r.modelo||'—'}</td>
         <td>${r.anio||'—'}</td>
         <td style="font-size:11px;color:var(--text2)">${r.fecha||'—'}</td>
         <td>${r.km?Number(r.km).toLocaleString():'—'}</td>
         <td>${r.trans||'—'}</td>
         <td style="color:var(--blue);font-weight:600">$${fmt(r.precio)}</td>
+        <td style="font-size:11px">${r.reparacion!=null?fmtD(r.reparacion):'—'}</td>
+        <td style="font-size:11px">${r.costoTotal!=null?fmtD(r.costoTotal):'—'}</td>
         <td style="color:var(--green);font-weight:600">${r.precioVenta?'$'+fmt(r.precioVenta):'—'}</td>
+        <td style="font-size:11px;font-weight:600;color:${r.margen==null?'var(--text3)':r.margen>=0?'var(--green)':'var(--red)'}">${r.margen!=null?fmtD(r.margen)+(r.clasif?'<br><span style="font-weight:400;font-size:10px">'+r.clasif+'</span>':''):'—'}</td>
+        <td style="font-size:11px">${r.diasVenta!=null?r.diasVenta:'—'}</td>
       </tr>`).join('')}</tbody>
-    </table>`;
+    </table>
+    ${(()=>{const s2=resultados.filter(r=>r.vendido&&r.origen!=='excel');if(!s2.length)return'';const av=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+      const rep=av(s2.map(r=>r.reparacion||0)),mg=av(s2.filter(r=>r.margen!=null).map(r=>r.margen)),dd=av(s2.filter(r=>r.diasVenta!=null).map(r=>r.diasVenta));
+      return`<div style="background:var(--green-light);border-radius:var(--radius);padding:.75rem 1rem;margin-top:.75rem;font-size:13px">📈 En los <b>${s2.length}</b> vendidos por NICAUTO: reparación promedio <b>${fmtD(rep||0)}</b> · margen promedio <b>${mg!=null?fmtD(mg):'—'}</b> · se vendieron en <b>${dd!=null?Math.round(dd)+' días':'—'}</b> en promedio.</div>`;})()}`;
 }
 async function importarBaseDatosCompras(input){
   const file=input.files[0];
@@ -25140,6 +25363,9 @@ function aplicarValidadorCompra(){
     <div style="background:var(--blue-light);border-radius:var(--radius);padding:1rem;margin-bottom:1rem">
       <div style="font-size:13px;font-weight:700;margin-bottom:.5rem">${marca} ${modelo} ${anio||''}</div>
       ${coincidencias.length?`<div style="font-size:12px;color:var(--text2)">Se encontraron <b>${coincidencias.length}</b> vehículo(s) similares en la base de datos${marcaYModelo.length!==coincidencias.length?' (de otros años)':''}.</div>`:`<div style="font-size:12px;color:var(--amber)">⚠️ No se encontró un vehículo similar en la base de datos — la sugerencia se basa solo en el precio ofertado.</div>`}
+      ${(()=>{const s2=coincidencias.filter(r=>r.vendido&&r.origen!=='excel');if(!s2.length)return'';const av=x=>x.length?x.reduce((p,q)=>p+q,0)/x.length:null;
+        const rep=av(s2.map(r=>r.reparacion||0)),mg=av(s2.filter(r=>r.margen!=null).map(r=>r.margen)),dd=av(s2.filter(r=>r.diasVenta!=null).map(r=>r.diasVenta));
+        return`<div style="font-size:12px;margin-top:6px">📈 De los <b>${s2.length}</b> similares que vendió NICAUTO: reparación promedio <b>${fmtD(rep||0)}</b> · margen promedio <b>${mg!=null?fmtD(mg):'—'}</b> · tardaron <b>${dd!=null?Math.round(dd)+' días':'—'}</b> en venderse.</div>`;})()}
       <div style="font-size:11px;color:var(--text3);margin-top:6px;border-top:1px dashed var(--border);padding-top:6px">📊 Diagnóstico: la base de datos tiene <b>${base.length}</b> vehículo(s) en total · <b>${soloMarca.length}</b> de la marca "${marca}" · <b>${marcaYModelo.length}</b> de "${marca} ${modelo}" (cualquier año)${base.length===0?' — <span style="color:var(--red)">¡la base de datos está vacía! Importá el Excel de nuevo.</span>':''}</div>
     </div>
     <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:1rem">
@@ -26665,6 +26891,72 @@ async function marcarRendicionRevisada(numero){
 // "TC Corporativo" (nombre viejo, antes de dividir en 2 tarjetas) se trata igual que
 // "TC Corporativa 1" — así los gastos ya registrados con el nombre anterior no se pierden.
 function esTCPago(pago){return pago==='TC Corporativa 1'||pago==='TC Corporativa 2'||pago==='TC Corporativo';}
+// ======================== TC CORPORATIVA → CxP por transacción ========================
+// Todo lo pagado con TC Corporativa 1/2 (Gastos, Reparaciones, Gerencia; Rendición ya lo hace) crea su
+// Cuenta por Pagar de la tarjeta, enlazada al origen (origenTCId). Si el origen cambia de forma de pago o
+// se borra, la CxP pendiente se anula (no se borra). Devuelve true si cambió algo.
+function sincronizarCxPTC(origenId,pago,monto,fecha,desc,vehId){
+  contData.cuentas=contData.cuentas||[];
+  const ex=contData.cuentas.find(c=>c&&c.origenTCId===origenId&&!c.anulado);
+  const esTC=pago==='TC Corporativa 1'||pago==='TC Corporativa 2';
+  monto=Number(monto||0);
+  if(!esTC||!(monto>0)){
+    if(ex&&ex.estado!=='Pagada'){ex.anulado=true;ex.estado='Pagada';ex.saldo=0;ex.notaAjuste='Anulada: el origen ya no se pagó con TC o se eliminó';return true;}
+    return false;
+  }
+  const tipo=tcTipoCuenta(pago);
+  if(ex){
+    if(ex.estado==='Pagada')return false; // ya se pagó la tarjeta: no se toca
+    ex.tipo=tipo;ex.monto=monto;ex.saldo=monto;ex.fecha=fecha||ex.fecha;ex.desc=`${pago}: ${desc}`;if(vehId)ex.vehId=vehId;
+    return true;
+  }
+  contData.cuentas.push({id:uid(),fecha:fecha||hoyLocal(),vence:'',tipo,estado:'Pendiente',monto,saldo:monto,persona:pago,
+    desc:`${pago}: ${desc}`,vehId:vehId||'',origenTCId:origenId,registradoPor:getNombreUsuario()});
+  return true;
+}
+// Pagar la tarjeta: cancela de un solo todas (o las marcadas) las CxP pendientes de esa TC y registra
+// la salida del banco por el total.
+function abrirPagarTarjeta(tipo){
+  if(!puedeMoverBancos()){alert('⛔ Solo el Administrador o Don Julio pueden registrar el pago de la tarjeta.');return;}
+  const nombre=tipo==='CxP-TCCorporativo2'?'TC Corporativa 2':'TC Corporativa 1';
+  const pend=(contData.cuentas||[]).filter(c=>c&&(c.tipo===tipo||(tipo==='CxP-TCCorporativo1'&&c.tipo==='CxP-TCCorporativo'))&&c.estado!=='Pagada'&&!c.anulado&&Number(c.saldo||0)>0)
+    .sort((a,b)=>String(a.fecha||'').localeCompare(String(b.fecha||'')));
+  if(!pend.length){alert(`No hay transacciones pendientes de ${nombre}.`);return;}
+  window._ptcLista=pend.map(c=>c.id);
+  const filas=pend.map(c=>`<tr><td><input type="checkbox" class="ptc-chk" value="${c.id}" checked onchange="ptcTotal()"></td><td style="white-space:nowrap">${c.fecha||''}</td><td style="font-size:11px">${String(c.desc||'').replace(/</g,'&lt;')}</td><td style="text-align:right;font-weight:600">${fmtD(c.saldo)}</td></tr>`).join('');
+  bancoModal(`💳 Pagar ${nombre}`,`
+    <div class="form-row"><div class="form-group"><label>Fecha del pago</label><input type="date" id="ptc-fecha" value="${hoyLocal()}"></div>
+    <div class="form-group"><label>Se paga desde</label><select id="ptc-banco">${BANCOS_CTAS.map(b=>`<option value="${b.k}">${b.t}</option>`).join('')}<option value="">— No registrar salida de banco —</option></select></div></div>
+    <div class="form-group"><label>Referencia / No. de transferencia</label><input id="ptc-ref"></div>
+    <div style="max-height:300px;overflow:auto;border:1px solid var(--border);border-radius:8px"><table class="tbl" style="font-size:12px"><thead><tr><th><input type="checkbox" checked onchange="document.querySelectorAll('.ptc-chk').forEach(x=>x.checked=this.checked);ptcTotal()"></th><th>Fecha</th><th>Concepto</th><th style="text-align:right">Saldo</th></tr></thead><tbody>${filas}</tbody></table></div>
+    <div style="margin-top:.6rem;font-size:14px;text-align:right">Total a pagar: <b id="ptc-total"></b></div>`,
+  async()=>{
+    const ids=[...document.querySelectorAll('.ptc-chk')].filter(x=>x.checked).map(x=>x.value);
+    if(!ids.length){alert('Marcá al menos una transacción.');return;}
+    const fecha=document.getElementById('ptc-fecha').value||hoyLocal();
+    const banco=document.getElementById('ptc-banco').value;
+    const ref=document.getElementById('ptc-ref').value.trim();
+    const sel=(contData.cuentas||[]).filter(c=>ids.includes(c.id));
+    const total=Number(sel.reduce((s,c)=>s+Number(c.saldo||0),0).toFixed(2));
+    if(!confirm(`¿Registrar el pago de ${nombre} por ${fmtD(total)} (${sel.length} transacciones)${banco?' desde '+((BANCOS_CTAS.find(b=>b.k===banco)||{}).t||banco):''}?`))return;
+    const pagoId='PTC_'+uid();
+    sel.forEach(c=>{const s0=Number(c.saldo||0);
+      c.historialPagos=[...(Array.isArray(c.historialPagos)?c.historialPagos:[]),{fecha,monto:s0,recibo:ref,concepto:'Pago de '+nombre,formas:[],pagoTarjetaId:pagoId,registradoPor:getNombreUsuario()}];
+      c.estado='Pagada';c.saldo=0;c.fechaPago=fecha;c.pagoTarjetaId=pagoId;});
+    if(banco){
+      const montoBanco=bancoEsNIO(banco)?Number((total*bancoTasa()).toFixed(2)):total;
+      contData.bancosMovs=contData.bancosMovs||[];
+      contData.bancosMovs.push({id:'BNM_'+uid(),cuenta:banco,tipo:'egreso',fecha,monto:montoBanco,desc:`Pago de ${nombre} — ${sel.length} transacciones`,ref,nota:'',pagoTarjetaId:pagoId,registradoPor:getNombreUsuario()});
+    }
+    await saveOne('contable',{id:'main',...contData});closeOv('ov-bancos');
+    try{renderCuentas();}catch(e){}
+    alert(`✅ ${nombre} pagada: ${fmtD(total)}. Se cancelaron ${sel.length} transacciones.`);
+  });
+  ptcTotal();
+}
+function ptcTotal(){const ids=[...document.querySelectorAll('.ptc-chk')].filter(x=>x.checked).map(x=>x.value);
+  const t=(contData.cuentas||[]).filter(c=>ids.includes(c.id)).reduce((s,c)=>s+Number(c.saldo||0),0);
+  const el=document.getElementById('ptc-total');if(el)el.textContent=fmtD(t)+' ('+ids.length+')';}
 function tcTipoCuenta(pago){return pago==='TC Corporativa 2'?'CxP-TCCorporativo2':'CxP-TCCorporativo1';}
 function esTipoCuentaTC(tipo){return tipo==='CxP-TCCorporativo1'||tipo==='CxP-TCCorporativo2'||tipo==='CxP-TCCorporativo';}
 // ======================== ORDEN DE SERVICIO ========================
@@ -27299,7 +27591,7 @@ function renderRendicionCuentas(){
           <td>${f.fecha||'—'}</td>
           <td style="color:var(--green);font-weight:700">C$ ${fmtNio(f.monto)}</td>
           <td style="color:var(--text2)">${f.nota||'—'}${f.origenBancoMovId?' <span class="badge badge-blue" style="font-size:9px" title="Enviado desde la hoja Bancos — se corrige o quita desde ahí">Desde Bancos</span>':''}${f.registradoPor?` <span style="font-size:10px;color:var(--text3)">(${f.registradoPor})</span>`:''}</td>
-          ${puede?`<td>${f.origenBancoMovId?`<button class="btn btn-sm" onclick="showPage('contable');showContTab('bancos')" title="Ver el movimiento en Bancos" style="padding:2px 6px"><i class="ti ti-building-bank" style="font-size:11px"></i></button>`:`<button class="btn btn-sm btn-danger" onclick="eliminarFondoRecibido('${f.id}')" style="padding:2px 6px"><i class="ti ti-trash" style="font-size:11px"></i></button>`}</td>`:''}
+          ${puede?`<td>${f.origenBancoMovId?(!puedeVerContable()?'':`<button class="btn btn-sm" onclick="showPage('contable');showContTab('bancos')" title="Ver el movimiento en Bancos" style="padding:2px 6px"><i class="ti ti-building-bank" style="font-size:11px"></i></button>`):`<button class="btn btn-sm btn-danger" onclick="eliminarFondoRecibido('${f.id}')" style="padding:2px 6px"><i class="ti ti-trash" style="font-size:11px"></i></button>`}</td>`:''}
         </tr>`).join('')}</tbody>
         <tfoot><tr style="background:var(--amber-light);font-weight:800">
           <td>TOTAL</td><td style="color:var(--green)">C$ ${fmtNio(fondoRecibido)}</td><td colspan="${puede?2:1}"></td>
@@ -28577,9 +28869,10 @@ function abrirModalRendicion(id,histNumero){
   document.getElementById('mrend-fecha').value=m?m.fecha:hoyLocal();
   // Selector de placa conectado al inventario real, buscable escribiendo placa/marca/modelo/dueño (req #8, #22)
   const datalistPlaca=document.getElementById('mrend-placa-list');
-  datalistPlaca.innerHTML=vehiculos.map(v=>`<option value="${v.placa}">${v.marca} ${v.modelo} ${v.anio} — ${v.placa}</option>`).join('')
-    +vehGerencia.map(v=>`<option value="${v.placa}">${v.marca} ${v.modelo} ${v.anio} — ${v.placa} (Gerencia/Taller)</option>`).join('')
-    +(contData.consignacion||[]).map(v=>`<option value="${v.placa}">${v.marca} ${v.modelo} ${v.anio} — ${v.placa} (Consignación — ${v.duenio||'sin dueño'})</option>`).join('');
+  // Solo vehículos NO vendidos (a un carro facturado no se le cargan costos)
+  datalistPlaca.innerHTML=vehiculos.filter(v=>!estaFacturado(v)).map(v=>`<option value="${v.placa}">${v.marca} ${v.modelo} ${v.anio} — ${v.placa}</option>`).join('')
+    +vehGerencia.filter(v=>!estaFacturado(v)).map(v=>`<option value="${v.placa}">${v.marca} ${v.modelo} ${v.anio} — ${v.placa} (Gerencia/Taller)</option>`).join('')
+    +(contData.consignacion||[]).filter(v=>!estaFacturado(v)).map(v=>`<option value="${v.placa}">${v.marca} ${v.modelo} ${v.anio} — ${v.placa} (Consignación — ${v.duenio||'sin dueño'})</option>`).join('');
   document.getElementById('mrend-placa').value=m?.placa||'';
   // Catálogo de cuentas completo (req #22)
   const selCta=document.getElementById('mrend-cuenta');
