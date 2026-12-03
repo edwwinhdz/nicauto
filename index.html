@@ -122,7 +122,7 @@ textarea{resize:vertical;min-height:60px}
 .chart-val{width:80px;text-align:right;font-weight:600;color:var(--text);flex-shrink:0}
 
 /* TABS */
-.tab-bar{display:flex;gap:4px;margin-bottom:1.25rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:4px}
+.tab-bar{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:1.25rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:4px}
 .tab{flex:1;text-align:center;padding:7px 10px;border:none;background:transparent;cursor:pointer;border-radius:var(--radius);font-size:12px;font-weight:500;color:var(--text2);transition:all .15s;font-family:inherit}
 .tab.active{background:var(--blue);color:#fff;box-shadow:0 1px 4px rgba(25,113,194,.3)}
 
@@ -4314,10 +4314,12 @@ function mergeContableArrays(remoto,local,base3v){
         // Mismo número de rendición en ambos lados: fusionar también los fondos recibidos
         // por id, para que si dos personas agregan un fondo casi al mismo tiempo, no se pierda
         // ninguno de los dos.
+        // Los fondos BORRADOS a propósito se recuerdan en fondosBorrados, para que la fusión no los reviva.
+        const borr=new Set([...(valRemoto.fondosBorrados||[]),...(valLocal.fondosBorrados||[])]);
         const mapaFondos=new Map();
         (valRemoto.fondosRecibidos||[]).forEach(f=>{if(f&&f.id!=null)mapaFondos.set(f.id,f);});
         (valLocal.fondosRecibidos||[]).forEach(f=>{if(f&&f.id!=null)mapaFondos.set(f.id,f);});
-        resultado[clave]={...valLocal,fondosRecibidos:[...mapaFondos.values()]};
+        resultado[clave]={...valLocal,fondosBorrados:[...borr],fondosRecibidos:[...mapaFondos.values()].filter(f=>!borr.has(f.id))};
       }
     } else if(clave==='numeracion'&&valRemoto&&valLocal&&typeof valRemoto==='object'&&typeof valLocal==='object'){
       // Los números de recibo (venta/compra) solo avanzan — nunca se retrocede a un número menor
@@ -14994,7 +14996,7 @@ function sincronizarFondoRendicionDesdeBanco(m){
   const cfg=getRendicionConfig();
   cfg.fondosRecibidos=cfg.fondosRecibidos||[];
   const i=cfg.fondosRecibidos.findIndex(f=>f.origenBancoMovId===m.id);
-  if(!m.trasladoRendicion||m.anulado){if(i>=0)cfg.fondosRecibidos.splice(i,1);contData.rendicionConfig=cfg;return;}
+  if(!m.trasladoRendicion||m.anulado){if(i>=0){cfg.fondosBorrados=[...new Set([...(cfg.fondosBorrados||[]),cfg.fondosRecibidos[i].id])];cfg.fondosRecibidos.splice(i,1);}contData.rendicionConfig=cfg;return;}
   const bnom=(BANCOS_CTAS.find(b=>b.k===m.cuenta)||{}).t||m.cuenta;
   // Desde una cuenta en dólares: el fondo llega a la Rendición en córdobas (monto × tasa).
   const enUSD=!bancoEsNIO(m.cuenta);const tasa=enUSD?(Number(m.tasaRend)||tasaTrasladoRend()):1;
@@ -15341,7 +15343,7 @@ function renderCuentas(){
     <td>${c.vence||'—'}</td>
     <td><span class="badge badge-${estColor[c.estado]||'gray'}">${c.estado==='Pendiente Validación'?'🕒 Pend. Validación':c.estado}</span></td>
     <td style="font-size:12px">${origenCuenta(c)}</td>
-    <td onclick="event.stopPropagation()"><div class="tbl-actions">
+    <td onclick="event.stopPropagation()" style="position:sticky;right:0;background:var(--surface,#fff);z-index:2;box-shadow:-6px 0 8px -6px rgba(0,0,0,.25)"><div class="tbl-actions">
       ${c.estado==='Pendiente Validación'&&(esAdminEd()||MODO==='coordinador')?`<button class="btn btn-sm btn-success" onclick="validarCxCRendicion('${c.id}')" title="Validar"><i class="ti ti-check"></i></button>`:''}
       ${c.estado!=='Pagada'&&(esAdminEd()||MODO==='coordinador')?`<button class="btn btn-sm btn-success" onclick="registrarPagoCuenta('${c.id}')" title="Registrar pago"><i class="ti ti-cash"></i></button>`:''}
       <button class="btn btn-sm" onclick="abrirModalCuenta('${c.id}')" title="${(esAdminEd()||MODO==='coordinador')?'Editar':'Ver'}"><i class="ti ti-${(esAdminEd()||MODO==='coordinador')?'edit':'eye'}"></i></button>
@@ -15401,8 +15403,8 @@ function renderCuentas(){
       <div class="card-head"><h3>${icono} ${titulo} <span style="font-weight:400;font-size:12px;color:var(--text2)">— ${fmtD(tot)} pendiente</span></h3>
         <div style="display:flex;gap:4px">${botonesReporteCuentas([tipo],(NOMBRE_TIPO_CUENTA[tipo]||tipo).replace('—','-'))}<button class="btn btn-sm btn-primary" onclick="abrirModalCuenta(null,'${tipo}')"><i class="ti ti-plus"></i>Nueva</button></div>
       </div>
-      <table class="tbl"><thead><tr><th>Fecha</th><th>Nombre</th><th>Concepto</th>${encabezadoCargoCredito(tipo)}<th>Vence</th><th>Estado</th><th>Origen</th><th></th></tr></thead>
-      <tbody>${filas.length?cuerpo:'<tr><td colspan="10" style="text-align:center;color:var(--text3);padding:1rem">Sin registros todavía</td></tr>'}</tbody></table>
+      <div style="overflow-x:auto;max-width:100%"><table class="tbl"><thead><tr><th>Fecha</th><th>Nombre</th><th>Concepto</th>${encabezadoCargoCredito(tipo)}<th>Vence</th><th>Estado</th><th>Origen</th><th style="position:sticky;right:0;background:var(--surface2);z-index:2"></th></tr></thead>
+      <tbody>${filas.length?cuerpo:'<tr><td colspan="10" style="text-align:center;color:var(--text3);padding:1rem">Sin registros todavía</td></tr>'}</tbody></table></div>
     </div>`;
   };
   const cxcInversorFilas=cuentas.filter(c=>c.tipo==='CxC-Inversor');
@@ -28543,6 +28545,7 @@ async function eliminarFondoRecibido(id){
   if(!confirm('¿Eliminar este fondo recibido?'))return;
   const cfg=getRendicionConfig();
   cfg.fondosRecibidos=(cfg.fondosRecibidos||[]).filter(f=>f.id!==id);
+  cfg.fondosBorrados=[...new Set([...(cfg.fondosBorrados||[]),id])];
   contData.rendicionConfig=cfg;
   await saveOne('contable',{id:'main',...contData});
   renderRendicionCuentas();
