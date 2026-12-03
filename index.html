@@ -15299,7 +15299,7 @@ function botonesReporteCuentas(tipos,titulo){
   const t=JSON.stringify(tipos).replace(/"/g,"'");
   return`<button class="btn btn-sm" onclick="imprimirCuentas(${t},'${titulo}')" title="Imprimir (solo saldos pendientes)"><i class="ti ti-printer"></i></button><button class="btn btn-sm" onclick="exportarCuentas(${t},'${titulo}')" title="Exportar a Excel (solo saldos pendientes)"><i class="ti ti-download"></i></button>`;
 }
-function toggleMesCuenta(key){window._ctaMesAbierto=window._ctaMesAbierto||{};const mk=key.split('|').pop();const ab=(key in window._ctaMesAbierto)?window._ctaMesAbierto[key]:(mk===hoyLocal().slice(0,7));window._ctaMesAbierto[key]=!ab;renderCuentas();}
+function toggleMesCuenta(key){window._ctaMesAbierto=window._ctaMesAbierto||{};const hdr=[...document.querySelectorAll('[onclick^="toggleMesCuenta"]')].find(x=>x.getAttribute('onclick')===`toggleMesCuenta('${key}')`);const ab=hdr?/▾/.test(hdr.textContent):false;window._ctaMesAbierto[key]=!ab;renderCuentas();}
 function renderCuentas(){
   const cuentas=contData.cuentas||[];
   const cxcTipos=['CxC-Cliente','CxC-Banco','CxC-Tercero','CxC-Empleado'];
@@ -15363,7 +15363,9 @@ function renderCuentas(){
     const meses=[...new Set(filas.map(c=>String(c.fecha||'').slice(0,7)))].sort((a,b)=>b.localeCompare(a));
     const cuerpoMes=meses.map(mk=>{
       const fm=filas.filter(c=>String(c.fecha||'').slice(0,7)===mk);
-      const key=tipo+'|'+mk;const ab=(key in window._ctaMesAbierto)?window._ctaMesAbierto[key]:(mk===mesHoy);
+      // Abierto por defecto: el mes actual y los meses que todavía tienen cuentas PENDIENTES (para poder pagarlas).
+      const _tienePend=fm.some(c=>c.estado!=='Pagada'&&!c.anulado&&Number(c.saldo||0)>0.004);
+      const key=tipo+'|'+mk;const ab=(key in window._ctaMesAbierto)?window._ctaMesAbierto[key]:(mk===mesHoy||_tienePend);
       const lab=/^\d{4}-\d{2}$/.test(mk)?MNc[parseInt(mk.slice(5),10)-1]+' '+mk.slice(0,4):'Sin fecha';
       const pend=pendDe(fm);const nPend=fm.filter(c=>c.estado!=='Pagada').length;
       const head=`<tr onclick="toggleMesCuenta('${key}')" style="cursor:pointer"><td colspan="10" style="background:${mk===mesHoy?'var(--blue)':'#475569'};color:#fff;font-weight:800;padding:6px 10px;font-size:12px">${ab?'▾':'▸'} 📅 ${lab}${mk===mesHoy?' · MES ACTUAL':''}<span style="float:right;font-weight:600">${fm.length} mov. · ${nPend} pendiente${nPend===1?'':'s'} · ${fmtD(pend)}</span></td></tr>`;
