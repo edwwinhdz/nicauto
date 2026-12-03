@@ -14862,7 +14862,7 @@ function renderBancos(){
           ${puede?`<button class="btn btn-sm" onclick="bancoSaldoInicialModal('${b.k}')"><i class="ti ti-flag"></i>Saldo inicial</button>
           <button class="btn btn-sm btn-primary" onclick="bancoMovModal('${b.k}','ingreso')"><i class="ti ti-plus"></i>Ingreso</button>
           <button class="btn btn-sm btn-danger btn-keep" onclick="bancoMovModal('${b.k}','egreso')"><i class="ti ti-minus"></i>Salida / Pago</button>
-          ${bancoEsNIO(b.k)?`<button class="btn btn-sm" style="color:#0B6E6E;border-color:#0B6E6E" onclick="bancoMovModal('${b.k}','egreso',null,true)" title="Transferir fondos a la Rendición de cuentas (Jordan) — le aparecen solos en Fondos recibidos"><i class="ti ti-arrows-right"></i>Traslado a Rendición</button>`:''}`:''}
+          ${bancoPermiteTrasladoRend(b.k)?`<button class="btn btn-sm" style="color:#0B6E6E;border-color:#0B6E6E" onclick="bancoMovModal('${b.k}','egreso',null,true)" title="Transferir fondos a la Rendición de cuentas (Jordan) — le aparecen solos en Fondos recibidos"><i class="ti ti-arrows-right"></i>Traslado a Rendición</button>`:''}`:''}
         </div>
       </div>
       ${abierto?`<div style="display:flex;gap:1rem;flex-wrap:wrap;padding:.5rem 1rem;font-size:12px;color:var(--text2)">
@@ -14901,6 +14901,10 @@ function bancoModal(titulo,cuerpo,onGuardar){
   document.getElementById('bn-guardar').onclick=onGuardar;
   openOv('ov-bancos');
 }
+// Cuentas desde donde se puede trasladar fondos a la Rendición (Caja Operativa de Jordan):
+// BAC C$ (córdobas) y BAC en dólares (se convierte a córdobas con la tasa).
+function bancoPermiteTrasladoRend(k){return bancoEsNIO(k)||k==='BACJM'||k==='BACGO';}
+function tasaTrasladoRend(){try{return Number(getRendicionConfig().tasaCambio||0)||bancoTasa()||36.5;}catch(e){return 36.5;}}
 function bancoMovModal(k,tipo,editId,trasladoRend){
   if(!puedeMoverBancos()){alert('⛔ Solo el Administrador y Don Julio pueden registrar movimientos de banco.');return;}
   const m=editId?(contData.bancosMovs||[]).find(x=>x.id===editId):null;
@@ -14909,12 +14913,12 @@ function bancoMovModal(k,tipo,editId,trasladoRend){
   bancoModal(`${tipo==='ingreso'?'Ingreso a':'Salida / pago de'} ${nombre}`,`
     <div class="form-row"><div class="form-group"><label>Fecha</label><input type="date" id="bn-fecha" value="${m?.fecha||hoyLocal()}"></div>
     <div class="form-group"><label>Monto (${bancoEsNIO(k)?'C$ córdobas':'USD $'})</label><input type="number" step="0.01" id="bn-monto" value="${m?.monto||''}"></div></div>
-    <div class="form-group"><label>Descripción</label><input id="bn-desc" value="${m?.desc||''}" placeholder="${tipo==='ingreso'?'Ej. Depósito de financiamiento La Fise — Venta Verna':'Ej. Pago de tarjeta, transferencia a proveedor…'}"></div>
+    <div class="form-group"><label>Descripción</label><input id="bn-desc" value="${m?.desc||(trasladoRend?'Traslado de fondos a Rendición (Jordan)':'')}" placeholder="${tipo==='ingreso'?'Ej. Depósito de financiamiento La Fise — Venta Verna':'Ej. Pago de tarjeta, transferencia a proveedor…'}"></div>
     <div class="form-group"><label>Referencia / No. de transferencia</label><input id="bn-ref" value="${m?.ref||''}"></div>
     <div class="form-group"><label>Nota / aclaración (opcional)</label><textarea id="bn-nota" rows="2" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:8px">${m?.nota||''}</textarea></div>
-    ${tipo==='egreso'&&bancoEsNIO(k)?`<label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;background:#E6FCF5;border:1px solid #96F2D7;border-radius:8px;padding:.6rem .75rem;cursor:pointer">
+    ${tipo==='egreso'&&bancoPermiteTrasladoRend(k)?`<label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;background:#E6FCF5;border:1px solid #96F2D7;border-radius:8px;padding:.6rem .75rem;cursor:pointer">
       <input type="checkbox" id="bn-trasrend" ${esTrasRend?'checked':''} style="width:16px;height:16px;margin-top:1px" onchange="if(this.checked&&!document.getElementById('bn-desc').value)document.getElementById('bn-desc').value='Traslado de fondos a Rendición (Jordan)'">
-      <span><b>🔁 Traslado a Rendición de cuentas (Jordan)</b><br>Este monto le aparece solo a Jordan en Rendición → <b>Fondos recibidos</b>, enlazado a este movimiento del banco.</span></label>`:''}`,
+      <span><b>🔁 Traslado a Rendición de cuentas (Jordan)</b><br>Este monto le aparece solo a Jordan en Rendición → <b>Fondos recibidos</b>, enlazado a este movimiento del banco.${bancoEsNIO(k)?'':`<br><b style="color:#0B6E6E">Cuenta en dólares:</b> a Jordan le llega convertido a córdobas a la tasa de ${tasaTrasladoRend()} (ej. $100 = C$ ${fmtNio(100*tasaTrasladoRend())}).`}</span></label>`:''}`,
   async()=>{
     const monto=parseFloat(document.getElementById('bn-monto').value);
     if(!monto||monto<=0){alert('El monto es obligatorio.');return;}
@@ -14924,6 +14928,7 @@ function bancoMovModal(k,tipo,editId,trasladoRend){
     const obj={...(m||{}),id:m?.id||('BNM_'+uid()),cuenta:k,tipo,fecha:document.getElementById('bn-fecha').value||hoyLocal(),monto,desc,
       ref:document.getElementById('bn-ref').value.trim(),nota:document.getElementById('bn-nota').value.trim(),registradoPor:m?.registradoPor||getNombreUsuario()};
     obj.trasladoRendicion=!!document.getElementById('bn-trasrend')?.checked;
+    if(obj.trasladoRendicion&&!bancoEsNIO(k))obj.tasaRend=Number(m?.tasaRend)||tasaTrasladoRend();
     if(!obj.trasladoRendicion&&m?.trasladoRendicion&&!bancoRendFondoPuedeQuitar(obj.id))return;
     marcarEdicion(obj);
     const i=contData.bancosMovs.findIndex(x=>x.id===obj.id);
@@ -14982,8 +14987,11 @@ function sincronizarFondoRendicionDesdeBanco(m){
   const i=cfg.fondosRecibidos.findIndex(f=>f.origenBancoMovId===m.id);
   if(!m.trasladoRendicion||m.anulado){if(i>=0)cfg.fondosRecibidos.splice(i,1);contData.rendicionConfig=cfg;return;}
   const bnom=(BANCOS_CTAS.find(b=>b.k===m.cuenta)||{}).t||m.cuenta;
-  const f={id:i>=0?cfg.fondosRecibidos[i].id:('FBN_'+uid()),fecha:m.fecha,monto:Number(m.monto),
-    nota:`🏦 ${bnom}${m.ref?' — Ref. '+m.ref:''}${m.desc&&!/^Traslado de fondos a Rendici/i.test(m.desc)?' — '+m.desc:''}`,
+  // Desde una cuenta en dólares: el fondo llega a la Rendición en córdobas (monto × tasa).
+  const enUSD=!bancoEsNIO(m.cuenta);const tasa=enUSD?(Number(m.tasaRend)||tasaTrasladoRend()):1;
+  const montoNio=Number((Number(m.monto)*tasa).toFixed(2));
+  const f={id:i>=0?cfg.fondosRecibidos[i].id:('FBN_'+uid()),fecha:m.fecha,monto:montoNio,...(enUSD?{montoUSD:Number(m.monto),tasa}:{}),
+    nota:`🏦 ${bnom}${enUSD?' — US$ '+fmt(Number(m.monto))+' a '+tasa:''}${m.ref?' — Ref. '+m.ref:''}${m.desc&&!/^Traslado de fondos a Rendici/i.test(m.desc)?' — '+m.desc:''}`,
     registradoPor:m.registradoPor||getNombreUsuario(),origenBancoMovId:m.id,origenBanco:m.cuenta};
   if(i>=0)cfg.fondosRecibidos[i]=f;else cfg.fondosRecibidos.push(f);
   contData.rendicionConfig=cfg;
