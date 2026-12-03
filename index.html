@@ -15299,6 +15299,16 @@ function botonesReporteCuentas(tipos,titulo){
   const t=JSON.stringify(tipos).replace(/"/g,"'");
   return`<button class="btn btn-sm" onclick="imprimirCuentas(${t},'${titulo}')" title="Imprimir (solo saldos pendientes)"><i class="ti ti-printer"></i></button><button class="btn btn-sm" onclick="exportarCuentas(${t},'${titulo}')" title="Exportar a Excel (solo saldos pendientes)"><i class="ti ti-download"></i></button>`;
 }
+// Si una persona tiene varias cuentas pendientes, elegir cuál pagar
+function elegirCuentaAPagar(ids){
+  const cs=ids.split(',').map(id=>(contData.cuentas||[]).find(c=>c.id===id)).filter(Boolean);
+  if(!cs.length)return;
+  const txt=cs.map((c,i)=>`${i+1}) ${c.fecha} — ${String(c.desc||'').slice(0,50)} — saldo ${fmtD(c.saldo)}`).join('\n');
+  const r=prompt(`${cs[0].persona||''} tiene ${cs.length} cuentas pendientes. ¿Cuál vas a pagar? (escribí el número)\n\n${txt}`,'1');
+  if(r===null)return;const i=parseInt(r,10)-1;
+  if(!(i>=0&&i<cs.length)){alert('Número no válido.');return;}
+  registrarPagoCuenta(cs[i].id);
+}
 function toggleMesCuenta(key){window._ctaMesAbierto=window._ctaMesAbierto||{};const hdr=[...document.querySelectorAll('[onclick^="toggleMesCuenta"]')].find(x=>x.getAttribute('onclick')===`toggleMesCuenta('${key}')`);const ab=hdr?/▾/.test(hdr.textContent):false;window._ctaMesAbierto[key]=!ab;renderCuentas();}
 function renderCuentas(){
   const cuentas=contData.cuentas||[];
@@ -15375,8 +15385,17 @@ function renderCuentas(){
       return head+gm.map(g=>g.filas.map(c=>tblRows(c)+filasAbonosCxC(c,10)).join('')+filaSub(g)).join('');
     }).join('');
     // Resumen por persona (todos los meses) para ver el saldo de cada uno sin abrir el historial
-    const resumenPers=grupos.filter(g=>pendDe(g.filas)>0.004).map(g=>filaSub(g)).join('');
-    const cuerpo=(resumenPers?`<tr><td colspan="10" style="background:var(--surface2);font-weight:800;font-size:11px;padding:5px 10px;letter-spacing:.3px">SALDO PENDIENTE POR PERSONA (todos los meses)</td></tr>`+resumenPers:'')+cuerpoMes
+    // En el resumen por persona: botón 💵 para registrar el pago directo (sin abrir el mes).
+    const puedePagarCta=esAdminEd()||MODO==='coordinador';
+    const resumenPers=grupos.filter(g=>pendDe(g.filas)>0.004).map(g=>{
+      filaSub(g); // registra el grupo para el Estado de cuenta
+      const kEC=tipo+'|'+g.nombre;const kq=kEC.replace(/'/g,"\\'").replace(/"/g,'&quot;');
+      const pend=g.filas.filter(c=>c.estado!=='Pagada'&&!c.anulado&&Number(c.saldo||0)>0.004);
+      const bPago=puedePagarCta&&pend.length?`<button class="btn btn-sm btn-success" style="padding:2px 8px;font-size:11px" onclick="event.stopPropagation();${pend.length===1?`registrarPagoCuenta('${pend[0].id}')`:`elegirCuentaAPagar('${pend.map(c=>c.id).join(',')}')`}" title="Registrar pago / cancelar"><i class="ti ti-cash"></i> Registrar pago</button>`:'';
+      const bEC=/^CxC/.test(String(tipo))?`<button class="btn btn-sm" onclick="event.stopPropagation();elegirMonedaEstadoCuenta('${kq}')" title="Imprimir estado de cuenta" style="padding:2px 8px;font-size:11px;color:var(--purple);border-color:var(--purple)"><i class="ti ti-printer"></i> Estado de cuenta</button>`:'';
+      return `<tr style="background:var(--surface2);font-size:12px"><td colspan="3"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>${g.nombre}</b><span style="color:var(--text3)">(${pend.length} pendiente${pend.length===1?'':'s'})</span>${bPago}${bEC}</div></td>${celdasTot(g.filas,700)}<td style="font-weight:800;text-align:right">${fmtD(pendDe(g.filas))}</td><td colspan="4"></td></tr>`;
+    }).join('');
+    const cuerpo=cuerpoMes // sin resumen extra arriba: solo los meses (pedido de Edwin)
       +`<tr style="background:var(--blue-light);font-weight:800"><td></td><td>TOTAL ${String(titulo).replace(/<[^>]*>/g,'').trim()}</td><td></td>${celdasTot(filas,800)}<td style="text-align:right">${fmtD(pendDe(filas))}</td><td colspan="4" style="font-size:11px;font-weight:400;color:var(--text2)">saldo pendiente (sin contar las pagadas)</td></tr>`;
     return`<div class="card" style="margin-bottom:1rem">
       <div class="card-head"><h3>${icono} ${titulo} <span style="font-weight:400;font-size:12px;color:var(--text2)">— ${fmtD(tot)} pendiente</span></h3>
