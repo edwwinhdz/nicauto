@@ -187,7 +187,7 @@ textarea{resize:vertical;min-height:60px}
 .pill-comprador{background:var(--purple-light);color:var(--purple)}
 
 /* NO-DELETE MODE */
-body.no-delete .btn-danger{display:none!important}
+body.no-delete .btn-danger:not(.btn-keep){display:none!important} /* .btn-keep = botón rojo que NO es borrar (ej. Salida) */
 body.no-delete .confirmDelete{display:none!important}
 body.no-delete button:has(> .ti-trash),body.no-delete .btn:has(> .ti-trash-x){display:none!important}
 
@@ -14861,7 +14861,7 @@ function renderBancos(){
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           ${puede?`<button class="btn btn-sm" onclick="bancoSaldoInicialModal('${b.k}')"><i class="ti ti-flag"></i>Saldo inicial</button>
           <button class="btn btn-sm btn-primary" onclick="bancoMovModal('${b.k}','ingreso')"><i class="ti ti-plus"></i>Ingreso</button>
-          <button class="btn btn-sm btn-danger" onclick="bancoMovModal('${b.k}','egreso')"><i class="ti ti-minus"></i>Salida / Pago</button>
+          <button class="btn btn-sm btn-danger btn-keep" onclick="bancoMovModal('${b.k}','egreso')"><i class="ti ti-minus"></i>Salida / Pago</button>
           ${bancoEsNIO(b.k)?`<button class="btn btn-sm" style="color:#0B6E6E;border-color:#0B6E6E" onclick="bancoMovModal('${b.k}','egreso',null,true)" title="Transferir fondos a la Rendición de cuentas (Jordan) — le aparecen solos en Fondos recibidos"><i class="ti ti-arrows-right"></i>Traslado a Rendición</button>`:''}`:''}
         </div>
       </div>
