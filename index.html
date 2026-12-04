@@ -2268,6 +2268,7 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
     <div style="background:#F3F0FF;border:1px solid #D0BFFF;border-radius:var(--radius);padding:.6rem .8rem;margin-bottom:.75rem">
       <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#5F3DC4;cursor:pointer"><input type="checkbox" id="mvt-comdiv-chk" style="width:15px;height:15px" onchange="document.getElementById('mvt-comdiv-box').style.display=this.checked?'':'none';mvtComDivActualizar()"> Dividir la comisión con otro vendedor o comprador</label>
       <div id="mvt-comdiv-box" style="display:none;margin-top:.5rem">
+        <div style="font-size:11px;color:#5F3DC4;margin-bottom:.4rem">ℹ️ En "Comisión vendedor" (arriba) va la comisión <b>TOTAL</b> de la venta. Aquí ponés solo la parte del otro; al vendedor le queda el resto.</div>
         <div class="form-row">
           <div class="form-group"><label>Con quién se divide</label><select id="mvt-comdiv-persona"></select></div>
           <div class="form-group"><label>Le corresponde (USD $)</label><input class="calc-input" id="mvt-comdiv-monto" type="text" inputmode="decimal" placeholder="0.00" oninput="mvtComDivActualizar()"></div>
