@@ -1241,6 +1241,16 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
       </div>
       <div style="font-size:12px;font-weight:700" id="resr-mx-total">Total: $0.00</div>
     </div>
+    <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;margin:-.2rem 0 .5rem;cursor:pointer">
+      <input type="checkbox" id="resr-canje-chk" onchange="document.getElementById('resr-canje-wrap').style.display=this.checked?'':'none'" style="width:auto"> 🚗 Reserva con vehículo en canje
+    </label>
+    <div id="resr-canje-wrap" style="display:none;background:#F3F0FF;border:1px solid #D0BFFF;border-radius:8px;padding:.5rem .6rem;margin-bottom:.6rem">
+      <div class="form-row" style="margin-bottom:0">
+        <div class="form-group" style="margin:0"><label>Vehículo que entrega (marca, modelo, año, placa)</label><input id="resr-canje-desc" placeholder="Ej. Nissan Tiida 2018 M 123 456"></div>
+        <div class="form-group" style="margin:0"><label>Valor del canje (USD)</label><input class="calc-input" id="resr-canje-valor" type="text" inputmode="decimal" placeholder="0.00"></div>
+      </div>
+      <div style="font-size:10.5px;color:#5F3DC4;margin-top:4px">El canje queda en la reserva y pasa solo a la venta cuando se liquide. El "Monto de la reserva" es solo el dinero (puede ser $0 si la reserva es solo con el carro).</div>
+    </div>
     <div class="form-row">
       <div class="form-group"><label>La venta será</label>
         <select id="resr-condicion" onchange="document.getElementById('resr-banco-wrap').style.display=this.value==='Crédito'?'block':'none'"><option>Contado</option><option>Crédito</option></select>
@@ -9243,6 +9253,7 @@ function abrirReservaRapida(vid,esConsig){
   {const mx=document.getElementById('resr-mixto');if(mx)mx.checked=false;[0,1,2].forEach(i=>{['col','monto','ref'].forEach(k=>{const e=document.getElementById('resr-mx-'+k+'-'+i);if(e)e.value='';});});resrMixtoVer();}
   resrPagoCambio();
   document.getElementById('resr-recibo').value=previsualizarNumeroRecibo('venta');
+  {const ck=document.getElementById('resr-canje-chk');if(ck){ck.checked=false;document.getElementById('resr-canje-wrap').style.display='none';document.getElementById('resr-canje-desc').value='';document.getElementById('resr-canje-valor').value='';}}
   document.getElementById('resr-condicion').value='Contado';
   document.getElementById('resr-banco').value='La Fise';
   document.getElementById('resr-banco-wrap').style.display='none';
@@ -9334,8 +9345,14 @@ async function guardarReservaRapida(){
   const bancoIngresoCol=destResr;
   const terceroResr=destResr==='cxc'?(document.getElementById('resr-tercero').value||'').trim():'';
   if(montoAnticipo>0&&pagoResr==='CxC Tercero'&&!terceroResr){alert('Escribí quién tiene el dinero (CxC Tercero).');return;}
+  // Vehículo en canje dentro de la reserva
+  const conCanje=!!document.getElementById('resr-canje-chk')?.checked;
+  const canjeDescR=conCanje?(document.getElementById('resr-canje-desc').value||'').trim():'';
+  const canjeValorR=conCanje?(parseFloat(document.getElementById('resr-canje-valor').value)||0):0;
+  if(conCanje&&(!canjeDescR||!(canjeValorR>0))){alert('Escribí el vehículo que entrega en canje y su valor.');return;}
   const nueva={
     id:uid(),vehiculoId:vid,compradorId:'',nombreFactura:cliente,celularFactura:document.getElementById('resr-cel').value,
+    ...(conCanje?{canjeDesc:canjeDescR,canjeValor:canjeValorR.toFixed(2)}:{}),
     vendedorId:(clientes.find(c=>c.nombre===vendedorNombre)||{}).id||'',
     fecha:hoyLocal(),
     precio:parseFloat(precio),anticipo:montoAnticipo,
@@ -9358,7 +9375,7 @@ async function guardarReservaRapida(){
     await saveOne('contable',{id:'main',...contData});
   }
   // Registrar esta reserva/anticipo en la lista del vehículo (hasta 3 — req: reservas como anticipo de pago)
-  const nuevaReserva={vendedor:vendedorNombre,cliente,celular:document.getElementById('resr-cel').value,monto:montoAnticipo,fecha:nueva.fecha,ventaId:nueva.id,recibo,precioVenta:parseFloat(precio),condicion,banco,pago:pagoResr,bancoIngresoCol,terceroReserva:terceroResr,...(esMixto?{pago:'Mixto',partesAnticipo:nueva.partesAnticipo}:{})};
+  const nuevaReserva={...(conCanje?{canjeDesc:canjeDescR,canjeValor:canjeValorR}:{}),vendedor:vendedorNombre,cliente,celular:document.getElementById('resr-cel').value,monto:montoAnticipo,fecha:nueva.fecha,ventaId:nueva.id,recibo,precioVenta:parseFloat(precio),condicion,banco,pago:pagoResr,bancoIngresoCol,terceroReserva:terceroResr,...(esMixto?{pago:'Mixto',partesAnticipo:nueva.partesAnticipo}:{})};
   if(vid.startsWith('CONSIG_')){
     const cid=vid.replace('CONSIG_','');
     const c=(contData.consignacion||[]).find(x=>x.id===cid);
@@ -12319,7 +12336,11 @@ function mvtAplicarReservas(veh){
   if(!res.length)return null;
   const ads=[];res.forEach(r=>{const a=(r.adelantos&&r.adelantos.length)?r.adelantos:(r.monto?[{recibo:r.recibo||'',monto:r.monto}]:[]);ads.push(...a);});
   const total=ads.reduce((s,a)=>s+Number(a.monto||0),0);
-  if(!(total>0))return null;
+  // Vehículo en canje registrado en la reserva → pasa a la venta
+  const rc=res.find(r=>Number(r.canjeValor)>0);
+  if(rc){const d=document.getElementById('mvt-canje-desc'),vv=document.getElementById('mvt-canje-valor');
+    if(d&&!d.value)d.value=rc.canjeDesc||'';if(vv&&!(parseFloat(vv.value)>0))vv.value=Number(rc.canjeValor).toFixed(2);}
+  if(!(total>0))return rc?{total:0,cliente:(rc.cliente||''),n:0,precio:Number(rc.precioVenta)||0}:null;
   document.getElementById('mvt-anticipo').value=total.toFixed(2);
   document.getElementById('mvt-recibo-anticipo').value=[...new Set(ads.map(a=>a.recibo).filter(Boolean))].join(', ');
   const r0=res.find(r=>r.cliente)||res[0];
