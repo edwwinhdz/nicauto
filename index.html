@@ -2251,7 +2251,18 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
     </div>
     <div class="form-row">
       <div class="form-group"><label>Fecha</label><input id="mvt-fecha" type="date"></div>
-      <div class="form-group"><label>Comisión vendedor (USD $)</label><input class="calc-input" id="mvt-comision" type="text" inputmode="decimal" step="0.01" placeholder="0.00" oninput="calcLiquidacion()"></div>
+      <div class="form-group"><label>Comisión vendedor (USD $)</label><input class="calc-input" id="mvt-comision" type="text" inputmode="decimal" step="0.01" placeholder="0.00" oninput="calcLiquidacion();mvtComDivActualizar()"></div>
+    </div>
+    <!-- Dividir la comisión de esta venta con otra persona (vendedor o comprador) -->
+    <div style="background:#F3F0FF;border:1px solid #D0BFFF;border-radius:var(--radius);padding:.6rem .8rem;margin-bottom:.75rem">
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#5F3DC4;cursor:pointer"><input type="checkbox" id="mvt-comdiv-chk" style="width:15px;height:15px" onchange="document.getElementById('mvt-comdiv-box').style.display=this.checked?'':'none';mvtComDivActualizar()"> Dividir la comisión con otro vendedor o comprador</label>
+      <div id="mvt-comdiv-box" style="display:none;margin-top:.5rem">
+        <div class="form-row">
+          <div class="form-group"><label>Con quién se divide</label><select id="mvt-comdiv-persona"></select></div>
+          <div class="form-group"><label>Le corresponde (USD $)</label><input class="calc-input" id="mvt-comdiv-monto" type="text" inputmode="decimal" placeholder="0.00" oninput="mvtComDivActualizar()"></div>
+        </div>
+        <div id="mvt-comdiv-info" style="font-size:11.5px;color:#5F3DC4"></div>
+      </div>
     </div>
     <div class="form-row">
       <div class="form-group"><label>Estado</label><select id="mvt-estado"><option>Completada</option><option>Pendiente</option><option>Anulada</option></select></div>
@@ -12176,6 +12187,37 @@ function firmaEstable(o){
   const norm=x=>Array.isArray(x)?x.map(norm):(x&&typeof x==='object')?Object.keys(x).sort().reduce((a,k)=>{a[k]=norm(x[k]);return a;},{}):(typeof x==='number'?String(x):x);
   try{return JSON.stringify(norm(o||{}));}catch(e){return'';}
 }
+// ===== Comisión dividida (venta compartida entre vendedor y otro vendedor/comprador) =====
+function mvtComDivPersonas(){
+  const set=new Set();
+  clientes.filter(c=>c.rol==='vendedor'||c.rol==='comprador').forEach(c=>c.nombre&&set.add(String(c.nombre).trim()));
+  vehiculos.forEach(v=>{const a=String(v.agentecompra||'').trim();if(a&&!/^gerencia$/i.test(a))set.add(normalizarNombrePizarra(a)||a);});
+  return [...set].sort((a,b)=>a.localeCompare(b,'es'));
+}
+function mvtComDivCargar(v){
+  const sel=document.getElementById('mvt-comdiv-persona');if(!sel)return;
+  const cd=v&&v.comisionDividida&&Number(v.comisionDividida.monto)>0?v.comisionDividida:null;
+  const ps=mvtComDivPersonas();if(cd&&cd.nombre&&!ps.includes(cd.nombre))ps.push(cd.nombre);
+  sel.innerHTML='<option value="">-- Seleccionar --</option>'+ps.map(n=>`<option>${n}</option>`).join('');
+  document.getElementById('mvt-comdiv-chk').checked=!!cd;
+  document.getElementById('mvt-comdiv-box').style.display=cd?'':'none';
+  sel.value=cd?cd.nombre:'';
+  document.getElementById('mvt-comdiv-monto').value=cd?Number(cd.monto).toFixed(2):'';
+  mvtComDivActualizar();
+}
+function mvtComDivActualizar(){
+  const info=document.getElementById('mvt-comdiv-info');if(!info)return;
+  if(!document.getElementById('mvt-comdiv-chk')?.checked){info.textContent='';return;}
+  const tot=parseFloat(document.getElementById('mvt-comision').value)||0;const m=parseFloat(document.getElementById('mvt-comdiv-monto').value)||0;
+  const vn=document.getElementById('mvt-vendedor');const nomV=vn&&vn.selectedOptions[0]?vn.selectedOptions[0].textContent:'Vendedor';
+  info.innerHTML=m>tot?'⚠️ Lo que le corresponde no puede ser mayor que la comisión total.':`Comisión total ${fmtD(tot)} → <b>${nomV}: ${fmtD(tot-m)}</b> · <b>${document.getElementById('mvt-comdiv-persona').value||'—'}: ${fmtD(m)}</b>. Así sale en la planilla de comisiones.`;
+}
+function mvtComDivLeer(totalComision){
+  if(!document.getElementById('mvt-comdiv-chk')?.checked)return null;
+  const nombre=document.getElementById('mvt-comdiv-persona').value;const monto=parseFloat(document.getElementById('mvt-comdiv-monto').value)||0;
+  if(!nombre||!(monto>0))return null;
+  return{nombre,monto:Number(Math.min(monto,Number(totalComision)||0).toFixed(2))};
+}
 function abrirModalVenta(id){
   const v=id?ventas.find(x=>x.id===id):null;
   window._ventaAbierta=v?{id:v.id,firma:firmaVenta(v)}:null;
@@ -12186,6 +12228,7 @@ function abrirModalVenta(id){
   sComp.innerHTML='<option value="">-- Seleccionar --</option>'+listaMixta.map(c=>`<option value="${c.id}">${c.nombre} (${c.rol})</option>`).join('');
   const sVend=document.getElementById('mvt-vendedor');
   sVend.innerHTML='<option value="">-- Seleccionar --</option>'+listaMixta.map(c=>`<option value="${c.id}">${c.nombre}</option>`).join('');
+  mvtComDivCargar(null);
   const sVeh=document.getElementById('mvt-vehiculo');
   const dispVeh=vehiculos.filter(x=>x.estado==='Disponible'||x.estado==='Reservado'||(v&&x.id===v.vehiculoId));
   const consigs=(contData.consignacion||[]).filter(cs=>cs.estado!=='Vendido'||(v&&('CONSIG_'+cs.id)===v.vehiculoId));
@@ -12202,6 +12245,7 @@ function abrirModalVenta(id){
     window._fechaOriginalVenta=v.fecha||'';
     document.getElementById('mvt-estado').value=v.estado||'Completada';
     document.getElementById('mvt-comision').value=parseFloat(v.comision||0).toFixed(2);
+    mvtComDivCargar(v);
     document.getElementById('mvt-notas').value=v.notas||'';
     document.getElementById('mvt-recibo').value=v.recibo||'';
     document.getElementById('mvt-recibo').readOnly=false;
@@ -12858,7 +12902,7 @@ async function guardarVenta(){
   saveOne('contable',{id:'main',...contData}); // guarda el contador global de inmediato
   const obj={id,compradorId,vendedorId,vehiculoId,
     precio:precio.toFixed(2),costo:costoInput.toFixed(2),pago,fecha,estado,
-    comision:comision.toFixed(2),notas,recibo,contacto,
+    comision:comision.toFixed(2),comisionDividida:mvtComDivLeer(comision),notas,recibo,contacto,
     anticipo:anticipo.toFixed(2),reciboAnticipo,
     bancario:bancario.toFixed(2),bancarioTipo,reciboBanco,banco,terceroCredito,
     depositos:depositos.map(d=>({banco:d.banco,monto:Number(d.monto.toFixed(2)),ref:d.ref})),
@@ -31247,11 +31291,20 @@ function comSemanaPorDefecto(){
 function comSemanalDatos(desde,hasta){
   const enR=f=>f&&f>=desde&&f<=hasta;
   const nomVeh=vh=>vh?`${String(vh.marca||'').trim()} ${String(vh.modelo||'').trim()} ${vh.anio||''}`.replace(/\s+/g,' ').trim()+(vh.placa?' ('+vh.placa+')':''):'Vehículo';
+  // Comisión dividida: la parte del otro (vendedor o comprador) sale como línea aparte; al vendedor le queda el resto.
+  const _divididas=[];
   let ventasL=ventas.filter(v=>v.estado==='Completada'&&enR(v.fecha)&&Number(v.comision||0)>0).map(v=>{
     const vnd=clientes.find(c=>c.id===v.vendedorId);
     const vh=buscarVehiculoOConsig(v.vehiculoId);
-    return{key:'V_'+v.id,tipo:'venta',nombre:normalizarNombrePizarra(vnd?vnd.nombre:(v.vendedor||'—'))||'—',fecha:v.fecha,detalle:nomVeh(vh)+(/^CONSIG_/.test(String(v.vehiculoId||''))?' [Consig.]':''),monto:Number(v.comision||0),recibo:v.numeroRecibo||v.recibo||''};
-  }).filter(x=>x.nombre!=='Gerencia');
+    const nomV=normalizarNombrePizarra(vnd?vnd.nombre:(v.vendedor||'—'))||'—';
+    const det=nomVeh(vh)+(/^CONSIG_/.test(String(v.vehiculoId||''))?' [Consig.]':'');
+    const cd=v.comisionDividida&&Number(v.comisionDividida.monto)>0?v.comisionDividida:null;
+    const parteOtro=cd?Math.min(Number(cd.monto),Number(v.comision||0)):0;
+    if(cd){const nomO=normalizarNombrePizarra(cd.nombre)||cd.nombre;
+      _divididas.push({key:'VD_'+v.id,tipo:'venta',nombre:nomO,fecha:v.fecha,detalle:det+' — comisión compartida con '+nomV,monto:parteOtro,recibo:v.numeroRecibo||v.recibo||''});}
+    return{key:'V_'+v.id,tipo:'venta',nombre:nomV,fecha:v.fecha,detalle:det+(cd?' — comisión compartida con '+(normalizarNombrePizarra(cd.nombre)||cd.nombre):''),monto:Number(v.comision||0)-parteOtro,recibo:v.numeroRecibo||v.recibo||''};
+  }).filter(x=>x.nombre!=='Gerencia'&&x.monto>0.004);
+  ventasL=ventasL.concat(_divididas.filter(x=>!/^gerencia$/i.test(x.nombre)));
   let comprasL=vehiculos.filter(v=>enR(v.fechacompra)&&String(v.agentecompra||'').trim()).map(v=>({key:'C_'+v.id,tipo:'compra',nombre:normalizarNombrePizarra(v.agentecompra)||String(v.agentecompra).trim(),fecha:v.fechacompra,detalle:nomVeh(v),monto:COMISION_COMPRA_USD}))
     .filter(x=>!/^gerencia$/i.test(x.nombre));
   // Correcciones a mano: cambios (nombre, vehículo, monto), líneas borradas y líneas agregadas
