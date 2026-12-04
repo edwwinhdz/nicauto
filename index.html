@@ -1982,7 +1982,18 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
         <p style="font-size:10px;color:var(--text3);margin-top:4px"><b>Caja fuerte</b> → sale en Egresos del Reporte de Caja · <b>Fondo JM</b> → sale como Egreso en Fondos JM · <b>Banco</b> → sale como Salida en la hoja Bancos (cuentas de Don Julio M) · <b>Canje de vehículo</b> → parte del pago con un carro nuestro, no mueve dinero. Todo con la fecha de compra. Si es una sola forma de pago, dejá el monto vacío y toma todo el costo.</p>
       </div>
       <div class="form-row" style="margin-bottom:0">
-        <div class="form-group" style="margin:0"><label>Agente de compra</label><select id="mv-agentecompra"><option value="">-- Seleccionar --</option></select></div>
+        <div class="form-group" style="margin:0"><label>Agente de compra</label><select id="mv-agentecompra" onchange="mvComCompraInfo()"><option value="">-- Seleccionar --</option></select></div>
+      </div>
+      <!-- Dividir la comisión de compra con otro vendedor o comprador -->
+      <div style="background:#F3F0FF;border:1px solid #D0BFFF;border-radius:var(--radius);padding:.55rem .75rem;margin-top:.6rem">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#5F3DC4;cursor:pointer;margin:0"><input type="checkbox" id="mv-comcdiv-chk" style="width:15px;height:15px" onchange="document.getElementById('mv-comcdiv-box').style.display=this.checked?'':'none';mvComCompraInfo()"> Dividir la comisión de compra con otro vendedor o comprador</label>
+        <div id="mv-comcdiv-box" style="display:none;margin-top:.5rem">
+          <div class="form-row" style="margin-bottom:0">
+            <div class="form-group" style="margin:0"><label>Con quién se divide</label><select id="mv-comcdiv-persona" onchange="mvComCompraInfo()"></select></div>
+            <div class="form-group" style="margin:0"><label>Le corresponde (USD $)</label><input class="calc-input" id="mv-comcdiv-monto" type="text" inputmode="decimal" placeholder="0.00" oninput="mvComCompraInfo()"></div>
+          </div>
+          <div id="mv-comcdiv-info" style="font-size:11.5px;color:#5F3DC4;margin-top:4px"></div>
+        </div>
       </div>
       <div class="form-row" style="margin-bottom:0;margin-top:.625rem">
         <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--blue);cursor:pointer;margin:0">
@@ -10670,6 +10681,7 @@ function abrirModalVehiculo(id){
   if(sAgt){sAgt.innerHTML='<option value="">-- Seleccionar --</option><option value="Gerencia">Gerencia</option>'+clientes.map(c=>`<option value="${c.nombre}">${c.nombre} (${c.rol})</option>`).join('');sAgt.value=v?v.agentecompra||'':'';}
   const chkCompra=document.getElementById('mv-confirmarcompra');
   if(chkCompra)chkCompra.checked=v?!!v.compraConfirmada:true;
+  try{mvComCompraCargar(v);}catch(e){}
   const sVR=document.getElementById('mv-vendedorreserva');
   if(sVR){sVR.innerHTML='<option value="">-- Seleccionar --</option><option value="Gerencia">Gerencia</option>'+clientes.filter(c=>c.rol==='vendedor').map(c=>`<option value="${c.nombre}">${c.nombre}</option>`).join('');sVR.value=v?v.vendedorreserva||'':'';}
   const crEl=document.getElementById('mv-clientereserva');if(crEl)crEl.value=v?v.clientereserva||'':'';
@@ -10880,6 +10892,8 @@ function guardarVehiculo(){
   if(vi>=0)vehiculos[vi].fotos=fotos;
   obj.fotos=fotos;
   // Circulación y documentos (se guardan con el carro)
+  obj.comisionCompraDividida=mvComCompraLeer();
+  if(vi>=0)vehiculos[vi].comisionCompraDividida=obj.comisionCompraDividida;
   obj.fotosCirculacion=(window._docCirc||[]).filter(d=>d&&d.url).map(d=>({url:d.url,nombre:d.nombre||'',kb:d.kb||null,fecha:d.fecha||hoyLocal()}));
   if(vi>=0)vehiculos[vi].fotosCirculacion=obj.fotosCirculacion;
   saveOne('vehiculos',obj);
@@ -31282,6 +31296,30 @@ function renderComisionesContable(){
 // Compradores: $200 por cada carro COMPRADO en la semana (fecha de compra), recompras incluidas;
 // las compras de Gerencia no llevan comisión.
 const COMISION_COMPRA_USD=200;
+// ===== Comisión de COMPRA dividida (ficha de ingreso en Inventario) =====
+function mvComCompraCargar(v){
+  const sel=document.getElementById('mv-comcdiv-persona');if(!sel)return;
+  const cd=v&&v.comisionCompraDividida&&Number(v.comisionCompraDividida.monto)>0?v.comisionCompraDividida:null;
+  const ps=mvtComDivPersonas();if(cd&&cd.nombre&&!ps.includes(cd.nombre))ps.push(cd.nombre);
+  sel.innerHTML='<option value="">-- Seleccionar --</option>'+ps.map(n=>`<option>${n}</option>`).join('');
+  document.getElementById('mv-comcdiv-chk').checked=!!cd;
+  document.getElementById('mv-comcdiv-box').style.display=cd?'':'none';
+  sel.value=cd?cd.nombre:'';
+  document.getElementById('mv-comcdiv-monto').value=cd?Number(cd.monto).toFixed(2):'';
+  mvComCompraInfo();
+}
+function mvComCompraInfo(){
+  const info=document.getElementById('mv-comcdiv-info');if(!info)return;
+  if(!document.getElementById('mv-comcdiv-chk')?.checked){info.textContent='';return;}
+  const m=parseFloat(document.getElementById('mv-comcdiv-monto').value)||0;const ag=document.getElementById('mv-agentecompra').value||'Agente de compra';
+  info.innerHTML=m>COMISION_COMPRA_USD?`⚠️ No puede ser mayor que la comisión de compra (${fmtD(COMISION_COMPRA_USD)}).`:`Comisión de compra ${fmtD(COMISION_COMPRA_USD)} → <b>${ag}: ${fmtD(COMISION_COMPRA_USD-m)}</b> · <b>${document.getElementById('mv-comcdiv-persona').value||'—'}: ${fmtD(m)}</b>. Así sale en la planilla de comisiones.`;
+}
+function mvComCompraLeer(){
+  if(!document.getElementById('mv-comcdiv-chk')?.checked)return null;
+  const nombre=document.getElementById('mv-comcdiv-persona').value;const monto=parseFloat(document.getElementById('mv-comcdiv-monto').value)||0;
+  if(!nombre||!(monto>0))return null;
+  return{nombre,monto:Number(Math.min(monto,COMISION_COMPRA_USD).toFixed(2))};
+}
 function comSemanaPorDefecto(){
   const h=new Date(hoyLocal()+'T12:00:00');const dow=(h.getDay()+6)%7; // lunes=0
   const lun=new Date(h);lun.setDate(h.getDate()-dow);const dom=new Date(lun);dom.setDate(lun.getDate()+6);
@@ -31305,8 +31343,16 @@ function comSemanalDatos(desde,hasta){
     return{key:'V_'+v.id,tipo:'venta',nombre:nomV,fecha:v.fecha,detalle:det+(cd?' — comisión compartida con '+(normalizarNombrePizarra(cd.nombre)||cd.nombre):''),monto:Number(v.comision||0)-parteOtro,recibo:v.numeroRecibo||v.recibo||''};
   }).filter(x=>x.nombre!=='Gerencia'&&x.monto>0.004);
   ventasL=ventasL.concat(_divididas.filter(x=>!/^gerencia$/i.test(x.nombre)));
-  let comprasL=vehiculos.filter(v=>enR(v.fechacompra)&&String(v.agentecompra||'').trim()).map(v=>({key:'C_'+v.id,tipo:'compra',nombre:normalizarNombrePizarra(v.agentecompra)||String(v.agentecompra).trim(),fecha:v.fechacompra,detalle:nomVeh(v),monto:COMISION_COMPRA_USD}))
-    .filter(x=>!/^gerencia$/i.test(x.nombre));
+  const _divCompra=[];
+  let comprasL=vehiculos.filter(v=>enR(v.fechacompra)&&String(v.agentecompra||'').trim()).map(v=>{
+      const nomA=normalizarNombrePizarra(v.agentecompra)||String(v.agentecompra).trim();
+      const cd=v.comisionCompraDividida&&Number(v.comisionCompraDividida.monto)>0?v.comisionCompraDividida:null;
+      const parte=cd?Math.min(Number(cd.monto),COMISION_COMPRA_USD):0;
+      if(cd&&!/^gerencia$/i.test(nomA)){const nomO=normalizarNombrePizarra(cd.nombre)||cd.nombre;_divCompra.push({key:'CD_'+v.id,tipo:'compra',nombre:nomO,fecha:v.fechacompra,detalle:nomVeh(v)+' — comisión compartida con '+nomA,monto:parte});}
+      return{key:'C_'+v.id,tipo:'compra',nombre:nomA,fecha:v.fechacompra,detalle:nomVeh(v)+(cd?' — comisión compartida con '+(normalizarNombrePizarra(cd.nombre)||cd.nombre):''),monto:COMISION_COMPRA_USD-parte};
+    })
+    .filter(x=>!/^gerencia$/i.test(x.nombre)&&x.monto>0.004);
+  comprasL=comprasL.concat(_divCompra.filter(x=>!/^gerencia$/i.test(x.nombre)));
   // Correcciones a mano: cambios (nombre, vehículo, monto), líneas borradas y líneas agregadas
   const aj=contData.comSemanalAjustes||{};
   const ov=aj.cambios||{};
