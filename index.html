@@ -14905,7 +14905,7 @@ function bancoModal(titulo,cuerpo,onGuardar){
 }
 // Cuentas desde donde se puede trasladar fondos a la Rendición (Caja Operativa de Jordan):
 // BAC C$ (córdobas) y BAC en dólares (se convierte a córdobas con la tasa).
-function bancoPermiteTrasladoRend(k){return bancoEsNIO(k)||k==='BACJM'||k==='BACGO';}
+function bancoPermiteTrasladoRend(k){return true;} // todos los bancos (los de dólares llegan convertidos a C$)
 function bnActualizarNio(){const n=document.getElementById('bn-montonio');if(!n||n.dataset.manual==='1')return;const u=parseFloat(document.getElementById('bn-monto')?.value);n.value=u>0?(u*tasaTrasladoRend()).toFixed(2):'';}
 function tasaTrasladoRend(){return 36.5;} // Traslado de dólares a Rendición: SIEMPRE a 36.50
 function bancoMovModal(k,tipo,editId,trasladoRend){
