@@ -8357,6 +8357,55 @@ async function exportExcelReservadosLP(){
 }
 // Cuadro de Reservas flotantes: anticipos cuyo carro se vendió a otro comprador y quedaron
 // pendientes de reembolsar o pasar a otro vehículo (CxP Reserva flotante en Contable › Cuentas).
+// ===== Devolución de una Reserva flotante: de dónde sale el reembolso (Caja fuerte, Fondo JM o un banco) =====
+function puedeDevolverFlotante(){return esAdminEd()||MODO==='coordinador';}
+function abrirDevolucionFlotante(cid){
+  const c=(contData.cuentas||[]).find(x=>x.id===cid);if(!c)return;
+  let ov=document.getElementById('ov-devflot');
+  if(!ov){ov=document.createElement('div');ov.className='overlay';ov.id='ov-devflot';document.body.appendChild(ov);}
+  const opts=`<option value="cajafuerte">💵 Cash — Caja fuerte</option><option value="cashjulio">💵 Cash — Fondo JM</option><optgroup label="🏦 Banco (transferencia)">${BANCOS_CTAS.map(b=>`<option value="banco:${b.k}">${b.t}</option>`).join('')}</optgroup>`;
+  ov.innerHTML=`<div class="modal" style="max-width:480px"><div class="modal-head"><h3><i class="ti ti-arrow-back-up"></i> Devolver reserva flotante</h3><button class="btn-ghost btn" onclick="closeOv('ov-devflot')"><i class="ti ti-x"></i></button></div>
+    <div class="modal-body">
+      <div style="background:var(--amber-light);border-radius:8px;padding:.6rem .8rem;font-size:12.5px;margin-bottom:.75rem"><b>${c.persona||''}</b><br>${String(c.desc||'').replace(/</g,'&lt;')}<br>Saldo por devolver: <b>${fmtD(c.saldo)}</b></div>
+      <div class="form-row"><div class="form-group"><label>Fecha de la devolución</label><input type="date" id="dvf-fecha" value="${hoyLocal()}"></div>
+        <div class="form-group"><label>Monto devuelto (USD)</label><input class="calc-input" id="dvf-monto" type="text" inputmode="decimal" value="${Number(c.saldo||0).toFixed(2)}"></div></div>
+      <div class="form-row"><div class="form-group"><label>¿De dónde sale el reembolso?</label><select id="dvf-origen">${opts}</select></div>
+        <div class="form-group"><label>No. de recibo / referencia</label><input id="dvf-recibo" placeholder="Ej. 530 o No. transferencia"></div></div>
+      <div class="form-group"><label>Nota (opcional)</label><input id="dvf-nota" placeholder="Ej. devuelto por transferencia al cliente"></div>
+      <p style="font-size:10.5px;color:var(--text3)">Sale como egreso en el reporte de Cash in Hand de esa fecha (y en la hoja Bancos si fue por banco), y la reserva flotante queda cancelada.</p>
+    </div>
+    <div class="modal-foot"><button class="btn" onclick="closeOv('ov-devflot')">Cancelar</button><button class="btn btn-primary" onclick="guardarDevolucionFlotante('${cid}')"><i class="ti ti-check"></i> Registrar devolución</button></div></div>`;
+  openOv('ov-devflot');
+}
+async function guardarDevolucionFlotante(cid){
+  const c=(contData.cuentas||[]).find(x=>x.id===cid);if(!c)return;
+  const fecha=document.getElementById('dvf-fecha').value||hoyLocal();
+  const monto=Number((parseFloat(document.getElementById('dvf-monto').value)||0).toFixed(2));
+  const origen=document.getElementById('dvf-origen').value;
+  const recibo=(document.getElementById('dvf-recibo').value||'').trim();
+  const nota=(document.getElementById('dvf-nota').value||'').trim();
+  if(!(monto>0)){alert('Poné el monto devuelto.');return;}
+  if(monto>Number(c.saldo||0)+0.009){alert(`El monto no puede ser mayor que el saldo (${fmtD(c.saldo)}).`);return;}
+  const esBanco=origen.startsWith('banco:');const bancoCta=esBanco?origen.slice(6):'';
+  const parte={forma:esBanco?'Transferencia':'Cash',col:esBanco?'banco':origen,bancoCta,monto};
+  const origenTxt=esBanco?((BANCOS_CTAS.find(b=>b.k===bancoCta)||{}).t||bancoCta):(origen==='cashjulio'?'Fondo JM':'Caja fuerte');
+  if(!confirm(`¿Registrar la devolución de ${fmtD(monto)} a ${c.persona||'el cliente'} desde ${origenTxt}?`))return;
+  // 1) Egreso del dinero (Cash in Hand → y Bancos si es transferencia)
+  contData.cajaDiariaMovs=contData.cajaDiariaMovs||[];
+  const movId='CDM_DEVF_'+cid+'_'+Date.now();
+  contData.cajaDiariaMovs.push({id:movId,fecha,tipo:'egreso',desc:`Devolución de reserva flotante — ${c.persona||''} — ${String(c.desc||'').replace(/^Reserva flotante — /,'').slice(0,120)}`,
+    vendedor:'',cliente:c.persona||'',recibe:c.persona||'',recibo,monto,col:parte.col,forma:parte.forma,bancoCta,partes:[parte],
+    registradoPor:getNombreUsuario(),nota,devolucionFlotanteId:cid,trasladoJM:false,comisionDirecta:false,fjmTipo:''});
+  // 2) La CxP de la reserva flotante baja / se cancela
+  const s0=Number(c.saldo||0);
+  c.historialPagos=[...(Array.isArray(c.historialPagos)?c.historialPagos:[]),{fecha,monto,recibo,concepto:'Devolución al cliente desde '+origenTxt,formas:[],devolucionMovId:movId,registradoPor:getNombreUsuario()}];
+  c.saldo=Number(Math.max(0,s0-monto).toFixed(2));
+  c.estado=c.saldo<=0.004?'Pagada':'Parcial';if(c.estado==='Pagada')c.fechaPago=fecha;
+  await saveOne('contable',{id:'main',...contData});
+  closeOv('ov-devflot');
+  try{renderFlotantesBoxLP();}catch(e){}
+  alert(`✅ Devolución registrada: ${fmtD(monto)} desde ${origenTxt}.`);
+}
 function renderFlotantesBoxLP(){
   const el=document.getElementById('lp-flotantes-box');if(!el)return;
   const fl=(contData.cuentas||[]).filter(c=>c&&c.tipo==='CxP-ReservaFlotante'&&c.estado!=='Pagada'&&!c.anulado&&Number(c.saldo||0)>0)
@@ -8366,9 +8415,10 @@ function renderFlotantesBoxLP(){
   el.innerHTML=`<div class="card">
     <div class="card-head"><h3><i class="ti ti-arrows-shuffle"></i> Reservas flotantes (${fl.length})</h3></div>
     <div style="max-height:280px;overflow-y:auto">
-      ${fl.length?`<table class="tbl" style="font-size:12px"><thead><tr><th>Cliente</th><th>Vehículo original</th><th>Fecha</th><th style="text-align:right">Anticipo</th></tr></thead><tbody>
-        ${fl.map(c=>`<tr title="${String(c.desc||'').replace(/"/g,'&quot;')}"><td><b>${c.persona||'—'}</b>${c.recibo?`<div style="font-size:10px;color:var(--text3)">Recibo ${c.recibo}</div>`:''}</td><td style="font-size:11px">${vehDe(c)||'—'}</td><td style="font-size:11px;white-space:nowrap">${c.fecha||''}</td><td style="text-align:right;font-weight:700;color:var(--amber)">${fmtD(c.saldo)}</td></tr>`).join('')}
-        <tr style="background:var(--surface2);font-weight:800"><td colspan="3">TOTAL POR DEVOLVER O REASIGNAR</td><td style="text-align:right">${fmtD(total)}</td></tr></tbody></table>`
+      ${fl.length?`<table class="tbl" style="font-size:12px"><thead><tr><th>Cliente</th><th>Vehículo original</th><th>Fecha</th><th style="text-align:right">Anticipo</th><th></th></tr></thead><tbody>
+        ${fl.map(c=>`<tr title="${String(c.desc||'').replace(/"/g,'&quot;')}"><td><b>${c.persona||'—'}</b>${c.recibo?`<div style="font-size:10px;color:var(--text3)">Recibo ${c.recibo}</div>`:''}</td><td style="font-size:11px">${vehDe(c)||'—'}</td><td style="font-size:11px;white-space:nowrap">${c.fecha||''}</td><td style="text-align:right;font-weight:700;color:var(--amber)">${fmtD(c.saldo)}</td>
+          <td>${puedeDevolverFlotante()?`<button class="btn btn-sm" style="color:#0B6E6E;border-color:#0B6E6E;white-space:nowrap" onclick="abrirDevolucionFlotante('${c.id}')" title="Registrar la devolución del anticipo"><i class="ti ti-arrow-back-up"></i> Devolver</button>`:''}</td></tr>`).join('')}
+        <tr style="background:var(--surface2);font-weight:800"><td colspan="3">TOTAL POR DEVOLVER O REASIGNAR</td><td style="text-align:right">${fmtD(total)}</td><td></td></tr></tbody></table>`
       :`<div class="empty" style="padding:1.5rem"><i class="ti ti-circle-check"></i><p>No hay reservas flotantes.</p></div>`}
     </div>
     <div style="font-size:10.5px;color:var(--text3);padding:.4rem .9rem .7rem">Anticipos de clientes cuyo carro se vendió a otro. Se cancelan en Contable › Cuentas › Reservas flotantes al reembolsar o pasar a otro vehículo.</div>
@@ -8391,7 +8441,7 @@ function renderReservadosBoxLP(){
     </div>
     <div style="max-height:280px;overflow-y:auto">
       ${reservados.length?`<table class="tbl" style="font-size:12px">
-        <thead><tr><th>Vehículo</th><th>Estado</th><th>Monto cierre</th><th>Monto reservado</th><th>Vendedor</th></tr></thead>
+        <thead><tr><th>Vehículo</th><th>Estado</th><th>Monto cierre</th><th>Monto reservado</th><th>Vendedor</th>${puedeDevolverFlotante()?'<th></th>':''}</tr></thead>
         <tbody>${reservados.map(v=>{
           const reservas=v.reservas||[];
           const principal=reservas[0];
@@ -8408,9 +8458,10 @@ function renderReservadosBoxLP(){
             <td style="color:var(--green);font-weight:600">${(()=>{const pactado=Number((reservas.find(r=>Number(r.precioVenta)>0)||{}).precioVenta||0);const mc=pactado||Number(v.precio||v.precioA||0);return mc?fmtD(mc):'—';})()}</td>
             <td style="color:var(--amber);font-weight:600">${montoReservado>0?fmtD(montoReservado):'—'}</td>
             <td>${vendedorTxt}</td>
+            ${puedeDevolverFlotante()?`<td onclick="event.stopPropagation()">${reservas.length?`<button class="btn btn-sm" style="color:var(--red);border-color:var(--red);white-space:nowrap" onclick="event.stopPropagation();devolverReservaDesdeCuadro('${v.id}','${v._origen}')" title="El cliente desistió: registrar el reembolso"><i class="ti ti-arrow-back-up"></i> Devolver</button>`:''}</td>`:''}
           </tr>`;
         }).join('')}</tbody>
-        <tfoot><tr style="background:var(--surface2);font-weight:800"><td colspan="3" style="text-align:right">TOTAL RESERVADO:</td><td style="color:var(--amber)">${fmtD(totalReservado)}</td><td></td></tr></tfoot>
+        <tfoot><tr style="background:var(--surface2);font-weight:800"><td colspan="3" style="text-align:right">TOTAL RESERVADO:</td><td style="color:var(--amber)">${fmtD(totalReservado)}</td><td></td>${puedeDevolverFlotante()?'<td></td>':''}</tr></tfoot>
       </table>`:`<div class="empty" style="padding:1.5rem"><i class="ti ti-bookmark-off"></i><p>Sin vehículos reservados</p></div>`}
     </div>
   </div>`;
@@ -12572,6 +12623,19 @@ async function anularVentaCompletada(id){
 // - Se registra una Salida en Cash in Hand en la fecha de la devolución, con hasta 3 formas
 //   (Cash de Caja fuerte / Cash Julio M, o Transferencia/Depósito desde un banco → hoja Bancos).
 // - El vehículo deja de estar reservado (vuelve a Disponible si no le quedan otras reservas).
+// Desde el cuadro de Vehículos Reservados: el cliente desistió → mismo flujo de devolución
+// (registra de dónde sale el reembolso: Caja fuerte, Fondo JM o banco).
+function devolverReservaDesdeCuadro(vid,origen){
+  const lista=origen==='consig'?(contData.consignacion||[]):vehiculos;
+  const veh=lista.find(x=>x.id===vid);const res=(veh&&veh.reservas)||[];
+  if(!res.length){alert('Este vehículo no tiene reservas registradas.');return;}
+  let idx=0;
+  if(res.length>1){
+    const r=prompt(`Este vehículo tiene ${res.length} reservas. ¿Cuál cliente desistió? (escribí el número)\n\n`+res.map((x,i)=>`${i+1}) ${x.cliente||'—'} — ${fmtD(x.monto||0)} (recibo ${x.recibo||'—'})`).join('\n'),'1');
+    if(r===null)return;idx=parseInt(r,10)-1;if(!(idx>=0&&idx<res.length)){alert('Número no válido.');return;}
+  }
+  devolverReservaLP(vid,idx,origen);
+}
 function devolverReservaLP(vid,idx,origen){
   const lista=origen==='consig'?(contData.consignacion||[]):vehiculos;
   const veh=lista.find(x=>x.id===vid);
