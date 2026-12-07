@@ -2055,7 +2055,7 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
 
     <div class="form-row">
       <div class="form-group"><label>Procedencia</label>
-        <select id="mv-procedencia"><option value="">-- Seleccionar --</option><option value="Grupo Q">Grupo Q</option><option value="Deshon">Deshon</option><option value="Local">Local</option><option value="Particular">Particular</option><option value="Importado">Importado</option></select>
+        <select id="mv-procedencia"><option value="">-- Seleccionar --</option><option value="Grupo Q">Grupo Q</option><option value="Deshon">Deshon</option><option value="El Chele">El Chele</option><option value="Excel">Excel</option><option value="Casa Pellas">Casa Pellas</option><option value="Local">Local</option><option value="Particular">Particular</option><option value="Importado">Importado</option></select>
       </div>
     </div>
     <div class="form-group"><label>Observaciones</label><textarea id="mv-obs" placeholder="Accesorios, condición…"></textarea></div>
@@ -3432,6 +3432,16 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
     <div class="form-row">
       <div class="form-group"><label>Marca</label><input id="mcompra-marca" placeholder="Toyota, Honda…"></div>
       <div class="form-group"><label>Modelo</label><input id="mcompra-modelo" placeholder="Hilux, Corolla…"></div>
+      <div class="form-group"><label>No. de placa</label><input id="mcompra-placa" placeholder="Ej. M 123 456" style="text-transform:uppercase"></div>
+    </div>
+    <div style="background:#FFF4E6;border:1px solid #FFD8A8;border-radius:var(--radius);padding:.55rem .75rem;margin-bottom:.75rem">
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#D9480F;cursor:pointer;margin:0"><input type="checkbox" id="mcompra-comext-chk" style="width:15px;height:15px" onchange="document.getElementById('mcompra-comext-box').style.display=this.checked?'':'none'"> 💼 Lleva comisión de compra externa</label>
+      <div id="mcompra-comext-box" style="display:none;margin-top:.5rem">
+        <div class="form-row" style="margin-bottom:0">
+          <div class="form-group" style="margin:0"><label>¿A quién?</label><select id="mcompra-comext-a"><option>Casa Pellas</option><option>Excel</option><option>El Chele</option><option>Local</option></select></div>
+          <div class="form-group" style="margin:0"><label>Monto de la comisión (USD)</label><input class="calc-input" id="mcompra-comext-monto" type="text" inputmode="decimal" placeholder="0.00"></div>
+        </div>
+      </div>
     </div>
     <div class="form-row">
       <div class="form-group"><label>Año</label><input class="calc-input" id="mcompra-anio" type="text" inputmode="decimal" placeholder="2022"></div>
@@ -26019,7 +26029,7 @@ function renderCompras(){
     <td><span class="badge badge-${comp.comprador==='Norvin'?'blue':comp.comprador==='Gerencia'?'green':'purple'}">${comp.comprador}</span></td>
     <td><span class="badge badge-${comp.tipo==='Canje'?'amber':'blue'}" style="font-size:10px">${comp.tipo||'Directa'}</span></td>
     <td><span class="badge badge-gray" style="font-size:10px">${comp.origen||'—'}</span></td>
-    <td><b>${comp.marca||'—'}</b></td><td>${comp.modelo||'—'}</td>
+    <td><b>${comp.marca||'—'}</b>${comp.comisionExterna?`<div><span class="badge" style="background:#FFF4E6;color:#D9480F;font-size:9.5px" title="Lleva comisión de compra externa">💼 Com. ext.: ${comp.comisionExterna.a}${Number(comp.comisionExterna.monto)>0?' '+fmtD(comp.comisionExterna.monto):''}</span></div>`:''}</td><td>${comp.modelo||'—'}${comp.placa?`<div style="font-size:10.5px;color:var(--text3)">${comp.placa}</div>`:''}</td>
     <td style="text-align:center">${comp.anio||'—'}</td>
     <td style="text-align:right;font-size:11px;white-space:nowrap">${comp.km!=null&&String(comp.km).trim()!==''?Number(String(comp.km).replace(/,/g,'')).toLocaleString('en-US'):'—'}</td>
     <td style="text-align:center;font-size:11px">${comp.trans||'—'}</td>
@@ -26095,10 +26105,13 @@ function abrirModalCompra(id){
   const comp=id?comprasData.find(c=>c.id===id):null;
   document.getElementById('mcompra-id').value=id||'';
   document.getElementById('mcompra-title').textContent=id?'Editar solicitud':'Nueva solicitud';
-  ['comprador','fecha','tipo','origen','marca','modelo','anio','trans','estado','km','precio','color','obs','duenio','telefono','cedula','primercontacto','antecedentes','prenda','bancogravamen','profesion','estcivil'].forEach(f=>{
+  ['comprador','fecha','tipo','origen','marca','modelo','placa','anio','trans','estado','km','precio','color','obs','duenio','telefono','cedula','primercontacto','antecedentes','prenda','bancogravamen','profesion','estcivil'].forEach(f=>{
     const el=document.getElementById('mcompra-'+f);if(el)el.value=comp?comp[f]||'':'';
   });
   if(!comp)document.getElementById('mcompra-trans').value='AT';
+  {const ce=comp&&comp.comisionExterna;const ck=document.getElementById('mcompra-comext-chk');
+   if(ck){ck.checked=!!ce;document.getElementById('mcompra-comext-box').style.display=ce?'':'none';
+     document.getElementById('mcompra-comext-a').value=ce?ce.a:'Casa Pellas';document.getElementById('mcompra-comext-monto').value=ce&&Number(ce.monto)>0?Number(ce.monto).toFixed(2):'';}}
   {const se=document.getElementById('mcompra-estado');[...se.querySelectorAll('option[data-viejo]')].forEach(o=>o.remove());
    const ev=comp?String(comp.estado||''):'';
    if(ev&&![...se.options].some(o=>o.value===ev)){const o=document.createElement('option');o.value=ev;o.textContent=String(ev).padStart(2,'0')+'-10';o.dataset.viejo='1';se.insertBefore(o,se.firstChild);}
@@ -26164,8 +26177,9 @@ async function guardarCompra(){
   const id=document.getElementById('mcompra-id').value||uid();
   const existing=(contData.compras||[]).find(c=>c.id===id);
   const obj={id,aprobado:existing?.aprobado||false,creadoPor:existing?.creadoPor||getNombreUsuario(),fechaCreacion:existing?.fechaCreacion||hoyLocal()};
-  ['comprador','fecha','tipo','origen','marca','modelo','anio','trans','estado','km','precio','color','obs','duenio','telefono','cedula','primercontacto','antecedentes','prenda','bancogravamen','cita','profesion','estcivil'].forEach(f=>{const el=document.getElementById('mcompra-'+f);if(el)obj[f]=el.value;});
+  ['comprador','fecha','tipo','origen','marca','modelo','placa','anio','trans','estado','km','precio','color','obs','duenio','telefono','cedula','primercontacto','antecedentes','prenda','bancogravamen','cita','profesion','estcivil'].forEach(f=>{const el=document.getElementById('mcompra-'+f);if(el)obj[f]=el.value;});
   if(!alertaSiFueraDeMes(obj.fecha,'compra'))return;
+  obj.comisionExterna=document.getElementById('mcompra-comext-chk')?.checked?{a:document.getElementById('mcompra-comext-a').value,monto:Number((parseFloat(document.getElementById('mcompra-comext-monto').value)||0).toFixed(2))}:null;
   obj.atendido=document.getElementById('mcompra-atendido')?.checked||false;
   obj.perdida=document.getElementById('mcompra-perdida')?.checked||false;
   obj.estadop=obj.perdida?'Perdida':(existing?.estadop==='Cerrada'?'Cerrada':'Activa');
@@ -32261,7 +32275,7 @@ function renderComprasProcedenciaBox(){
   if(!box)return;
   if(window._compProcMes===undefined)window._compProcMes=mesActualLocal();
   const mes=window._compProcMes; // '' = todo el historial
-  const orden=['Grupo Q','Deshon','Local','Particular','Importado'];
+  const orden=['Grupo Q','Deshon','El Chele','Excel','Casa Pellas','Local','Particular','Importado'];
   const cuenta={};let total=0;
   // Vehículos comprados (ficha de Inventario) según su fecha de compra
   (vehiculos||[]).forEach(v=>{
