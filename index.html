@@ -8342,13 +8342,14 @@ function imprimirReservadosLP(){
     @media print{@page{margin:10mm}}
     </style></head><body>
     ${encabezadoNicautoHTML('Vehículos Reservados','Al '+fechaStr)}
-    <table><thead><tr><th>#</th><th>Vehículo</th><th>Placa</th><th>Origen</th><th>Cliente</th><th>Vendedor</th><th class="num">Monto cierre</th><th class="num">Monto reservado</th></tr></thead>
+    <table><thead><tr><th>#</th><th>Vehículo</th><th>Placa</th><th>Origen</th><th>Cliente</th><th>Vendedor</th><th>Aviso</th><th class="num">Monto cierre</th><th class="num">Monto reservado</th></tr></thead>
     <tbody>${filas.map((f,i)=>`<tr>
       <td>${i+1}</td><td><b>${f.v.marca||''} ${f.v.modelo||''}</b> ${f.v.anio||''}</td><td>${f.v.placa||'—'}</td>
       <td>${f.v._origen==='consig'?'Consignación':'Propio'}</td><td>${f.cliente||'—'}</td><td>${f.vendedorTxt}</td>
+      <td>${(()=>{const p=reservaPlazoInfo(f.v);return p?`<span style="font-weight:700;color:${p.color}">${p.rojo?'🔴 ':''}${p.txt}</span><div style="font-size:10px;color:#868E96">${p.credito?'Crédito 10 días':'Contado 3 días'} · vence ${p.venceStr.split('-').reverse().join('/')}</div>`:'—';})()}</td>
       <td class="num">${f.montoCierre?fmtD(f.montoCierre):'—'}</td><td class="num">${f.montoReservado?fmtD(f.montoReservado):'—'}</td>
     </tr>`).join('')}</tbody>
-    <tfoot><tr><td colspan="7" style="text-align:right">TOTAL RESERVADO:</td><td class="num">${fmtD(total)}</td></tr></tfoot></table>
+    <tfoot><tr><td colspan="8" style="text-align:right">TOTAL RESERVADO:</td><td class="num">${fmtD(total)}</td></tr></tfoot></table>
     <div class="pie">Impreso el ${fechaStr} a las ${horaStr} por ${getNombreUsuario()}</div>
   </body></html>`;
   const win=window.open('','_blank');
@@ -8359,10 +8360,10 @@ function imprimirReservadosLP(){
 async function exportExcelReservadosLP(){
   const filas=datosReservadosLP();
   if(!filas.length){alert('No hay vehículos reservados para exportar.');return;}
-  const rows=[['#','Vehículo','Placa','Origen','Cliente','Vendedor','Monto cierre (USD)','Monto reservado (USD)']];
-  filas.forEach((f,i)=>rows.push([i+1,`${f.v.marca||''} ${f.v.modelo||''} ${f.v.anio||''}`.trim(),f.v.placa||'',
-    f.v._origen==='consig'?'Consignación':'Propio',f.cliente||'',f.vendedorTxt,f.montoCierre||'',f.montoReservado||'']));
-  rows.push(['','','','','','TOTAL RESERVADO','',filas.reduce((s,f)=>s+f.montoReservado,0)]);
+  const rows=[['#','Vehículo','Placa','Origen','Cliente','Vendedor','Aviso','Monto cierre (USD)','Monto reservado (USD)']];
+  filas.forEach((f,i)=>{const p=reservaPlazoInfo(f.v);rows.push([i+1,`${f.v.marca||''} ${f.v.modelo||''} ${f.v.anio||''}`.trim(),f.v.placa||'',
+    f.v._origen==='consig'?'Consignación':'Propio',f.cliente||'',f.vendedorTxt,p?p.txt+' (vence '+p.venceStr+')':'',f.montoCierre||'',f.montoReservado||'']);});
+  rows.push(['','','','','','','TOTAL RESERVADO','',filas.reduce((s,f)=>s+f.montoReservado,0)]);
   await exportarExcelConFormato(rows,'reservados_nicauto','Reservados','Vehículos Reservados');
 }
 // Cuadro de Reservas flotantes: anticipos cuyo carro se vendió a otro comprador y quedaron
@@ -8434,6 +8435,23 @@ function renderFlotantesBoxLP(){
     <div style="font-size:10.5px;color:var(--text3);padding:.4rem .9rem .7rem">Anticipos de clientes cuyo carro se vendió a otro. Se cancelan en Contable › Cuentas › Reservas flotantes al reembolsar o pasar a otro vehículo.</div>
   </div>`;
 }
+// Plazo de la reserva desde su fecha: Crédito bancario 10 días calendario, Contado 3 días.
+function reservaPlazoInfo(v){
+  const r=(v.reservas||[])[0];if(!r||!r.fecha)return null;
+  const credito=String(r.condicion||'').toLowerCase().startsWith('cr');
+  const plazo=credito?10:3;
+  const ini=new Date(r.fecha+'T12:00:00');const vence=new Date(ini);vence.setDate(vence.getDate()+plazo);
+  const hoy=new Date(hoyLocal()+'T12:00:00');
+  const faltan=Math.round((vence-hoy)/86400000);
+  const venceStr=vence.toISOString().slice(0,10);
+  const txt=faltan<0?`Vencida hace ${-faltan} día${faltan===-1?'':'s'}`:faltan===0?'Vence HOY':`Faltan ${faltan} día${faltan===1?'':'s'}`;
+  const rojo=faltan<=1;
+  return{plazo,credito,faltan,venceStr,txt,rojo,color:rojo?'#E03131':faltan<=3?'#E67700':'#2F9E44'};
+}
+function reservaPlazoBadge(v){
+  const p=reservaPlazoInfo(v);if(!p)return'—';
+  return`<span style="display:inline-block;padding:2px 7px;border-radius:10px;font-weight:700;font-size:11px;white-space:nowrap;background:${p.rojo?'#FFE3E3':p.faltan<=3?'#FFF3BF':'#D3F9D8'};color:${p.color}" title="${p.credito?'Crédito bancario: 10 días':'Contado: 3 días'} · vence ${p.venceStr}">${p.rojo?'🔴 ':''}${p.txt}</span>`;
+}
 function renderReservadosBoxLP(){
   try{renderFlotantesBoxLP();}catch(e){console.warn('flotantes',e);}
   const el=document.getElementById('lp-reservados-box');
@@ -8451,7 +8469,7 @@ function renderReservadosBoxLP(){
     </div>
     <div style="max-height:280px;overflow-y:auto">
       ${reservados.length?`<table class="tbl" style="font-size:12px">
-        <thead><tr><th>Vehículo</th><th>Estado</th><th>Monto cierre</th><th>Monto reservado</th><th>Vendedor</th>${puedeDevolverFlotante()?'<th></th>':''}</tr></thead>
+        <thead><tr><th>Vehículo</th><th>Estado</th><th>Monto cierre</th><th>Monto reservado</th><th>Vendedor</th><th>Aviso</th>${puedeDevolverFlotante()?'<th></th>':''}</tr></thead>
         <tbody>${reservados.map(v=>{
           const reservas=v.reservas||[];
           const principal=reservas[0];
@@ -8468,10 +8486,11 @@ function renderReservadosBoxLP(){
             <td style="color:var(--green);font-weight:600">${(()=>{const pactado=Number((reservas.find(r=>Number(r.precioVenta)>0)||{}).precioVenta||0);const mc=pactado||Number(v.precio||v.precioA||0);return mc?fmtD(mc):'—';})()}</td>
             <td style="color:var(--amber);font-weight:600">${montoReservado>0?fmtD(montoReservado):'—'}</td>
             <td>${vendedorTxt}</td>
+            <td>${reservaPlazoBadge(v)}</td>
             ${puedeDevolverFlotante()?`<td onclick="event.stopPropagation()">${reservas.length?`<button class="btn btn-sm" style="color:var(--red);border-color:var(--red);white-space:nowrap" onclick="event.stopPropagation();devolverReservaDesdeCuadro('${v.id}','${v._origen}')" title="El cliente desistió: registrar el reembolso"><i class="ti ti-arrow-back-up"></i> Devolver</button>`:''}</td>`:''}
           </tr>`;
         }).join('')}</tbody>
-        <tfoot><tr style="background:var(--surface2);font-weight:800"><td colspan="3" style="text-align:right">TOTAL RESERVADO:</td><td style="color:var(--amber)">${fmtD(totalReservado)}</td><td></td>${puedeDevolverFlotante()?'<td></td>':''}</tr></tfoot>
+        <tfoot><tr style="background:var(--surface2);font-weight:800"><td colspan="3" style="text-align:right">TOTAL RESERVADO:</td><td style="color:var(--amber)">${fmtD(totalReservado)}</td><td></td><td></td>${puedeDevolverFlotante()?'<td></td>':''}</tr></tfoot>
       </table>`:`<div class="empty" style="padding:1.5rem"><i class="ti ti-bookmark-off"></i><p>Sin vehículos reservados</p></div>`}
     </div>
   </div>`;
@@ -22065,12 +22084,12 @@ function abrirReciboCompra(vid){
       <div style="text-align:center">
         <div style="height:50px"></div>
         <div style="border-top:1px solid #333;padding-top:.5rem;font-size:11px;font-weight:700">ENTREGUÉ CONFORME</div>
-        <div style="font-size:11px;color:#555">${v.nombrecomprador||'Vendedor'}</div>
+        <div style="font-size:11px;color:#555">NICAUTO${v.agentecompra?' — '+v.agentecompra:''}</div>
       </div>
       <div style="text-align:center">
         <div style="height:50px"></div>
         <div style="border-top:1px solid #333;padding-top:.5rem;font-size:11px;font-weight:700">RECIBÍ CONFORME</div>
-        <div style="font-size:11px;color:#555">NICAUTO${v.agentecompra?' — '+v.agentecompra:''}</div>
+        <div style="font-size:11px;color:#555">${v.nombrecomprador||'Cliente'}</div>
       </div>
     </div>
   </div>`;
