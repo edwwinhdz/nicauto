@@ -22735,11 +22735,25 @@ function renderRollEnvivos(){
           ${(()=>{const rm=(contData.rollMaterial||{})[fechaStr]||{};const vs=rm.vehs||[];
             return `<div style="font-size:10px;color:var(--text2);margin:6px 0 2px">📸 Fotografiados / material</div>`+[0,1,2].map(n=>{const sel=vs[n]||'';const opts=vehsMat.includes(sel)||!sel?vehsMat:[sel,...vehsMat];
               return `<select onchange="guardarRollMaterial('${fechaStr}',${n},this.value)" style="width:100%;padding:4px;font-size:10px;margin-bottom:3px"><option value="">— Vehículo ${n+1} —</option>${opts.map(x=>`<option value="${x.replace(/"/g,'&quot;')}" ${sel===x?'selected':''}>${x}</option>`).join('')}</select>`;}).join('')
-            +`<input type="text" value="${(rm.nota||'').replace(/"/g,'&quot;')}" placeholder="Trabajo realizado…" onchange="guardarRollMaterial('${fechaStr}','nota',this.value)" style="width:100%;padding:4px;font-size:10px;border:1px solid var(--border);border-radius:6px">`;})()}
+            +`<input type="text" value="${(rm.nota||'').replace(/"/g,'&quot;')}" placeholder="Trabajo realizado…" onchange="guardarRollMaterial('${fechaStr}','nota',this.value)" style="width:100%;padding:4px;font-size:10px;border:1px solid var(--border);border-radius:6px">`
+            +`<button class="btn btn-sm" style="width:100%;margin-top:4px;justify-content:center;font-size:10px" onclick="imprimirRollDia('${fechaStr}','${nombre}')"><i class="ti ti-printer"></i> Imprimir día</button>`;})()}
         </div>`;
       }).join('')}
     </div>
   </div>`;
+}
+function imprimirRollDia(fechaStr,nombreDia){
+  const rm=(contData.rollMaterial||{})[fechaStr]||{};
+  const vend=(contData.rollEnvivos||{})[fechaStr]||'—';
+  const vehs=(rm.vehs||[]).filter(Boolean);
+  const [y,m,d]=fechaStr.split('-');
+  const esc=t=>String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const w=window.open('','_blank');if(!w){alert('Permití las ventanas emergentes para imprimir.');return;}
+  w.document.write(`<!DOCTYPE html><html><head><title>Trabajo del día ${d}/${m}/${y}</title><style>body{font-family:Arial,sans-serif;padding:1.2rem;font-size:13px}table{border-collapse:collapse;width:100%;margin-top:6px}td,th{border:1px solid #ccc;padding:6px 8px;text-align:left}th{background:#f1f3f5;width:220px}</style></head><body>${encabezadoNicautoHTML('Marketing — Trabajo del día',nombreDia+' '+d+'/'+m+'/'+y)}
+  <table><tr><th>En vivo asignado a</th><td>${esc(vend)}</td></tr>
+  <tr><th>Vehículos fotografiados / material</th><td>${vehs.length?vehs.map((v,i)=>(i+1)+'. '+esc(v)).join('<br>'):'—'}</td></tr>
+  <tr><th>Trabajo realizado</th><td>${esc(rm.nota)||'—'}</td></tr></table></body></html>`);
+  w.document.close();w.onload=()=>{w.focus();w.print();};
 }
 async function guardarRollMaterial(fechaStr,campo,valor){
   contData.rollMaterial=contData.rollMaterial||{};
