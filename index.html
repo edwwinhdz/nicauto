@@ -442,7 +442,6 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
     <button class="ai-toggle" id="btn-entrar-como" onclick="abrirEntrarComoUsuario()" style="display:none" title="Entrar como otro usuario para hacer pruebas (con código maestro)"><i class="ti ti-user-shield"></i>Entrar como</button>
     <button class="ai-toggle" id="btn-bloqueo-sistema" onclick="toggleBloqueoSistema()" style="display:none" title="Bloquear el acceso de todos menos vos (para hacer cambios delicados)"><i class="ti ti-lock-open"></i>Bloquear sistema</button>
     <button class="ai-toggle" onclick="imprimirModulo()" title="Imprimir este módulo"><i class="ti ti-printer"></i>Imprimir</button>
-    <button class="ai-toggle" id="btn-asistente" style="display:none" onclick="abrirAsistente()" title="Asistente: preguntá precios, márgenes, saldos, ventas, compras, gastos… escribiendo o por voz"><i class="ti ti-robot"></i>Asistente</button>
     <button class="ai-toggle" id="btn-precio-voz" style="display:none" onclick="precioPorVoz()" title="Decí el vehículo (ej. «Hilux 2018» o la placa) y el sistema te dice el Precio Lista A en voz alta"><i class="ti ti-microphone"></i>Precio por voz</button>
     <button class="ai-toggle" id="ai-toggle-btn" onclick="toggleAI()"><i class="ti ti-sparkles"></i>Copilot IA</button>
     <button class="ai-toggle" onclick="cerrarSesion()" style="border-color:rgba(255,255,255,.3)"><i class="ti ti-logout"></i>Salir</button>
@@ -1683,10 +1682,12 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
     <h2 class="section-title"><i class="ti ti-speakerphone"></i> Marketing — Vehículos para Publicar</h2>
     <div style="display:flex;gap:8px">
       <button class="btn" onclick="exportExcelMarketing()"><i class="ti ti-download"></i>Excel</button>
+      <button class="btn" onclick="abrirImprimirMarketing()"><i class="ti ti-printer"></i>Imprimir</button>
     </div>
   </div>
   <p style="font-size:12px;color:var(--text2);margin-bottom:1rem"><i class="ti ti-info-circle"></i> Los vehículos que Taller termina aparecen acá solos (propios y consignación), en el orden en que van quedando listos — el primero en entrar es el primero en la lista. Marcá "Publicado" cuando ya lo subiste a las redes.</p>
   <div id="mkt-resumen"></div>
+  <div id="mkt-tablero"></div>
   <div id="mkt-roll-envivos"></div>
   <div class="toolbar">
     <div class="search-wrap"><i class="ti ti-search"></i><input type="text" id="mkt-q" placeholder="Marca, modelo, placa…" oninput="renderMarketing()"></div>
@@ -4245,6 +4246,13 @@ function mergeContableArrays(remoto,local,base3v){
     // esa sesión estaba abierta desde antes, borraba sin querer los carros que otro acababa de
     // ingresar (así se perdió el Elantra 2017 de Carlos Reyes). Ahora se combinan por id y solo
     // se quitan los que alguien borró de verdad (lista consignacionBorrados).
+    // Material de Marketing por día: se combina por fecha y manda el más reciente (ts),
+    // así una sesión vieja no borra lo que Denis acaba de anotar.
+    if(clave==='rollMaterial'&&valRemoto&&typeof valRemoto==='object'){
+      const r={...(valLocal||{})};
+      Object.keys(valRemoto).forEach(f=>{const a=valRemoto[f],b=r[f];if(!b||((a&&a.ts)||0)>((b&&b.ts)||0))r[f]=a;});
+      resultado[clave]=r;return;
+    }
     if(clave==='consignacion'&&Array.isArray(valLocal)){
       // Si el mismo id aparece en ambos lados, manda el local (puede venir marcado como restaurado).
       const mapaB=new Map();
@@ -5592,7 +5600,6 @@ function aplicarModoAcceso(){
   if(btnEntrarComo)btnEntrarComo.style.display=MODO==='admin'?'inline-flex':'none';
   const btnVoz=document.getElementById('btn-precio-voz');
   if(btnVoz)btnVoz.style.display=vozAutorizado()?'inline-flex':'none';
-  {const ba=document.getElementById('btn-asistente');if(ba)ba.style.display=asisAutorizado()?'inline-flex':'none';}
 
   if(MODO==='vendedor'){
     document.querySelectorAll('.nav-btn').forEach(b=>b.style.display='none');
@@ -16883,262 +16890,6 @@ function precioPorVoz(){
 }
 try{if(window.speechSynthesis)speechSynthesis.getVoices();}catch(e){}
 
-// ======================== 🤖 ASISTENTE DE CONSULTAS (sin IA, lee el sistema) ========================
-// Se pregunta escribiendo o por voz con frases fijas; responde con los datos reales del sistema.
-function asisAutorizado(){return['admin','gerente1','gerente2','coordinador'].includes(MODO);}
-const ASIS_COMISION=200;
-const ASIS_MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-const ASIS_FRASES=[
-  ['🚗 Carros (diga marca, modelo y año)',[
-    ['Último precio de Toyota Hilux 2025','Precio B + $200 de comisión = cuánto le queda'],
-    ['A qué precio vendo Kia Sportage 2023 para ganar 1200','Precio necesario para esa ganancia'],
-    ['Precio de Mitsubishi Outlander 2016','Precio A y B con su margen'],
-    ['Costo total de Suzuki XL7 2022','Compra + reparaciones + $200'],
-    ['Kilometraje de Toyota Yaris 2024',''],
-    ['Está prendado el Suzuki APV 2025',''],
-    ['A qué precio se compró Kia Rio 2015','Busca en la base de compras']]],
-  ['🛒 Compras',[
-    ['Compras de Grupo Q en noviembre','También Excel, El Chele, Casa Pellas…'],
-    ['Compras por procedencia este mes',''],
-    ['Compras por comprador diciembre',''],
-    ['Cuándo se compró supershine','Lijas, llantas, aceite…']]],
-  ['💰 Dinero',[
-    ['Saldo en bancos',''],['Saldo en caja',''],['Caja operativa',''],['Cuánto tengo en total','']]],
-  ['📊 Contabilidad',[
-    ['Cuánto llevo en Legal en diciembre','Cualquier cuenta del ER'],
-    ['ER del mes','Todas las cuentas'],
-    ['Gastos de noviembre',''],
-    ['Rendición actual',''],
-    ['Recibos de caja del 5 de diciembre','También: hoy, ayer, 05/12']]],
-  ['🤝 Ventas y cuentas',[
-    ['Ventas por vendedor noviembre',''],['Reservas',''],['Cuentas por cobrar de Erick','']]]
-];
-function asisN(t){return vozNorm(t);}
-function asisPeriodo(t){
-  const n=asisN(t);const hoy=hoyLocal();const y0=Number(hoy.slice(0,4));
-  const fin=(y,m)=>{const d=new Date(y,m,0).getDate();return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;};
-  if(/\b(este|del|en el|todo el) ano\b|\banual\b/.test(n))return{desde:y0+'-01-01',hasta:hoy,label:'año '+y0};
-  if(/\bmes pasado\b/.test(n)){const d=new Date(hoy+'T12:00:00');d.setMonth(d.getMonth()-1);const y=d.getFullYear(),m=d.getMonth()+1;return{desde:`${y}-${String(m).padStart(2,'0')}-01`,hasta:fin(y,m),label:ASIS_MESES[m-1]+' '+y};}
-  for(let i=0;i<12;i++){
-    const re=new RegExp('\\b'+ASIS_MESES[i]+'(?:\\s+(?:de\\s+|del\\s+)?(20\\d\\d))?\\b');const mm=n.match(re);
-    if(mm){let y=mm[1]?Number(mm[1]):y0;if(!mm[1]&&`${y}-${String(i+1).padStart(2,'0')}`>hoy.slice(0,7))y--;
-      return{desde:`${y}-${String(i+1).padStart(2,'0')}-01`,hasta:fin(y,i+1),label:ASIS_MESES[i]+' '+y};}
-  }
-  const m=Number(hoy.slice(5,7));return{desde:hoy.slice(0,8)+'01',hasta:fin(y0,m),label:ASIS_MESES[m-1]+' '+y0+' (mes actual)'};
-}
-function asisFecha(t){
-  const n=asisN(t);const hoy=hoyLocal();
-  if(/\bayer\b/.test(n)){const d=new Date(hoy+'T12:00:00');d.setDate(d.getDate()-1);return d.toISOString().slice(0,10);}
-  if(/\bhoy\b/.test(n))return hoy;
-  let m=String(t).match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
-  if(m){let y=m[3]?Number(m[3]):Number(hoy.slice(0,4));if(y<100)y+=2000;return `${y}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;}
-  for(let i=0;i<12;i++){const mm=n.match(new RegExp('\\b(\\d{1,2})\\s+(?:de\\s+)?'+ASIS_MESES[i]+'(?:\\s+(?:de\\s+)?(20\\d\\d))?'));
-    if(mm){const y=mm[2]?Number(mm[2]):Number(hoy.slice(0,4));return `${y}-${String(i+1).padStart(2,'0')}-${String(mm[1]).padStart(2,'0')}`;}}
-  return hoy;
-}
-function asisMonto(t){const n=asisN(t);const m=n.match(/(?:ganar|ganancia de|me deje|quede|dejar)\s+(\d+(?:\s?\d{3})?)(\s+mil)?/)||n.match(/(\d{3,6})\s*(?:dolares)?\s*$/);if(!m)return null;let v=Number(m[1].replace(/\s/g,''));if(m[2])v*=1000;return v>0?v:null;}
-// Busca el carro (inventario no vendido + consignación). Quita las palabras de la pregunta antes.
-function asisCarros(t,quitar){
-  let f=asisN(t);(quitar||[]).forEach(q=>{f=f.replace(new RegExp('\\b'+q+'\\b','g'),' ');});
-  f=f.replace(/\b(\d{2})\b/g,(m0,d)=>{const n=Number(d);return n>=0&&n<=40?String(2000+n):m0;}); // "hilux 25" → 2025
-  return vozBuscar(f);
-}
-function asisCostoTotal(x){const v=x.v;const base=x.origen?Number(v.preciopactado||0):Number(v.costo||0);
-  const reps=x.origen?0:(v.reparaciones||[]).reduce((s,r)=>s+Number(r.costo||0),0);return{base,reps,com:ASIS_COMISION,total:base+reps+ASIS_COMISION,nReps:(v.reparaciones||[]).length};}
-function asisNomVeh(v){const tc=s=>String(s||'').trim();return `${tc(v.marca)} ${tc(v.modelo)} ${v.anio||''}`.replace(/\s+/g,' ').trim()+(v.placa?' — '+v.placa:'');}
-const asisTb=(head,rows,foot)=>`<table class="tbl" style="font-size:12.5px;margin-top:.4rem"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')||`<tr><td colspan="${head.length}" style="text-align:center;color:var(--text3)">Sin datos</td></tr>`}</tbody>${foot?`<tfoot><tr style="font-weight:800;background:var(--surface2)">${foot}</tr></tfoot>`:''}</table>`;
-const asisPct=(g,p)=>p>0?(g/p*100).toFixed(1)+'%':'—';
-const asisColor=(g,p)=>p>0&&g/p<0.04?'var(--red)':'var(--green)';
-function asisSinCarro(t){return{html:`<p>No encontré ese carro en el inventario disponible. Decí <b>marca, modelo y año</b> (ej. "Toyota Hilux 2025").</p>`,voz:'No encontré ese carro en el inventario disponible.'};}
-
-// ---------- Respuestas por consulta ----------
-const ASIS_CONSULTAS=[
- {re:/(a que precio|cuanto) se compro|precio de compra (del|de la|de)|base de compras/,fn:t=>{
-   let f=asisN(t).replace(/a que precio se compro|cuanto se compro|precio de compra|base de compras|del|de la|el|la|de/g,' ');
-   f=f.replace(/\b(\d{2})\b/g,(m0,d)=>String(2000+Number(d)));
-   const toks=f.split(' ').filter(w=>w.length>=2);const anio=(toks.find(w=>/^(19|20)\d\d$/.test(w))||'');const pal=toks.filter(w=>!/^\d+$/.test(w));
-   if(!pal.length)return{html:'<p>Decí marca, modelo y año (ej. "A qué precio se compró Kia Rio 2015").</p>',voz:'Decí marca, modelo y año.'};
-   const base=obtenerBaseCompletaConsulta();
-   const res=base.filter(r=>{const h=asisN(r.marca+' '+r.modelo);return pal.every(w=>h.split(' ').includes(w)||h.replace(/ /g,'').includes(w))&&(!anio||String(r.anio||'').trim()===anio);});
-   if(!res.length)return{html:'<p>No encontré compras de ese carro en la base de compras.</p>',voz:'No encontré compras de ese carro.'};
-   const prom=res.reduce((s,r)=>s+Number(r.precio||0),0)/res.length;
-   const orig=r=>r.origen==='consig'?'🤝 Consig.':r.origen==='sistema'?'🚗 Sistema':'📊 Excel';
-   return{html:`<h4>Compras de ${pal.join(' ')} ${anio} — ${res.length} encontrada${res.length===1?'':'s'}</h4>`+asisTb(['Origen','Vehículo','Fecha','Km','Precio compra','Precio venta'],res.map(r=>`<tr><td>${orig(r)}</td><td>${r.marca} ${r.modelo} ${r.anio||''}</td><td>${r.fecha||'—'}</td><td>${r.km!=null&&r.km!==''?Number(r.km).toLocaleString():'—'}</td><td style="text-align:right;font-weight:700">${fmtD(r.precio)}</td><td style="text-align:right">${r.precioVenta?fmtD(r.precioVenta):'—'}</td></tr>`),
-     `<td colspan="4">PROMEDIO DE COMPRA</td><td style="text-align:right">${fmtD(prom)}</td><td></td>`),
-     voz:res.length===1?`Se compró en ${Math.round(res[0].precio)} dólares.`:`Encontré ${res.length} compras. El promedio de compra es ${Math.round(prom)} dólares.`};}},
- {re:/(a que precio|en cuanto) (lo )?vendo|para (ganar|que me deje)|para dejar/,fn:t=>{
-   const ganar=asisMonto(t);const cs=asisCarros(t,['a','que','precio','en','cuanto','lo','vendo','vender','para','ganar','que','me','deje','dejar','quede','mil','dolares',String(ganar||'x')]);
-   if(!cs.length)return asisSinCarro(t);if(!ganar)return{html:'<p>Decí cuánto querés ganar (ej. "…para ganar 1200").</p>',voz:'Decí cuánto querés ganar.'};
-   const rows=cs.map(x=>{const c=asisCostoTotal(x);const p=c.total+ganar;return`<tr><td>${asisNomVeh(x.v)}</td><td style="text-align:right">${fmtD(c.total)}</td><td style="text-align:right">${fmtD(ganar)}</td><td style="text-align:right;font-weight:800;color:var(--blue)">${fmtD(p)}</td><td style="text-align:right">${x.precio?fmtD(x.precio):'—'}</td><td style="text-align:right">${x.v.precioB?fmtD(x.v.precioB):'—'}</td></tr>`;});
-   const c0=asisCostoTotal(cs[0]);
-   return{html:`<h4>Precio para ganar ${fmtD(ganar)} (costo incluye $${ASIS_COMISION} de comisión)</h4>`+asisTb(['Vehículo','Costo total','Ganancia','Vender en','Precio A','Precio B'],rows),
-     voz:`Para ganar ${ganar} dólares, venda en ${Math.round(c0.total+ganar)} dólares.`};}},
- {re:/ultimo precio/,fn:t=>{
-   const cs=asisCarros(t,['ultimo','precio','de','del','la','el']);if(!cs.length)return asisSinCarro(t);
-   const rows=cs.map(x=>{const c=asisCostoTotal(x);const B=Number(x.v.precioB||0);const g=B-c.total;return`<tr><td>${asisNomVeh(x.v)}<div style="font-size:10.5px;color:var(--text3)">${x.v.estado||''}${x.origen?' · consignación':''}</div></td><td style="text-align:right">${fmtD(c.base)}</td><td style="text-align:right">${fmtD(c.reps)}</td><td style="text-align:right">${fmtD(c.com)}</td><td style="text-align:right;font-weight:700">${fmtD(c.total)}</td><td style="text-align:right;font-weight:700">${B?fmtD(B):'—'}</td><td style="text-align:right;font-weight:800;color:${asisColor(g,B)}">${B?fmtD(g)+' ('+asisPct(g,B)+')':'—'}</td></tr>`;});
-   const x=cs[0],c=asisCostoTotal(x),B=Number(x.v.precioB||0);
-   return{html:`<h4>Último precio (Precio B) con $${ASIS_COMISION} de comisión</h4>`+asisTb(['Vehículo','Compra','Reparaciones','Comisión','Costo total','Último precio','Le queda'],rows),
-     voz:B?`${asisNomVeh(x.v).split(' — ')[0]}: último precio ${Math.round(B)} dólares. Le quedan ${Math.round(B-c.total)} dólares.`:'Ese carro no tiene precio B.'};}},
- {re:/costo total/,fn:t=>{
-   const cs=asisCarros(t,['costo','total','de','del','la','el']);if(!cs.length)return asisSinCarro(t);
-   const rows=cs.map(x=>{const c=asisCostoTotal(x);return`<tr><td>${asisNomVeh(x.v)}</td><td style="text-align:right">${fmtD(c.base)}</td><td style="text-align:right">${fmtD(c.reps)} <span style="font-size:10px;color:var(--text3)">(${c.nReps})</span></td><td style="text-align:right">${fmtD(c.com)}</td><td style="text-align:right;font-weight:800">${fmtD(c.total)}</td></tr>`;});
-   const det=(cs[0].v.reparaciones||[]).length&&!cs[0].origen?`<details style="margin-top:.4rem"><summary style="cursor:pointer;font-size:12px">Ver reparaciones de ${asisNomVeh(cs[0].v)}</summary>`+asisTb(['Fecha','Detalle','Monto'],(cs[0].v.reparaciones||[]).map(r=>`<tr><td>${r.fecha||''}</td><td>${r.desc||r.tipo||''}</td><td style="text-align:right">${fmtD(r.costo||0)}</td></tr>`))+'</details>':'';
-   return{html:`<h4>Costo total (compra + reparaciones + $${ASIS_COMISION} de comisión)</h4>`+asisTb(['Vehículo','Compra','Reparaciones','Comisión','Costo total'],rows)+det,voz:`El costo total es ${Math.round(asisCostoTotal(cs[0]).total)} dólares.`};}},
- {re:/kilometraje|cuantos (km|kilometros)/,fn:t=>{
-   const cs=asisCarros(t,['kilometraje','cuantos','km','kilometros','tiene','de','del','la','el','que']);if(!cs.length)return asisSinCarro(t);
-   return{html:asisTb(['Vehículo','Color','Estado','Kilometraje'],cs.map(x=>`<tr><td>${asisNomVeh(x.v)}</td><td>${x.v.color||'—'}</td><td>${x.v.estado||''}</td><td style="text-align:right;font-weight:800">${x.v.km?Number(x.v.km).toLocaleString()+' km':'—'}</td></tr>`)),
-     voz:cs[0].v.km?`Tiene ${Number(cs[0].v.km).toLocaleString('es')} kilómetros.`:'No tiene kilometraje registrado.'};}},
- {re:/prendad|gravamen/,fn:t=>{
-   const cs=asisCarros(t,['esta','prendado','prendada','gravamen','tiene','el','la','de']);if(!cs.length)return asisSinCarro(t);
-   const pr=v=>{const p=String(v.prendado||'').toLowerCase();return p==='si'||p==='sí'||p==='true'||!!v.bancogravamen;};
-   return{html:asisTb(['Vehículo','¿Prendado?','Banco / acreedor'],cs.map(x=>`<tr><td>${asisNomVeh(x.v)}</td><td style="font-weight:800;color:${pr(x.v)?'var(--red)':'var(--green)'}">${pr(x.v)?'🔴 Sí, prendado':'✅ No, libre'}</td><td>${x.v.bancogravamen||'—'}</td></tr>`)),
-     voz:pr(cs[0].v)?`Sí, está prendado${cs[0].v.bancogravamen?' con '+cs[0].v.bancogravamen:''}.`:'No, está libre de gravamen.'};}},
- {re:/compras (de|a|con) (grupo q|deshon|el chele|chele|excel|casa pellas|pellas|local|particular|importado)|compras por procedencia|procedencia/,fn:t=>{
-   const n=asisN(t);const P=asisPeriodo(t);
-   const nom=n.includes('grupo q')?'Grupo Q':n.includes('deshon')?'Deshon':n.includes('chele')?'El Chele':n.includes('excel')?'Excel':n.includes('pellas')?'Casa Pellas':n.includes('importado')?'Importado':n.includes('particular')?'Particular':/compras (de|a|con) local/.test(n)?'Local':'';
-   const vs=vehiculos.filter(v=>v.fechacompra>=P.desde&&v.fechacompra<=P.hasta);
-   if(nom){const l=vs.filter(v=>String(v.procedencia||'').trim().toLowerCase()===nom.toLowerCase());const tot=l.reduce((s,v)=>s+Number(v.costo||0),0);
-     return{html:`<h4>Compras a ${nom} — ${P.label}: ${l.length} carro${l.length===1?'':'s'} · ${fmtD(tot)}</h4>`+asisTb(['Fecha','Vehículo','Precio compra','Estado'],l.map(v=>`<tr><td>${v.fechacompra}</td><td>${asisNomVeh(v)}</td><td style="text-align:right">${fmtD(v.costo||0)}</td><td>${v.estado||''}</td></tr>`)),voz:`A ${nom} se le compraron ${l.length} carros en ${P.label}.`};}
-   const g={};vs.forEach(v=>{const k=String(v.procedencia||'Sin procedencia').trim()||'Sin procedencia';g[k]=g[k]||{n:0,t:0};g[k].n++;g[k].t+=Number(v.costo||0);});
-   const ks=Object.keys(g).sort((a,b)=>g[b].n-g[a].n);
-   return{html:`<h4>Compras por procedencia — ${P.label}</h4>`+asisTb(['Procedencia','Carros','Total compra'],ks.map(k=>`<tr><td>${k}</td><td style="text-align:center">${g[k].n}</td><td style="text-align:right">${fmtD(g[k].t)}</td></tr>`),`<td>TOTAL</td><td style="text-align:center">${vs.length}</td><td style="text-align:right">${fmtD(vs.reduce((s,v)=>s+Number(v.costo||0),0))}</td>`),
-     voz:ks.map(k=>`${k} ${g[k].n}`).join(', ')+'.'};}},
- {re:/compras por comprador|compras por agente/,fn:t=>{
-   const P=asisPeriodo(t);const vs=vehiculos.filter(v=>v.fechacompra>=P.desde&&v.fechacompra<=P.hasta);
-   const g={};vs.forEach(v=>{const k=normalizarNombrePizarra(v.agentecompra)||String(v.agentecompra||'Sin agente').trim()||'Sin agente';g[k]=g[k]||{n:0,t:0};g[k].n++;g[k].t+=Number(v.costo||0);});
-   const ks=Object.keys(g).sort((a,b)=>g[b].n-g[a].n);
-   return{html:`<h4>Compras por comprador — ${P.label}</h4>`+asisTb(['Comprador','Carros','Total compra'],ks.map(k=>`<tr><td>${k}</td><td style="text-align:center">${g[k].n}</td><td style="text-align:right">${fmtD(g[k].t)}</td></tr>`),`<td>TOTAL</td><td style="text-align:center">${vs.length}</td><td style="text-align:right">${fmtD(vs.reduce((s,v)=>s+Number(v.costo||0),0))}</td>`),
-     voz:ks.map(k=>`${k} ${g[k].n}`).join(', ')+'.'};}},
- {re:/cuando se compro|ultima vez (que )?se compro|ultima compra de/,fn:t=>{
-   const art=asisN(t).replace(/cuando se compro|ultima vez que se compro|ultima vez se compro|ultima compra de|por ultima vez|la ultima vez/g,' ').replace(/\b(de|el|la|los|las|un|una)\b/g,' ').trim();
-   if(!art)return{html:'<p>Decí qué artículo (ej. "Cuándo se compró supershine").</p>',voz:'Decí qué artículo.'};
-   const ws=art.split(' ').filter(w=>w.length>=3);const ok=s=>{const h=asisN(s);return ws.every(w=>h.includes(w));};
-   const l=[];
-   (contData.gastos||[]).forEach(g=>{if(ok([g.desc,g.beneficiario,g.cat].join(' ')))l.push({f:g.fecha,d:g.desc||g.cat,p:g.beneficiario||'',m:Number(g.monto||0),o:g.origenMovId?'Rendición':g.medio==='Registro Directo'?'Registro directo':'Gastos',por:g.creadoPor||g.registradoPor||''});});
-   vehiculos.forEach(v=>(v.reparaciones||[]).forEach(r=>{if(ok([r.desc,r.tipo,r.proveedor].join(' ')))l.push({f:r.fecha,d:(r.desc||r.tipo||'')+' — '+asisNomVeh(v),p:r.proveedor||'',m:Number(r.costo||0),o:'Reparación',por:r.registradoPor||''});}));
-   l.sort((a,b)=>String(b.f||'').localeCompare(String(a.f||'')));
-   if(!l.length)return{html:`<p>No encontré compras de "<b>${art}</b>" en gastos, rendiciones ni reparaciones.</p>`,voz:'No encontré compras de ese artículo.'};
-   const y=hoyLocal().slice(0,4),mo=hoyLocal().slice(0,7);
-   const totA=l.filter(x=>String(x.f||'').startsWith(y)).reduce((s,x)=>s+x.m,0),totM=l.filter(x=>String(x.f||'').startsWith(mo)).reduce((s,x)=>s+x.m,0);
-   return{html:`<h4>Última compra de "${art}": ${l[0].f||'—'} — ${fmtD(l[0].m)}</h4><div style="font-size:12px;color:var(--text2)">Este mes: <b>${fmtD(totM)}</b> · Este año: <b>${fmtD(totA)}</b> · ${l.length} registros</div>`
-     +asisTb(['Fecha','Detalle','Proveedor','Origen','Monto'],l.slice(0,6).map(x=>`<tr><td>${x.f||''}</td><td>${x.d||''}</td><td>${x.p||'—'}</td><td>${x.o}${x.por?' · '+x.por:''}</td><td style="text-align:right">${fmtD(x.m)}</td></tr>`)),
-     voz:`La última vez fue el ${l[0].f||'sin fecha'}, por ${Math.round(l[0].m)} dólares.`};}},
- {re:/saldo (en |de )?(los )?bancos|^bancos$|cuanto (hay|tengo) en (los )?bancos/,fn:()=>{
-   const rows=BANCOS_CTAS.map(b=>`<tr><td>${b.t}</td><td style="text-align:right">${fmtBanco(b.k,bancoSaldo(b.k))}</td><td style="text-align:right;font-weight:700">${fmtD(bancoSaldoUSD(b.k))}</td></tr>`);const tot=bancosTotal();
-   return{html:'<h4>Saldo en bancos</h4>'+asisTb(['Cuenta','Saldo','En US$'],rows,`<td colspan="2">TOTAL BANCOS</td><td style="text-align:right">${fmtD(tot)}</td>`),voz:`El total en bancos es ${Math.round(tot)} dólares.`};}},
- {re:/caja operativa|saldo (de la )?rendicion/,fn:()=>{const co=cajaOperativaSaldo();return{html:`<h4>Caja Operativa — Rendición ${co.num}</h4><p style="font-size:15px">Saldo: <b>C$ ${fmtNio(co.nio)}</b> ≈ <b>${fmtD(co.usd)}</b> (tasa ${co.tasa})</p>`,voz:`La caja operativa tiene ${Math.round(co.nio)} córdobas.`};}},
- {re:/saldo (en |de )?(la )?caja|cuanto hay en caja/,fn:()=>{const c1=cajaFuerte1Saldo(),c2=cajaFuerte2Saldo();
-   return{html:'<h4>Saldo en caja</h4>'+asisTb(['Caja','Saldo'],[`<tr><td>Caja fuerte (Cash in Hand)</td><td style="text-align:right;font-weight:700">${fmtD(c1)}</td></tr>`,`<tr><td>Fondos JM</td><td style="text-align:right;font-weight:700">${fmtD(c2)}</td></tr>`],`<td>TOTAL</td><td style="text-align:right">${fmtD(c1+c2)}</td>`),voz:`Caja fuerte ${Math.round(c1)} dólares. Fondos JM ${Math.round(c2)} dólares.`};}},
- {re:/cuanto tengo en total|total (de )?(caja y bancos|disponible|efectivo)/,fn:()=>{const c1=cajaFuerte1Saldo(),c2=cajaFuerte2Saldo(),co=cajaOperativaSaldo(),bt=bancosTotal();const t=c1+c2+co.usd+bt;
-   return{html:'<h4>Caja y bancos (igual que el BG)</h4>'+asisTb(['Parte','Saldo'],[['Caja fuerte',c1],['Fondos JM',c2],['Caja Operativa (C$ '+fmtNio(co.nio)+')',co.usd],['Bancos',bt]].map(([a,b])=>`<tr><td>${a}</td><td style="text-align:right">${fmtD(b)}</td></tr>`),`<td>TOTAL</td><td style="text-align:right">${fmtD(t)}</td>`),voz:`En total tiene ${Math.round(t)} dólares.`};}},
- {re:/cuanto llevo (en|de)|cuanto (se ha|hemos) gastado en/,fn:t=>{
-   const P=asisPeriodo(t);let cu=asisN(t).replace(/cuanto llevo (en|de)|cuanto se ha gastado en|cuanto hemos gastado en/g,' ');
-   ASIS_MESES.forEach(m=>{cu=cu.replace(new RegExp('\\b(en |de |del )?'+m+'\\b.*$'),' ');});cu=cu.replace(/\b(este|del|el) (mes|ano)\b.*$/,' ').replace(/\b(en|el|la|de)\b/g,' ').trim();
-   if(!cu)return{html:'<p>Decí la cuenta (ej. "Cuánto llevo en Legal").</p>',voz:'Decí la cuenta.'};
-   const l=(contData.gastos||[]).filter(g=>g.fecha>=P.desde&&g.fecha<=P.hasta&&asisN(g.cat).includes(cu));
-   const tot=l.reduce((s,g)=>s+Number(g.monto||0),0);const cats=[...new Set(l.map(g=>g.cat))];
-   return{html:`<h4>${cats.join(', ')||cu} — ${P.label}: ${fmtD(tot)} en ${l.length} registro${l.length===1?'':'s'}</h4>`+asisTb(['Fecha','Beneficiario','Concepto','Monto'],l.sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).map(g=>`<tr><td>${g.fecha}</td><td>${g.beneficiario||'—'}</td><td>${g.desc||''}</td><td style="text-align:right">${fmtD(g.monto||0)}</td></tr>`),`<td colspan="3">TOTAL</td><td style="text-align:right">${fmtD(tot)}</td>`),
-     voz:`En ${cats[0]||cu} lleva ${Math.round(tot)} dólares en ${P.label}.`};}},
- {re:/\ber\b|estado de resultado|gastos (de|del) /,fn:t=>{
-   const P=asisPeriodo(t);const l=(contData.gastos||[]).filter(g=>g.fecha>=P.desde&&g.fecha<=P.hasta);
-   const g={};l.forEach(x=>{const k=x.cat||'Sin cuenta';g[k]=(g[k]||0)+Number(x.monto||0);});const ks=Object.keys(g).sort((a,b)=>g[b]-g[a]);const tot=l.reduce((s,x)=>s+Number(x.monto||0),0);
-   let extra='';if(/\ber\b|estado de resultado/.test(asisN(t))){try{const er=renderEstado({desde:P.desde,hasta:P.hasta});if(er&&er.utilNeta!=null)extra=`<p style="font-size:14px">Utilidad neta del ER: <b style="color:${er.utilNeta>=0?'var(--green)':'var(--red)'}">${fmtD(er.utilNeta)}</b></p>`;}catch(e){}}
-   return{html:`<h4>Gastos por cuenta — ${P.label}: ${fmtD(tot)}</h4>`+extra+asisTb(['Cuenta','Total'],ks.map(k=>`<tr><td>${k}</td><td style="text-align:right">${fmtD(g[k])}</td></tr>`),`<td>TOTAL GASTOS</td><td style="text-align:right">${fmtD(tot)}</td>`),
-     voz:`Los gastos de ${P.label} suman ${Math.round(tot)} dólares. La cuenta más alta es ${ks[0]||'ninguna'}.`};}},
- {re:/rendicion actual|rendicion de cuenta|la rendicion/,fn:()=>{
-   const rc=getRendicionConfig();const movs=getRendicionMovs();const fondos=sumaFondosRecibidos(rc);
-   const gEf=movs.filter(m=>!esTCPago(m.pago)).reduce((s,m)=>s+Number(m.monto||0),0),gTC=movs.filter(m=>esTCPago(m.pago)).reduce((s,m)=>s+Number(m.monto||0),0);const co=cajaOperativaSaldo();
-   return{html:`<h4>Rendición ${fmtRDC(rc.numeroActual||1)}</h4>`+asisTb(['Concepto','C$'],[['Saldo inicial',Number(rc.saldoInicial||0)],['+ Fondos recibidos ('+(rc.fondosRecibidos||[]).length+')',fondos],['− Gastos en efectivo ('+movs.filter(m=>!esTCPago(m.pago)).length+')',gEf],['Gastos con TC (aparte)',gTC]].map(([a,b])=>`<tr><td>${a}</td><td style="text-align:right">C$ ${fmtNio(b)}</td></tr>`),`<td>SALDO</td><td style="text-align:right">C$ ${fmtNio(co.nio)} ≈ ${fmtD(co.usd)}</td>`),
-     voz:`La rendición ${rc.numeroActual} tiene saldo de ${Math.round(co.nio)} córdobas.`};}},
- {re:/recibos? de caja|reporte de caja|cash in hand/,fn:t=>{
-   const f=asisFecha(t);let c=null;try{c=cdCalcular(f);}catch(e){}
-   if(!c)return{html:`<p>No pude leer el reporte de caja del ${f}.</p>`,voz:'No pude leer el reporte de caja.'};
-   const fila=(l,s)=>`<tr><td>${s}</td><td>${l.recibo||l.numeroRecibo||'—'}</td><td>${l.vehiculo||l.desc||l.cliente||l.forma||''}</td><td>${l.col||''}</td><td style="text-align:right;color:${s==='Entrada'?'var(--green)':'var(--red)'}">${fmtD(l.monto||0)}</td></tr>`;
-   const ti=(c.ingresos||[]).reduce((s,l)=>s+Number(l.monto||0),0),te=(c.egresos||[]).reduce((s,l)=>s+Number(l.monto||0),0);
-   return{html:`<h4>Recibos de caja del ${f.split('-').reverse().join('/')}</h4><div style="font-size:12.5px">Entradas <b style="color:var(--green)">${fmtD(ti)}</b> · Salidas <b style="color:var(--red)">${fmtD(te)}</b></div>`+asisTb(['Tipo','Recibo','Detalle','Columna','Monto'],[...(c.ingresos||[]).map(l=>fila(l,'Entrada')),...(c.egresos||[]).map(l=>fila(l,'Salida'))]),
-     voz:`El ${f.split('-').reverse().join(' ')} hubo ${(c.ingresos||[]).length} entradas por ${Math.round(ti)} dólares y ${(c.egresos||[]).length} salidas por ${Math.round(te)} dólares.`};}},
- {re:/ventas por vendedor|ventas de cada vendedor|quien vendio mas/,fn:t=>{
-   const P=asisPeriodo(t);const vs=ventas.filter(v=>v.estado==='Completada'&&v.fecha>=P.desde&&v.fecha<=P.hasta);
-   const g={};vs.forEach(v=>{const c=clientes.find(x=>x.id===v.vendedorId);const k=normalizarNombrePizarra(c?c.nombre:'')||'Sin vendedor';g[k]=g[k]||{n:0,t:0,m:0};g[k].n++;g[k].t+=Number(v.precio||0);g[k].m+=Number(v.ganancia||0);});
-   const ks=Object.keys(g).sort((a,b)=>g[b].n-g[a].n);
-   return{html:`<h4>Ventas por vendedor — ${P.label}</h4>`+asisTb(['Vendedor','Carros','Total vendido','Margen'],ks.map(k=>`<tr><td>${k}</td><td style="text-align:center">${g[k].n}</td><td style="text-align:right">${fmtD(g[k].t)}</td><td style="text-align:right">${fmtD(g[k].m)}</td></tr>`),`<td>TOTAL</td><td style="text-align:center">${vs.length}</td><td style="text-align:right">${fmtD(vs.reduce((s,v)=>s+Number(v.precio||0),0))}</td><td style="text-align:right">${fmtD(vs.reduce((s,v)=>s+Number(v.ganancia||0),0))}</td>`),
-     voz:ks.map(k=>`${k} ${g[k].n}`).join(', ')+'.'};}},
- {re:/cuentas? por cobrar (de|a)|cuanto (me )?debe/,fn:t=>{
-   const nom=asisN(t).replace(/cuentas? por cobrar (de|a)|cuanto (me )?debe/g,' ').replace(/\b(de|el|la|don|dona)\b/g,' ').trim();
-   if(!nom)return{html:'<p>Decí el nombre (ej. "Cuentas por cobrar de Erick").</p>',voz:'Decí el nombre.'};
-   const l=(contData.cuentas||[]).filter(c=>/^CxC/.test(c.tipo)&&c.estado!=='Pagada'&&!c.anulado&&Number(c.saldo||0)>0.004&&nom.split(' ').every(w=>asisN(c.persona).includes(w)));
-   const tot=l.reduce((s,c)=>s+Number(c.saldo||0),0);
-   return{html:`<h4>Cuentas por cobrar de "${nom}": ${fmtD(tot)}</h4>`+asisTb(['Fecha','Persona','Tipo','Concepto','Saldo'],l.map(c=>`<tr><td>${c.fecha||''}</td><td>${c.persona||''}</td><td>${String(c.tipo).replace('CxC-','')}</td><td style="font-size:11px">${String(c.desc||'').slice(0,90)}</td><td style="text-align:right;font-weight:700">${fmtD(c.saldo)}</td></tr>`)),
-     voz:l.length?`Le debe ${Math.round(tot)} dólares en ${l.length} cuenta${l.length===1?'':'s'}.`:'No tiene cuentas pendientes.'};}},
- {re:/reserva/,fn:()=>{
-   const fs=datosReservadosLP();const tot=fs.reduce((s,f)=>s+f.montoReservado,0);
-   return{html:`<h4>Vehículos reservados: ${fs.length} · ${fmtD(tot)}</h4>`+asisTb(['Vehículo','Cliente','Vendedor','Reservado','Aviso'],fs.map(f=>`<tr><td>${asisNomVeh(f.v)}</td><td>${f.cliente||'—'}</td><td>${f.vendedorTxt}</td><td style="text-align:right">${fmtD(f.montoReservado)}</td><td>${reservaPlazoBadge(f.v)}</td></tr>`)),
-     voz:`Hay ${fs.length} vehículos reservados por ${Math.round(tot)} dólares.`};}},
- {re:/precio/,fn:t=>{
-   const cs=asisCarros(t,['precio','precios','de','del','la','el','a','y','b']);if(!cs.length)return asisSinCarro(t);
-   const rows=cs.map(x=>{const c=asisCostoTotal(x);const A=Number(x.precio||0),B=Number(x.v.precioB||0);return`<tr><td>${asisNomVeh(x.v)}<div style="font-size:10.5px;color:var(--text3)">${x.v.estado||''}${x.v.km?' · '+Number(x.v.km).toLocaleString()+' km':''}</div></td><td style="text-align:right;font-weight:700">${A?fmtD(A):'—'}</td><td style="text-align:right;color:${asisColor(A-c.total,A)}">${A?fmtD(A-c.total)+' ('+asisPct(A-c.total,A)+')':'—'}</td><td style="text-align:right;font-weight:700">${B?fmtD(B):'—'}</td><td style="text-align:right;color:${asisColor(B-c.total,B)}">${B?fmtD(B-c.total)+' ('+asisPct(B-c.total,B)+')':'—'}</td></tr>`;});
-   const x=cs[0];return{html:`<h4>Precio A y B (margen con costo total + $${ASIS_COMISION})</h4>`+asisTb(['Vehículo','Precio A','Le queda','Precio B','Le queda'],rows),
-     voz:`Precio A ${Math.round(x.precio||0)} dólares. Precio B ${Math.round(x.v.precioB||0)} dólares.`};}}
-];
-function asisResponder(texto){
-  const res=document.getElementById('asis-res');if(!res)return;
-  const t=String(texto||'').trim();if(!t)return;
-  document.getElementById('asis-q').value=t;
-  const n=asisN(t);
-  const q=ASIS_CONSULTAS.find(c=>c.re.test(n));
-  let r;
-  if(!q)r={html:`<p>No tengo esa consulta. Estas son las frases que entiendo:</p>`+asisFrasesHTML(),voz:'No tengo esa consulta.'};
-  else{try{r=q.fn(t);}catch(e){console.error('asistente',e);r={html:'<p>⚠️ Hubo un problema leyendo los datos: '+e.message+'</p>',voz:''};}}
-  res.innerHTML=`<div style="font-size:11px;color:var(--text3);margin-bottom:.3rem">Pregunta: «${t.replace(/</g,'&lt;')}»</div>`+r.html;
-  window._asisUltimaVoz=r.voz||'';
-  if(document.getElementById('asis-hablar')?.checked&&r.voz)vozHablar(r.voz);
-}
-function asisFrasesHTML(){
-  return ASIS_FRASES.map(([g,fs])=>`<div style="margin:.4rem 0"><b style="font-size:12.5px">${g}</b>${fs.map(([f,d])=>`<div onclick="asisResponder('${f.replace(/'/g,"\\'")}')" style="cursor:pointer;padding:3px 8px;margin:2px 0;border-radius:6px;background:var(--surface2);font-size:12.5px">🗣️ «${f}»${d?` <span style="color:var(--text3);font-size:11px">— ${d}</span>`:''}</div>`).join('')}</div>`).join('')
-    +`<div style="font-size:11px;color:var(--text3);margin-top:.4rem">Si no decís el mes, toma el mes actual. Para los carros decí marca, modelo y año ("Hilux 2025" o "Hilux 25").</div>`;
-}
-function abrirAsistente(){
-  if(!asisAutorizado()){alert('⛔ Tu usuario no tiene acceso al Asistente.');return;}
-  let ov=document.getElementById('ov-asistente');
-  if(!ov){ov=document.createElement('div');ov.className='overlay';ov.id='ov-asistente';document.body.appendChild(ov);
-    ov.innerHTML=`<div class="modal" style="max-width:860px;width:96%">
-      <div class="modal-head"><h3>🤖 Asistente NICAUTO</h3><button class="btn-ghost btn" onclick="closeOv('ov-asistente');try{speechSynthesis.cancel()}catch(e){}"><i class="ti ti-x"></i></button></div>
-      <div class="modal-body">
-        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-          <input id="asis-q" placeholder='Escribí o dictá: "Último precio de Toyota Hilux 2025"' style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter')asisResponder(this.value)">
-          <button class="btn btn-primary" onclick="asisResponder(document.getElementById('asis-q').value)"><i class="ti ti-search"></i> Consultar</button>
-          <button class="btn" style="color:var(--red);border-color:var(--red)" onclick="asisEscuchar()" title="Preguntar por voz"><i class="ti ti-microphone"></i> Hablar</button>
-          <button class="btn" onclick="document.getElementById('asis-res').innerHTML=asisFrasesHTML()"><i class="ti ti-list"></i> Frases</button>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin:.4rem 0">
-          <label style="font-size:12px;display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="asis-hablar" checked style="width:auto"> 🔊 Leer la respuesta en voz alta</label>
-          <button class="btn btn-sm" onclick="asisImprimir()"><i class="ti ti-printer"></i> Imprimir respuesta</button>
-        </div>
-        <div id="asis-res" style="border:1px solid var(--border);border-radius:var(--radius);padding:.75rem;min-height:180px;max-height:60vh;overflow:auto"></div>
-      </div></div>`;}
-  openOv('ov-asistente');
-  document.getElementById('asis-res').innerHTML=asisFrasesHTML();
-  setTimeout(()=>document.getElementById('asis-q')?.focus(),100);
-}
-function asisEscuchar(){
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  const res=document.getElementById('asis-res');
-  if(!SR){res.innerHTML='<p>Este navegador no permite dictar por voz (usá Chrome o Edge). Podés escribir la pregunta.</p>';return;}
-  try{speechSynthesis.cancel();}catch(e){}
-  const rec=new SR();rec.lang='es-NI';rec.interimResults=false;rec.maxAlternatives=1;
-  res.innerHTML='<div style="text-align:center;padding:1.5rem"><div style="font-size:34px">🎤</div><b>Te escucho…</b><div style="font-size:12px;color:var(--text3)">Ej. «Último precio de Toyota Hilux 2025»</div></div>';
-  let ok=false;
-  rec.onresult=e=>{ok=true;asisResponder(e.results[0][0].transcript);};
-  rec.onerror=e=>{ok=true;res.innerHTML='<p>'+(e.error==='not-allowed'?'El navegador no tiene permiso para el micrófono. Permitilo en el candado de la barra de direcciones.':e.error==='no-speech'?'No escuché nada. Tocá «Hablar» otra vez.':'No se pudo usar el micrófono ('+e.error+').')+'</p>';};
-  rec.onend=()=>{if(!ok)res.innerHTML='<p>No escuché nada. Tocá «Hablar» otra vez.</p>';};
-  try{rec.start();}catch(e){res.innerHTML='<p>No se pudo iniciar el micrófono.</p>';}
-}
-function asisImprimir(){
-  const cont=document.getElementById('asis-res')?.innerHTML||'';const w=window.open('','_blank');if(!w){alert('Permitir ventanas emergentes.');return;}
-  w.document.write(`<!DOCTYPE html><html><head><title>Asistente NICAUTO</title><style>body{font-family:Arial,sans-serif;padding:1.2rem;font-size:13px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:5px 7px;text-align:left}th{background:#f1f3f5}</style></head><body>${encabezadoNicautoHTML('Asistente — Consulta',new Date().toLocaleString('es-NI'))}${cont}</body></html>`);
-  w.document.close();w.onload=()=>{w.focus();w.print();};
-}
-
 // ======================== AI COPILOT ========================
 let aiOpen=false;
 function toggleAI(){
@@ -22965,6 +22716,8 @@ function renderRollEnvivos(){
   const dias=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
   const vendedores=TODOS_USUARIOS.filter(u=>u.rol==='Vendedor').map(u=>u.nombre);
   contData.rollEnvivos=contData.rollEnvivos||{};
+  const vehsMat=[...vehiculos.filter(v=>v.estado&&v.estado!=='Vendido'),...(contData.consignacion||[]).filter(c=>c.estado==='Disponible')]
+    .map(v=>`${(v.marca||'').trim()} ${(v.modelo||'').trim()} ${v.anio||''}${v.placa?' ('+v.placa+')':''}`.replace(/\s+/g,' ').trim()).sort((a,b)=>a.localeCompare(b));
   cont.innerHTML=`
   <div class="card" style="margin-bottom:1.5rem">
     <div class="card-head"><h3><i class="ti ti-video"></i> Roll de En Vivos de la semana</h3></div>
@@ -22973,16 +22726,27 @@ function renderRollEnvivos(){
         const fecha=new Date(lunes);fecha.setDate(lunes.getDate()+i);
         const fechaStr=fecha.toISOString().slice(0,10);
         const asignado=contData.rollEnvivos[fechaStr]||'';
-        return`<div style="min-width:130px;flex-shrink:0">
+        return`<div style="width:150px;min-width:150px;flex-shrink:0">
           <div style="text-align:center;font-weight:700;font-size:11px;color:var(--text2);margin-bottom:4px">${nombre}<br><span style="font-weight:400;font-size:10px">${fecha.toLocaleDateString('es-NI',{day:'2-digit',month:'2-digit'})}</span></div>
           <select onchange="asignarRollEnvivos('${fechaStr}',this.value)" style="width:100%;padding:6px;font-size:11px">
             <option value="">-- Sin asignar --</option>
             ${vendedores.map(v=>`<option value="${v}" ${asignado===v?'selected':''}>${v}</option>`).join('')}
           </select>
+          ${(()=>{const rm=(contData.rollMaterial||{})[fechaStr]||{};const vs=rm.vehs||[];
+            return `<div style="font-size:10px;color:var(--text2);margin:6px 0 2px">📸 Fotografiados / material</div>`+[0,1,2].map(n=>{const sel=vs[n]||'';const opts=vehsMat.includes(sel)||!sel?vehsMat:[sel,...vehsMat];
+              return `<select onchange="guardarRollMaterial('${fechaStr}',${n},this.value)" style="width:100%;padding:4px;font-size:10px;margin-bottom:3px"><option value="">— Vehículo ${n+1} —</option>${opts.map(x=>`<option value="${x.replace(/"/g,'&quot;')}" ${sel===x?'selected':''}>${x}</option>`).join('')}</select>`;}).join('')
+            +`<input type="text" value="${(rm.nota||'').replace(/"/g,'&quot;')}" placeholder="Trabajo realizado…" onchange="guardarRollMaterial('${fechaStr}','nota',this.value)" style="width:100%;padding:4px;font-size:10px;border:1px solid var(--border);border-radius:6px">`;})()}
         </div>`;
       }).join('')}
     </div>
   </div>`;
+}
+async function guardarRollMaterial(fechaStr,campo,valor){
+  contData.rollMaterial=contData.rollMaterial||{};
+  const rm=contData.rollMaterial[fechaStr]=contData.rollMaterial[fechaStr]||{vehs:['','',''],nota:''};
+  if(campo==='nota')rm.nota=valor;else{rm.vehs=rm.vehs||['','',''];rm.vehs[campo]=valor;}
+  rm.ts=Date.now();
+  await saveOne('contable',{id:'main',...contData});
 }
 async function asignarRollEnvivos(fechaStr,vendedor){
   contData.rollEnvivos=contData.rollEnvivos||{};
@@ -22992,6 +22756,7 @@ async function asignarRollEnvivos(fechaStr,vendedor){
 }
 function renderMarketing(){
   renderRollEnvivos();
+  try{renderTableroMarketing();}catch(e){console.error(e);}
   const tbody=document.getElementById('tbl-marketing');
   if(!tbody)return;
   const q=(document.getElementById('mkt-q')?.value||'').toLowerCase();
@@ -23133,6 +22898,86 @@ async function toggleMarketingNoEsta(origen,vid){
   if(origen==='consignacion')await saveOne('contable',{id:'main',...contData});
   else await saveOne('vehiculos',v);
   renderMarketing();
+}
+
+// Imprimir listas de Marketing: pendientes de publicar, publicados, disponibles, en preparación.
+function mktListas(){
+  const ordFecha=(a,b)=>(a.marketingFecha||a.fechacompra||'9999-99-99').localeCompare(b.marketingFecha||b.fechacompra||'9999-99-99');
+  const ESTADOS_NO_VENTA=['Disponible','Vendido','Gerencia'];
+  const propios=vehiculos.filter(v=>v.estado==='Disponible').map(v=>({...v,_consig:false,_precioA:Number(v.precio||0),_precioB:Number(v.precioB||0)})).sort(ordFecha);
+  const consig=(contData.consignacion||[]).filter(c=>c.estado==='Disponible').map(c=>({...c,_consig:true,_precioA:Number(c.precioA||c.precio||0),_precioB:Number(c.precioB||0)})).sort(ordFecha);
+  const noListos=vehiculos.filter(v=>v.estado&&!ESTADOS_NO_VENTA.includes(v.estado)).map(v=>({...v,_consig:false,_precioA:Number(v.precio||0),_precioB:Number(v.precioB||0)})).sort(ordFecha);
+  const disp=[...propios,...consig];
+  return{
+    pendientes:{t:'Pendientes de publicar',l:disp.filter(v=>!v.marketingPublicado)},
+    publicados:{t:'Publicados',l:disp.filter(v=>v.marketingPublicado)},
+    disponibles:{t:'Disponibles (NICAUTO + Consignación)',l:disp},
+    preparacion:{t:'En preparación — todavía no listos',l:noListos}
+  };
+}
+function abrirImprimirMarketing(){
+  let ov=document.getElementById('ov-mkt-print');
+  if(!ov){ov=document.createElement('div');ov.className='overlay';ov.id='ov-mkt-print';document.body.appendChild(ov);}
+  const L=mktListas();
+  const op=(k)=>`<label style="display:flex;align-items:center;gap:8px;padding:6px 0;cursor:pointer"><input type="checkbox" class="mkt-pr-chk" value="${k}" checked style="width:auto"> ${L[k].t} <span style="color:var(--text2)">(${L[k].l.length})</span></label>`;
+  ov.innerHTML=`<div class="modal" style="max-width:420px">
+    <div class="modal-head"><h3><i class="ti ti-printer"></i> Imprimir Marketing</h3><button class="btn-ghost btn" onclick="closeOv('ov-mkt-print')"><i class="ti ti-x"></i></button></div>
+    <div style="padding:1rem">${['pendientes','publicados','disponibles','preparacion'].map(op).join('')}</div>
+    <div class="modal-foot" style="display:flex;justify-content:flex-end;gap:8px;padding:0 1rem 1rem"><button class="btn" onclick="closeOv('ov-mkt-print')">Cancelar</button><button class="btn btn-primary" onclick="imprimirMarketing()"><i class="ti ti-printer"></i> Imprimir</button></div>
+  </div>`;
+  openOv('ov-mkt-print');
+}
+function imprimirMarketing(){
+  const sel=[...document.querySelectorAll('.mkt-pr-chk:checked')].map(x=>x.value);
+  if(!sel.length){alert('Marcá al menos una lista.');return;}
+  const L=mktListas();
+  const tabla=(k)=>{const {t,l}=L[k];
+    return `<h3 style="margin:18px 0 6px">${t} — ${l.length} und.</h3>`+(l.length?`<table><thead><tr><th>#</th><th>Vehículo</th><th>Placa</th><th>Año</th><th>Km</th><th>Precio A</th><th>Precio B</th><th>Publicado</th><th>Nota</th></tr></thead><tbody>${l.map((v,i)=>`<tr><td>${i+1}</td><td>${v.marca||''} ${v.modelo||''}${v._consig?' (Consig.)':''}${k==='preparacion'&&v.estado?' — '+v.estado:''}</td><td>${v.placa||'—'}</td><td>${v.anio||'—'}</td><td>${v.km?Number(v.km).toLocaleString():'—'}</td><td>${v._precioA?fmtD(v._precioA):'—'}</td><td>${v._precioB?fmtD(v._precioB):'—'}</td><td>${v.marketingPublicado?'Sí':'No'}</td><td>${v.marketingNota||''}</td></tr>`).join('')}</tbody></table>`:'<p style="color:#888">Sin vehículos.</p>');};
+  const w=window.open('','_blank');if(!w){alert('Permití las ventanas emergentes para imprimir.');return;}
+  w.document.write(`<!DOCTYPE html><html><head><title>Marketing NICAUTO</title><style>body{font-family:Arial,sans-serif;padding:1.2rem;font-size:12px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px 6px;text-align:left}th{background:#f1f3f5}h3{font-size:14px}</style></head><body>${encabezadoNicautoHTML('Marketing — Vehículos',new Date().toLocaleDateString('es-NI'))}${sel.map(tabla).join('')}</body></html>`);
+  w.document.close();w.onload=()=>{w.focus();w.print();};
+  closeOv('ov-mkt-print');
+}
+
+// Tablero por categoría (columnas lado a lado, carros hacia abajo): Disponibles, Consignación,
+// Reservados, Taller, Pintura, Alistamiento, En espera… para que Denis vea rápido qué se puede publicar.
+function mktCategorias(){
+  const ord=(a,b)=>((a.marca||'')+(a.modelo||'')).localeCompare((b.marca||'')+(b.modelo||''));
+  const mapEstado=e=>{const x=(e||'').toLowerCase();
+    if(x.includes('taller'))return'Taller';if(x.includes('pintura'))return'Pintura';if(x.includes('alistamiento'))return'Alistamiento';return e||'Sin estado';};
+  const cols=[
+    {k:'Disponible',t:'✅ Disponibles NICAUTO',c:'#2B8A3E',l:[]},
+    {k:'Consignacion',t:'🤝 Consignación',c:'#E67700',l:[]},
+    {k:'Reservado',t:'🔒 Reservados',c:'#C92A2A',l:[]},
+    {k:'Taller',t:'🔧 Taller',c:'#5F3DC4',l:[]},
+    {k:'Pintura',t:'🎨 Pintura',c:'#1971C2',l:[]},
+    {k:'Alistamiento',t:'✨ Alistamiento',c:'#0C8599',l:[]},
+    {k:'En espera',t:'⏳ En espera',c:'#868E96',l:[]}
+  ];
+  const get=k=>{let c=cols.find(x=>x.k===k);if(!c){c={k,t:k,c:'#495057',l:[]};cols.push(c);}return c;};
+  vehiculos.filter(v=>v.estado&&!['Vendido','Gerencia'].includes(v.estado)).forEach(v=>get(v.estado==='Disponible'?'Disponible':v.estado==='Reservado'?'Reservado':mapEstado(v.estado)).l.push({...v,_pA:Number(v.precio||0)}));
+  (contData.consignacion||[]).filter(c=>c.estado==='Disponible').forEach(c=>get('Consignacion').l.push({...c,_pA:Number(c.precioA||c.precio||0)}));
+  cols.forEach(c=>c.l.sort(ord));
+  return cols;
+}
+function renderTableroMarketing(){
+  const cont=document.getElementById('mkt-tablero');if(!cont)return;
+  const cols=mktCategorias();
+  cont.innerHTML=`<div class="card" style="margin-bottom:1.5rem">
+    <div class="card-head" style="display:flex;justify-content:space-between;align-items:center"><h3><i class="ti ti-layout-columns"></i> Carros por categoría</h3>
+      <button class="btn btn-sm" onclick="imprimirTableroMarketing()"><i class="ti ti-printer"></i> Imprimir</button></div>
+    <div style="display:flex;gap:10px;overflow-x:auto;padding:1rem;align-items:flex-start">
+      ${cols.map(c=>`<div style="min-width:190px;flex:1 0 190px;border:1px solid var(--border);border-radius:8px;overflow:hidden">
+        <div style="background:${c.c};color:#fff;font-weight:700;font-size:12px;padding:6px 8px">${c.t} <span style="float:right">${c.l.length}</span></div>
+        <div style="padding:4px 6px">${c.l.length?c.l.map(v=>`<div style="border-bottom:1px solid var(--border);padding:4px 2px;font-size:12px"><b>${v.marca||''} ${v.modelo||''}</b> ${v.anio||''}<br><span style="color:var(--text2);font-size:11px">${v.placa||'—'}${v._pA?' · '+fmtD(v._pA):''}</span></div>`).join(''):'<div style="color:var(--text3);font-size:11px;padding:6px 2px">—</div>'}</div>
+      </div>`).join('')}
+    </div></div>`;
+}
+function imprimirTableroMarketing(){
+  const cols=mktCategorias();
+  const w=window.open('','_blank');if(!w){alert('Permití las ventanas emergentes para imprimir.');return;}
+  w.document.write(`<!DOCTYPE html><html><head><title>Carros por categoría</title><style>@page{size:landscape;margin:10mm}body{font-family:Arial,sans-serif;font-size:11px;padding:.5rem}.wrap{display:flex;gap:6px;align-items:flex-start}.col{flex:1;border:1px solid #bbb;border-radius:4px;overflow:hidden;break-inside:avoid}.h{color:#fff;font-weight:700;padding:4px 6px;font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.it{border-bottom:1px solid #ddd;padding:3px 5px}.s{color:#555;font-size:10px}</style></head><body>${encabezadoNicautoHTML('Carros por categoría',new Date().toLocaleDateString('es-NI'))}<div class="wrap">${cols.map(c=>`<div class="col"><div class="h" style="background:${c.c}">${c.t} (${c.l.length})</div>${c.l.map(v=>`<div class="it"><b>${v.marca||''} ${v.modelo||''}</b> ${v.anio||''}<div class="s">${v.placa||'—'}${v._pA?' · '+fmtD(v._pA):''}</div></div>`).join('')||'<div class="it s">—</div>'}</div>`).join('')}</div></body></html>`);
+  w.document.close();w.onload=()=>{w.focus();w.print();};
 }
 function exportExcelMarketing(){
   const rows=[['#','Vehículo','Placa','Año','Días','Precio A','Publicado']];
