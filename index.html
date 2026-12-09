@@ -23753,7 +23753,7 @@ function confirmarIniciarPasoConTrabajador(){
 }
 // Clic sobre el círculo ACTIVO (azul) = finalizarlo directo, sin pasos extra ni validaciones.
 // Solo Jordan (Jefe de Taller) da por TERMINADO cada proceso (pedido de Edwin, 21/10).
-function puedeTerminarTaller(){return MODO==='operaciones2';} // SOLO Jordan — ni siquiera el Administrador
+function puedeTerminarTaller(){return MODO==='operaciones2'||MODO==='jefeoperativo';} // Jordan y Carlos (Jefe Operativo)
 // Jordan puede REVERTIR un carro finalizado (por error o porque le falta algo): se quita el
 // "Finalizado", el carro vuelve al estado que se elija y sale de Marketing si no se publicó.
 async function revertirFinalizadoTaller(vehiculoId){
@@ -23782,7 +23782,7 @@ async function revertirFinalizadoTaller(vehiculoId){
   renderTaller();
   alert(`✅ ${info} ya no está Finalizado. Volvió a "${estado}".`);
 }
-function avisoSoloJordanTaller(){alert('⛔ Solo Jordan (Jefe de Taller) puede dar por terminado un proceso. Avisale para que lo marque.');}
+function avisoSoloJordanTaller(){alert('⛔ Solo Jordan (Jefe de Taller) o Carlos (Jefe Operativo) pueden dar por terminado un proceso. Avisales para que lo marquen.');}
 async function terminarPasoDesdeTimeline(regId){
   if(!puedeTerminarTaller()){avisoSoloJordanTaller();return;}
   const r=getTallerRegistros().find(x=>x.id===regId);
