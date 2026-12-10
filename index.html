@@ -9340,6 +9340,8 @@ function abrirReservaRapida(vid,esConsig){
   document.getElementById('resr-pago').value='Efectivo';
   document.getElementById('resr-tercero').value='';
   {const mx=document.getElementById('resr-mixto');if(mx)mx.checked=false;[0,1,2].forEach(i=>{['col','monto','ref'].forEach(k=>{const e=document.getElementById('resr-mx-'+k+'-'+i);if(e)e.value='';});});resrMixtoVer();}
+  resrLlenarDestinos();
+  {const oc=document.querySelector('#resr-bancoing option[value="consigref"]');if(oc){oc.hidden=!String(vid).startsWith('CONSIG_');oc.disabled=oc.hidden;}}
   resrPagoCambio();
   document.getElementById('resr-recibo').value=previsualizarNumeroRecibo('venta');
   {const ck=document.getElementById('resr-canje-chk');if(ck){ck.checked=false;document.getElementById('resr-canje-wrap').style.display='none';document.getElementById('resr-canje-desc').value='';document.getElementById('resr-canje-valor').value='';}}
@@ -9361,7 +9363,7 @@ const RESR_BANCOS_ING=[{k:'bac',t:'BAC (D. Julio)'},{k:'bacgisselle',t:'BAC Giss
 // Va de la mano con la Forma de pago (si elegís un banco con "Efectivo", pasa a Transferencia).
 function resrLlenarDestinos(){
   const sel=document.getElementById('resr-bancoing');if(!sel||sel.options.length)return;
-  sel.innerHTML='<option value="canje">🚗 Vehículo en canje (no entra dinero)</option>'+'<option value="cajafuerte">💵 Caja fuerte (efectivo)</option><option value="cashjulio">💵 Efectivo — Fondo JM (lo recibió Don Julio)</option><optgroup label="🏦 Bancos">'+RESR_BANCOS_ING.map(b=>`<option value="${b.k}">${b.t}</option>`).join('')+'</optgroup><option value="cxc">📄 CxC Tercero (lo tiene otra persona)</option>';
+  sel.innerHTML='<option value="canje">🚗 Vehículo en canje (no entra dinero)</option>'+'<option value="cajafuerte">💵 Caja fuerte (efectivo)</option><option value="cashjulio">💵 Efectivo — Fondo JM (lo recibió Don Julio)</option><optgroup label="🏦 Bancos">'+RESR_BANCOS_ING.map(b=>`<option value="${b.k}">${b.t}</option>`).join('')+'</optgroup><option value="cxc">📄 CxC Tercero (lo tiene otra persona)</option><option value="consigref">🤝 Consignación — solo referencia (el dinero NO entra a NICAUTO)</option>';
 }
 // Pago dividido de la reserva: cada parte cae en su columna del Cash in Hand (y de ahí a Bancos)
 function resrMixtoVer(){
@@ -9397,20 +9399,29 @@ function resrDestinoCambio(){
   const pagoEl=document.getElementById('resr-pago');
   if(d==='canje'){pagoEl.value='Canje (vehículo)';resrMostrarCanje(true);}
   else if(d==='cxc')pagoEl.value='CxC Tercero';
+  else if(d==='consigref'){}
   else if(d==='cajafuerte'||d==='cashjulio'){if(pagoEl.value!=='Efectivo')pagoEl.value='Efectivo';}
   else if(pagoEl.value==='Efectivo'||pagoEl.value==='CxC Tercero')pagoEl.value='Transferencia';
-  document.getElementById('resr-tercero-wrap').style.display=d==='cxc'?'block':'none';
+  resrTerceroVer(d);
+}
+// El mismo campo sirve para "¿Quién tiene el dinero?" (CxC Tercero) y "¿Quién tomó el dinero?" (consignación, solo referencia)
+function resrTerceroVer(d){
+  const w=document.getElementById('resr-tercero-wrap');if(!w)return;
+  w.style.display=(d==='cxc'||d==='consigref')?'block':'none';
+  const lb=w.querySelector('label');if(lb)lb.textContent=d==='consigref'?'¿Quién tomó el dinero? (no ingresa a NICAUTO)':'¿Quién tiene el dinero? (CxC Tercero)';
+  const inp=document.getElementById('resr-tercero');if(d==='consigref'&&inp&&!inp.value.trim())inp.value='Norvin';
 }
 function resrMostrarCanje(on){const ck=document.getElementById('resr-canje-chk');if(!ck)return;ck.checked=!!on;document.getElementById('resr-canje-wrap').style.display=on?'':'none';}
 function resrPagoCambio(){
   resrLlenarDestinos();
   const pago=document.getElementById('resr-pago')?.value||'Efectivo';
   const sel=document.getElementById('resr-bancoing');
+  if(sel.value==='consigref'){resrTerceroVer('consigref');return;}
   if(pago==='Canje (vehículo)'){sel.value='canje';resrMostrarCanje(true);}
   else if(pago==='Efectivo'){if(sel.value!=='cashjulio')sel.value='cajafuerte';}
   else if(pago==='CxC Tercero')sel.value='cxc';
   else if(sel.value==='cajafuerte'||sel.value==='cxc'||sel.value==='cashjulio'||sel.value==='canje')sel.value=RESR_BANCOS_ING[0].k;
-  document.getElementById('resr-tercero-wrap').style.display=sel.value==='cxc'?'block':'none';
+  resrTerceroVer(sel.value);
 }
 async function guardarReservaRapida(){
   const vid=document.getElementById('resr-vid').value;
@@ -9435,8 +9446,10 @@ async function guardarReservaRapida(){
   let pagoResr=esMixto?'Mixto':document.getElementById('resr-pago').value;
   if(destResr==='cxc')pagoResr='CxC Tercero';
   if(destResr==='canje')pagoResr='Canje (vehículo)';
+  if(destResr==='consigref')pagoResr='Solo referencia (consignación)';
   const bancoIngresoCol=destResr;
-  const terceroResr=destResr==='cxc'?(document.getElementById('resr-tercero').value||'').trim():'';
+  const terceroResr=(destResr==='cxc'||destResr==='consigref')?(document.getElementById('resr-tercero').value||'').trim():'';
+  if(destResr==='consigref'&&!terceroResr){alert('Escribí quién tomó el dinero.');return;}
   if(montoAnticipo>0&&pagoResr==='CxC Tercero'&&!terceroResr){alert('Escribí quién tiene el dinero (CxC Tercero).');return;}
   // Vehículo en canje dentro de la reserva
   const conCanje=!!document.getElementById('resr-canje-chk')?.checked;
@@ -12429,7 +12442,7 @@ function mvtAplicarReservas(veh){
   const res=(veh&&veh.reservas)||[];
   if(!res.length)return null;
   // Las reservas cuyo "dinero" es el vehículo en canje no suman al anticipo (el canje va en su casilla aparte)
-  const ads=[];res.forEach(r=>{if(r.bancoIngresoCol==='canje')return;const a=(r.adelantos&&r.adelantos.length)?r.adelantos:(r.monto?[{recibo:r.recibo||'',monto:r.monto}]:[]);ads.push(...a);});
+  const ads=[];res.forEach(r=>{if(r.bancoIngresoCol==='canje'||r.bancoIngresoCol==='consigref')return;const a=(r.adelantos&&r.adelantos.length)?r.adelantos:(r.monto?[{recibo:r.recibo||'',monto:r.monto}]:[]);ads.push(...a);});
   const total=ads.reduce((s,a)=>s+Number(a.monto||0),0);
   // Vehículo en canje registrado en la reserva → pasa a la venta
   const rc=res.find(r=>Number(r.canjeValor)>0);
@@ -12693,7 +12706,7 @@ async function pasarReservaAFlotante(vid,origen){
   if(!vt)vt=ventas.find(x=>x.vehiculoId===vehKey&&x.estado==='Pendiente'&&(!r.recibo||String(x.recibo||'')===String(r.recibo)));
   if(vt&&vt.estado!=='Pendiente')vt=null;
   const adel=(r.adelantos&&r.adelantos.length)?r.adelantos.reduce((s2,a)=>s2+Number(a.monto||0),0):Number(r.monto||0);
-  const monto=adel||Number(vt&&vt.anticipo||0);
+  const monto=r.bancoIngresoCol==='consigref'?0:(adel||Number(vt&&vt.anticipo||0)); // consignación solo referencia: NICAUTO no tiene ese dinero
   const cliente=r.cliente||(vt&&(vt.nombreFactura||cdNombrePersona(vt.compradorId)))||'';
   const descVeh=`${String(veh.marca||'').trim()} ${String(veh.modelo||'').trim()} ${veh.anio||''}${veh.placa?' ('+veh.placa+')':''}`.trim();
   if(!confirm(`¿Pasar a RESERVA FLOTANTE la reserva de ${cliente||'este cliente'}?\n\nVehículo: ${descVeh}\nAnticipo: ${fmtD(monto)} (recibo ${r.recibo||'—'})\n\n• La reserva queda anulada (cliente desistió) y el vehículo queda libre para venderlo a otro cliente.\n• El anticipo pasa a "CxP — Reservas flotantes", pendiente de reembolsar o pasar a otro vehículo.\n• El ingreso del anticipo se mantiene en Cash in Hand / Bancos del día en que entró.`))return;
@@ -12737,6 +12750,7 @@ function devolverReservaLP(vid,idx,origen){
 // Se enlaza por el id de la venta pendiente de la reserva (origenReservaVentaId).
 function sincronizarCxPReserva(r,vid){
   if(!r||!r.ventaId)return;
+  if(r.bancoIngresoCol==='consigref')return; // consignación solo referencia: NICAUTO no tiene ese dinero
   const monto=Number(r.monto||0);
   contData.cuentas=contData.cuentas||[];
   const vh=buscarVehiculoOConsig(vid);
@@ -21272,6 +21286,10 @@ function cdLineasAuto(fecha){
       const bancoTxt=v.bancoIngresoCol&&v.bancoIngresoCol!=='cajafuerte'&&v.bancoIngresoCol!=='cxc'?' '+((CD_COLS.find(c=>c.k===v.bancoIngresoCol)||{}).t||''):'';
       const dvR=v.devolucionReserva;
       const notaDev=dvR?` · ↩️ Devuelto ${dvR.fecha}${dvR.externa?' por '+dvR.externa.quien:''}`:'';
+      if(colR==='consigref'){
+        // Consignación — solo referencia: el recibo se lista en $0, el dinero no entró a NICAUTO
+        lineas.push({...base,key:'R_'+v.id,forma:'Reserva consignación — solo referencia: '+fmtD(Number(v.anticipo))+(v.terceroReserva?' lo tomó '+v.terceroReserva:'')+' — no ingresó a NICAUTO'+notaDev,tipoLinea:'Reserva',col:'cajafuerte',monto:0,soloReferencia:true});
+      } else
       if(Array.isArray(v.partesAnticipo)&&v.partesAnticipo.length){
         // Reserva con pago dividido: una línea por cada parte, en su columna (efectivo / cada banco)
         v.partesAnticipo.forEach((pt,i)=>{
@@ -22210,7 +22228,7 @@ function verReservadoLP(vid,origen){
           </div>
           <div class="form-group" style="margin:0 0 6px"><label style="font-size:10px;font-weight:700;color:var(--green)">💰 ¿A dónde entró el dinero de esta reserva?</label>
             <select id="rese-ingreso-${i}" style="padding:6px;font-size:12px">
-              ${[['cajafuerte','💵 Efectivo — Caja fuerte'],['cashjulio','💵 Efectivo — Fondo JM'],...RESR_BANCOS_ING.map(b=>[b.k,'🏦 Depósito / transferencia — '+b.t]),['cxc','👤 Lo tiene un tercero (CxC)'],['canje','🚗 Vehículo en canje (no entra dinero)']].map(([k,t])=>`<option value="${k}" ${(r.bancoIngresoCol||'cajafuerte')===k?'selected':''}>${t}</option>`).join('')}
+              ${[['cajafuerte','💵 Efectivo — Caja fuerte'],['cashjulio','💵 Efectivo — Fondo JM'],...RESR_BANCOS_ING.map(b=>[b.k,'🏦 Depósito / transferencia — '+b.t]),['cxc','👤 Lo tiene un tercero (CxC)'],['canje','🚗 Vehículo en canje (no entra dinero)'],...(origen==='consig'||r.bancoIngresoCol==='consigref'?[['consigref','🤝 Consignación — solo referencia (no entra a NICAUTO)']]:[])].map(([k,t])=>`<option value="${k}" ${(r.bancoIngresoCol||'cajafuerte')===k?'selected':''}>${t}</option>`).join('')}
             </select>
             <div style="font-size:10px;color:var(--text3);margin-top:2px">Con esto el anticipo cae en la columna correcta del Cash in Hand y de Bancos.</div></div>
           <div class="form-row" style="margin:0 0 6px;background:#F3F0FF;border-radius:6px;padding:4px 6px">
@@ -22293,7 +22311,7 @@ async function guardarEdicionReserva(vid,i,origen){
   const ingSel=document.getElementById(`rese-ingreso-${i}`);
   if(ingSel){
     r.bancoIngresoCol=ingSel.value;
-    r.pago=ingSel.value==='cajafuerte'||ingSel.value==='cashjulio'?'Efectivo':ingSel.value==='cxc'?'CxC Tercero':ingSel.value==='canje'?'Canje (vehículo)':'Transferencia';
+    r.pago=ingSel.value==='cajafuerte'||ingSel.value==='cashjulio'?'Efectivo':ingSel.value==='cxc'?'CxC Tercero':ingSel.value==='canje'?'Canje (vehículo)':ingSel.value==='consigref'?'Solo referencia (consignación)':'Transferencia';
     // Vehículo en canje de la reserva
     {const cdE=document.getElementById(`rese-canjedesc-${i}`),cvE=document.getElementById(`rese-canjevalor-${i}`);
      if(cdE&&cvE){const cv=parseFloat(cvE.value)||0;if(cv>0&&cdE.value.trim()){r.canjeDesc=cdE.value.trim();r.canjeValor=cv;}else{r.canjeDesc='';r.canjeValor=0;}}}
