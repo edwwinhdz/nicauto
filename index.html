@@ -8496,7 +8496,7 @@ function renderReservadosBoxLP(){
             <td style="color:var(--amber);font-weight:600">${montoReservado>0?fmtD(montoReservado):'—'}</td>
             <td>${vendedorTxt}</td>
             <td>${reservaPlazoBadge(v)}</td>
-            ${puedeDevolverFlotante()?`<td onclick="event.stopPropagation()">${reservas.length?`<button class="btn btn-sm" style="color:var(--red);border-color:var(--red);white-space:nowrap" onclick="event.stopPropagation();devolverReservaDesdeCuadro('${v.id}','${v._origen}')" title="El cliente desistió: registrar el reembolso"><i class="ti ti-arrow-back-up"></i> Devolver</button>`:''}</td>`:''}
+            ${puedeDevolverFlotante()?`<td onclick="event.stopPropagation()">${reservas.length?`<button class="btn btn-sm" style="color:var(--red);border-color:var(--red);white-space:nowrap" onclick="event.stopPropagation();devolverReservaDesdeCuadro('${v.id}','${v._origen}')" title="El cliente desistió: registrar el reembolso"><i class="ti ti-arrow-back-up"></i> Devolver</button><button class="btn btn-sm" style="color:#0B6E6E;border-color:#0B6E6E;white-space:nowrap;margin-left:4px" onclick="event.stopPropagation();pasarReservaAFlotante('${v.id}','${v._origen}')" title="El cliente desistió pero NO se le devuelve todavía: el anticipo pasa a Reserva flotante y el carro queda libre para venderlo a otro cliente"><i class="ti ti-arrows-shuffle"></i> A flotante</button>`:''}</td>`:''}
           </tr>`;
         }).join('')}</tbody>
         <tfoot><tr style="background:var(--surface2);font-weight:800"><td colspan="3" style="text-align:right">TOTAL RESERVADO:</td><td style="color:var(--amber)">${fmtD(totalReservado)}</td><td></td><td></td>${puedeDevolverFlotante()?'<td></td>':''}</tr></tfoot>
@@ -12673,6 +12673,54 @@ function devolverReservaDesdeCuadro(vid,origen){
     if(r===null)return;idx=parseInt(r,10)-1;if(!(idx>=0&&idx<res.length)){alert('Número no válido.');return;}
   }
   devolverReservaLP(vid,idx,origen);
+}
+// El cliente desistió pero el anticipo NO se devuelve todavía: la reserva se anula, su CxP pasa a
+// "Reserva flotante" (por reembolsar o reasignar) y el vehículo queda libre para facturarlo a otro.
+// El ingreso original del anticipo se mantiene en Cash in Hand / Bancos del día en que entró.
+async function pasarReservaAFlotante(vid,origen){
+  if(!puedeDevolverFlotante()){alert('⛔ Tu usuario no puede pasar reservas a flotante.');return;}
+  const lista=origen==='consig'?(contData.consignacion||[]):vehiculos;
+  const veh=lista.find(x=>x.id===vid);const res=(veh&&veh.reservas)||[];
+  if(!res.length){alert('Este vehículo no tiene reservas registradas.');return;}
+  let idx=0;
+  if(res.length>1){
+    const q=prompt(`Este vehículo tiene ${res.length} reservas. ¿Cuál cliente desistió? (escribí el número)\n\n`+res.map((x,i)=>`${i+1}) ${x.cliente||'—'} — ${fmtD(x.monto||0)} (recibo ${x.recibo||'—'})`).join('\n'),'1');
+    if(q===null)return;idx=parseInt(q,10)-1;if(!(idx>=0&&idx<res.length)){alert('Número no válido.');return;}
+  }
+  const r=res[idx];
+  const vehKey=origen==='consig'?'CONSIG_'+vid:vid;
+  let vt=r.ventaId?ventas.find(x=>x.id===r.ventaId):null;
+  if(!vt)vt=ventas.find(x=>x.vehiculoId===vehKey&&x.estado==='Pendiente'&&(!r.recibo||String(x.recibo||'')===String(r.recibo)));
+  if(vt&&vt.estado!=='Pendiente')vt=null;
+  const adel=(r.adelantos&&r.adelantos.length)?r.adelantos.reduce((s2,a)=>s2+Number(a.monto||0),0):Number(r.monto||0);
+  const monto=adel||Number(vt&&vt.anticipo||0);
+  const cliente=r.cliente||(vt&&(vt.nombreFactura||cdNombrePersona(vt.compradorId)))||'';
+  const descVeh=`${String(veh.marca||'').trim()} ${String(veh.modelo||'').trim()} ${veh.anio||''}${veh.placa?' ('+veh.placa+')':''}`.trim();
+  if(!confirm(`¿Pasar a RESERVA FLOTANTE la reserva de ${cliente||'este cliente'}?\n\nVehículo: ${descVeh}\nAnticipo: ${fmtD(monto)} (recibo ${r.recibo||'—'})\n\n• La reserva queda anulada (cliente desistió) y el vehículo queda libre para venderlo a otro cliente.\n• El anticipo pasa a "CxP — Reservas flotantes", pendiente de reembolsar o pasar a otro vehículo.\n• El ingreso del anticipo se mantiene en Cash in Hand / Bancos del día en que entró.`))return;
+  const recibo=r.recibo||(vt&&(vt.recibo||vt.reciboAnticipo))||'—';
+  if(vt){
+    vt.estado='Anulada';vt.anticipoRetenido=true;vt.pasoAFlotante=true;
+    vt.motivoCancelacion='Cliente desistió — anticipo pasó a Reserva flotante';vt.fechaAnulacion=hoyLocal();
+    cerrarCxPReserva(vt.id,'Pasó a Reserva flotante (cliente desistió)');
+    await saveOne('ventas',vt);
+  }
+  if(monto>0){
+    contData.cuentas=contData.cuentas||[];
+    contData.cuentas.push({id:uid(),fecha:hoyLocal(),vence:'',tipo:'CxP-ReservaFlotante',estado:'Pendiente',
+      monto,saldo:monto,persona:cliente,vehId:vid,recibo:r.recibo||'',vendedor:r.vendedor||'',
+      desc:`Reserva flotante — ${cliente||'el cliente'} desistió de la reserva del vehículo ${descVeh}. Su anticipo (recibo ${recibo}) quedó pendiente de reembolsar o reasignar a otro vehículo.`,
+      origenVentaId:vt?vt.id:'',registradoPor:getNombreUsuario()});
+  }
+  if(vt)await _liberarVehiculoDeReserva(vt,{vid,idx});
+  else{
+    veh.reservas=res.filter((x,k)=>k!==idx);
+    if(!veh.reservas.length){veh.vendedorreserva=null;veh.clientereserva=null;if(veh.estado==='Reservado')veh.estado='Disponible';}
+    else{veh.vendedorreserva=veh.reservas[0].vendedor;veh.clientereserva=veh.reservas[0].cliente;}
+    if(origen!=='consig')await saveOne('vehiculos',veh);
+  }
+  await saveOne('contable',{id:'main',...contData});
+  alert(`✅ Listo. La reserva de ${cliente||'el cliente'} pasó a Reserva flotante (${fmtD(monto)}) y el vehículo quedó libre para venderlo a otro cliente.`);
+  try{renderListaPrecios();}catch(e){}
 }
 function devolverReservaLP(vid,idx,origen){
   const lista=origen==='consig'?(contData.consignacion||[]):vehiculos;
