@@ -18382,6 +18382,12 @@ function calcularOperacionesConfirmadas(mes){
     row.compras++;
     row.autosCompras.push(`${v.marca} ${v.modelo} ${v.anio} — ${v.placa} — Comprado a: ${v.nombrecomprador||'—'}`);
   });
+  // Recibos de ingreso marcados "Contar como venta en Pizarra para…" suman una venta
+  (contData.cajaDiariaMovs||[]).filter(m=>m&&!m.anulado&&m.tipo==='ingreso'&&m.ventaPizarra&&m.fecha&&(!mes||m.fecha.startsWith(mes))).forEach(m=>{
+    const row=asegurar(normalizarNombrePizarra(m.ventaPizarra)||m.ventaPizarra);
+    row.ventas++;
+    row.autosVentas.push(`${m.desc||'Venta'}${m.recibo?' (Recibo '+m.recibo+')':''}`);
+  });
   // Recibos de comisión directa marcados "Contar como compra para…" suman una compra en Pizarra
   comprasPorComisionDirecta(mes).forEach(m=>{
     const row=asegurar(normalizarNombrePizarra(m.compraPizarra)||m.compraPizarra);
@@ -21733,7 +21739,9 @@ function cdAbrirMov(tipo,editId){
       <input type="checkbox" id="cd-comdir" ${m?.comisionDirecta?'checked':''} style="width:16px;height:16px;margin-top:1px">
       <span><b>Es comisión directa (venta externa)</b><br>Se suma en Ventas → "Comisiones directas" y en el Estado de Resultado → 4002 Otros ingresos.</span>
     </label>
-    <div class="form-group" style="margin:-.4rem 0 .75rem"><label style="font-size:11px;font-weight:700">Contar como compra en Pizarra para (opcional, solo comisión directa)</label>
+    <div class="form-group" style="margin:-.4rem 0 .5rem"><label style="font-size:11px;font-weight:700">Contar como venta en Pizarra para (opcional)</label>
+      <select id="cd-ventapiz"><option value="">— No cuenta como venta —</option>${[...new Set(clientes.filter(c=>c.rol==='vendedor'||c.rol==='comprador').map(c=>normalizarNombrePizarra(c.nombre)||c.nombre).concat(m?.ventaPizarra?[m.ventaPizarra]:[]))].filter(Boolean).sort().map(n=>`<option ${m?.ventaPizarra===n?'selected':''}>${n}</option>`).join('')}</select></div>
+    <div class="form-group" style="margin:0 0 .75rem"><label style="font-size:11px;font-weight:700">Contar como compra en Pizarra para (opcional, solo comisión directa)</label>
       <select id="cd-comprapiz"><option value="">— No cuenta como compra —</option>${[...new Set(clientes.filter(c=>c.rol==='vendedor'||c.rol==='comprador').map(c=>normalizarNombrePizarra(c.nombre)||c.nombre).concat(m?.compraPizarra?[m.compraPizarra]:[]))].filter(Boolean).sort().map(n=>`<option ${m?.compraPizarra===n?'selected':''}>${n}</option>`).join('')}</select></div>`:''}
     ${!esIng?(()=>{const cx=m?(contData.cuentas||[]).find(c=>c.origenCajaId===m.id):null;
       const personas=[...new Set((contData.cuentas||[]).filter(c=>/^CxC/.test(c.tipo||'')).map(c=>String(c.persona||'').trim()).filter(Boolean))].sort();
@@ -21783,6 +21791,7 @@ function cdAbrirMov(tipo,editId){
       trasladoJM:!!document.getElementById('cd-trasladojm')?.checked,
       trasladoBanco:document.getElementById('cd-trasbanco')?.checked?(document.getElementById('cd-trasbanco-cta')?.value||''):'',
       comisionDirecta:esIng&&!!document.getElementById('cd-comdir')?.checked,
+      ventaPizarra:esIng?(document.getElementById('cd-ventapiz')?.value||''):'',
       compraPizarra:(esIng&&document.getElementById('cd-comdir')?.checked)?(document.getElementById('cd-comprapiz')?.value||''):'',
       fjmTipo:document.getElementById('cd-trasladojm')?.checked?(document.getElementById('cd-fjmtipo')?.value||''):''};
     const i=contData.cajaDiariaMovs.findIndex(x=>x.id===obj.id);
