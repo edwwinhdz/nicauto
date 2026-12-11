@@ -18382,7 +18382,16 @@ function calcularOperacionesConfirmadas(mes){
     row.compras++;
     row.autosCompras.push(`${v.marca} ${v.modelo} ${v.anio} — ${v.placa} — Comprado a: ${v.nombrecomprador||'—'}`);
   });
+  // Recibos de comisión directa marcados "Contar como compra para…" suman una compra en Pizarra
+  comprasPorComisionDirecta(mes).forEach(m=>{
+    const row=asegurar(normalizarNombrePizarra(m.compraPizarra)||m.compraPizarra);
+    row.compras++;
+    row.autosCompras.push(`Comisión directa — ${m.desc||''}${m.recibo?' (Recibo '+m.recibo+')':''}`);
+  });
   return map;
+}
+function comprasPorComisionDirecta(mes){
+  return (contData.cajaDiariaMovs||[]).filter(m=>m&&!m.anulado&&m.tipo==='ingreso'&&m.comisionDirecta&&m.compraPizarra&&m.fecha&&(!mes||m.fecha.startsWith(mes)));
 }
 // Fuente única de verdad: combina operaciones reales con los ajustes manuales del Administrador
 // (contData.pizarraAjustes), para que Pizarra, Bitácora y Dashboard SIEMPRE muestren el mismo número.
@@ -21723,7 +21732,9 @@ function cdAbrirMov(tipo,editId){
     ${esIng?`<label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;background:var(--green-light);border-radius:var(--radius);padding:.6rem .75rem;cursor:pointer;margin-bottom:.75rem">
       <input type="checkbox" id="cd-comdir" ${m?.comisionDirecta?'checked':''} style="width:16px;height:16px;margin-top:1px">
       <span><b>Es comisión directa (venta externa)</b><br>Se suma en Ventas → "Comisiones directas" y en el Estado de Resultado → 4002 Otros ingresos.</span>
-    </label>`:''}
+    </label>
+    <div class="form-group" style="margin:-.4rem 0 .75rem"><label style="font-size:11px;font-weight:700">Contar como compra en Pizarra para (opcional, solo comisión directa)</label>
+      <select id="cd-comprapiz"><option value="">— No cuenta como compra —</option>${[...new Set(clientes.filter(c=>c.rol==='vendedor'||c.rol==='comprador').map(c=>normalizarNombrePizarra(c.nombre)||c.nombre).concat(m?.compraPizarra?[m.compraPizarra]:[]))].filter(Boolean).sort().map(n=>`<option ${m?.compraPizarra===n?'selected':''}>${n}</option>`).join('')}</select></div>`:''}
     ${!esIng?(()=>{const cx=m?(contData.cuentas||[]).find(c=>c.origenCajaId===m.id):null;
       const personas=[...new Set((contData.cuentas||[]).filter(c=>/^CxC/.test(c.tipo||'')).map(c=>String(c.persona||'').trim()).filter(Boolean))].sort();
       return `<label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;background:#FFF4E6;border-radius:var(--radius);padding:.6rem .75rem;cursor:pointer;margin-bottom:.5rem">
@@ -21772,6 +21783,7 @@ function cdAbrirMov(tipo,editId){
       trasladoJM:!!document.getElementById('cd-trasladojm')?.checked,
       trasladoBanco:document.getElementById('cd-trasbanco')?.checked?(document.getElementById('cd-trasbanco-cta')?.value||''):'',
       comisionDirecta:esIng&&!!document.getElementById('cd-comdir')?.checked,
+      compraPizarra:(esIng&&document.getElementById('cd-comdir')?.checked)?(document.getElementById('cd-comprapiz')?.value||''):'',
       fjmTipo:document.getElementById('cd-trasladojm')?.checked?(document.getElementById('cd-fjmtipo')?.value||''):''};
     const i=contData.cajaDiariaMovs.findIndex(x=>x.id===obj.id);
     if(i>=0)contData.cajaDiariaMovs[i]=obj;else contData.cajaDiariaMovs.push(obj);
@@ -26146,7 +26158,8 @@ const NOMBRE_CANONICO_COMPRADOR={Alonso:'Alonso Hasbani',Norvin:'Norvin Orozco',
 function calcularComprasPizarraDelMes(nombreCanonico,mes){
   const ajC=contData.pizarraAjustes?.compras||{};
   if(ajC[nombreCanonico]!=null)return Number(ajC[nombreCanonico]);
-  return vehiculos.filter(v=>v.fechacompra&&v.fechacompra.startsWith(mes)&&v.agentecompra&&normalizarNombrePizarra(v.agentecompra)===nombreCanonico).length;
+  return vehiculos.filter(v=>v.fechacompra&&v.fechacompra.startsWith(mes)&&v.agentecompra&&normalizarNombrePizarra(v.agentecompra)===nombreCanonico).length
+    +comprasPorComisionDirecta(mes).filter(m=>(normalizarNombrePizarra(m.compraPizarra)||m.compraPizarra)===nombreCanonico).length;
 }
 function calcularAlertaMetaComprador(nombreComprador){
   const hoy=new Date();
@@ -31717,10 +31730,17 @@ function comSemanalTablasHTML(desde,hasta,paraImprimir,dFijo){
       <td style="text-align:right;font-weight:800;color:${r.total<0?'#C92A2A':'#2F9E44'}">${fmtD(r.total)}</td><td style="border-bottom:1px solid #94a3b8;height:26px">${paraImprimir?'':`<button class="btn btn-sm" onclick="imprimirReciboComisionPersona('${r.nombre.replace(/'/g,"\\'")}')" style="padding:2px 8px;font-size:11px;color:var(--purple);border-color:var(--purple)"><i class="ti ti-receipt"></i> Recibo</button>`}</td></tr>`).join('')||`<tr><td colspan="8" style="text-align:center;color:#64748b">Sin comisiones en la semana</td></tr>`}</tbody>
     <tfoot><tr style="font-weight:800;background:#000;color:#fff"><td>TOTAL</td><td style="text-align:right">${fmtD(d.totVenta)}</td><td style="text-align:right">${fmtD(d.totCompra)}</td><td style="text-align:right">${(d.totAdic||0)?fmtD(d.totAdic):'–'}</td><td style="text-align:right">${fmtD(d.totVenta+d.totCompra+(d.totAdic||0))}</td><td style="text-align:right">${d.totDed?'('+fmtD(d.totDed)+')':'–'}</td><td style="text-align:right;font-size:14px;background:#2F9E44">${fmtD(d.totVenta+d.totCompra+(d.totAdic||0)-d.totDed)}</td><td></td></tr></tfoot></table></div>`;
   const borr=ed&&d.borradas.length?`<div style="font-size:11px;color:var(--text3);margin:-.4rem 0 .8rem">🗑 ${d.borradas.length} línea${d.borradas.length===1?'':'s'} borrada${d.borradas.length===1?'':'s'} esta semana: ${d.borradas.map(x=>`<span style="white-space:nowrap">${x.nombre} — ${x.detalle} (${fmtD(x.monto)}) <a href="#" onclick="restaurarLineaComSemanal('${x.key}');return false" style="color:var(--blue)">restaurar</a></span>`).join(' · ')}</div>`:'';
+  // Deducciones de la semana (abonos, adelantos, préstamos…): se listan con su motivo en la planilla
+  const dedL=(d.resumen||[]).filter(r=>Number(r.ded||0)>0);
+  const dedTabla=dedL.length?`<div style="margin-bottom:.9rem">
+    <div style="background:#C92A2A;color:#fff;font-weight:800;padding:6px 10px;border-radius:6px 6px 0 0;font-size:13px">DEDUCCIONES — abonos, adelantos u otros descuentos</div>
+    <table class="tbl" style="font-size:12px;width:100%;border-collapse:collapse"><thead><tr><th>Nombre</th><th>Motivo</th><th style="text-align:right">Monto</th>${ed?'<th></th>':''}</tr></thead>
+    <tbody>${dedL.map(r=>`<tr><td style="font-weight:700">${r.nombre}</td><td>${r.dedMotivo||'—'}</td><td class="num" style="text-align:right;color:#C92A2A">(${fmtD(r.ded)})</td>${ed?`<td style="text-align:center"><button class="btn btn-sm" title="Modificar" onclick="editarDeduccionComSemanal('${desde}','${r.nombre.replace(/'/g,"\\'")}')" style="padding:2px 6px"><i class="ti ti-pencil"></i></button></td>`:''}</tr>`).join('')}</tbody>
+    <tfoot><tr style="font-weight:800;background:#f1f5f9"><td colspan="2" style="text-align:right">Total deducciones</td><td class="num" style="text-align:right;color:#C92A2A">(${fmtD(d.totDed||dedL.reduce((s2,r)=>s2+Number(r.ded||0),0))})</td>${ed?'<td></td>':''}</tr></tfoot></table></div>`:'';
   return tabla('COMISIONES DE VENDEDORES — ventas facturadas en la semana','#1971C2',d.vend,d.totVenta,'Sin ventas facturadas en la semana','venta')
     +tabla(`COMISIONES DE COMPRADORES — $${COMISION_COMPRA_USD} por carro comprado (sin Gerencia)`,'#7048E8',d.comp,d.totCompra,'Sin compras en la semana','compra')
     +tabla('PAGOS ADICIONALES — viáticos, bonos u otros','#E8590C',d.adic||[],d.totAdic||0,'Sin pagos adicionales esta semana','adicional')
-    +borr+resumen;
+    +dedTabla+borr+resumen;
 }
 function planillaSemanalComHTML(){
   const def=comSemanaPorDefecto();
