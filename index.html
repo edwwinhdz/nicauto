@@ -21758,6 +21758,13 @@ function cdAbrirMov(tipo,editId){
       <select id="cd-ventapiz"><option value="">— No cuenta como venta —</option>${[...new Set(clientes.filter(c=>c.rol==='vendedor'||c.rol==='comprador').map(c=>normalizarNombrePizarra(c.nombre)||c.nombre).concat(m?.ventaPizarra?[m.ventaPizarra]:[]))].filter(Boolean).sort().map(n=>`<option ${m?.ventaPizarra===n?'selected':''}>${n}</option>`).join('')}</select></div>
     <div class="form-group" style="margin:0 0 .75rem"><label style="font-size:11px;font-weight:700">Contar como compra en Pizarra para (opcional, solo comisión directa)</label>
       <select id="cd-comprapiz"><option value="">— No cuenta como compra —</option>${[...new Set(clientes.filter(c=>c.rol==='vendedor'||c.rol==='comprador').map(c=>normalizarNombrePizarra(c.nombre)||c.nombre).concat(m?.compraPizarra?[m.compraPizarra]:[]))].filter(Boolean).sort().map(n=>`<option ${m?.compraPizarra===n?'selected':''}>${n}</option>`).join('')}</select></div>`:''}
+    ${!esIng?(()=>{const g=m?(contData.gastos||[]).find(x=>x.origenCajaMovId===m.id):null;const sel=g?g.cat:'';
+      const grupo=(t,l)=>`<optgroup label="${t}">${[...new Set(l)].map(c=>`<option ${c===sel?'selected':''}>${c}</option>`).join('')}</optgroup>`;
+      return `<label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;background:#FFF5F5;border-radius:var(--radius);padding:.6rem .75rem;cursor:pointer;margin-bottom:.5rem">
+      <input type="checkbox" id="cd-gasto" ${g?'checked':''} style="width:16px;height:16px;margin-top:1px" onchange="document.getElementById('cd-gasto-wrap').style.display=this.checked?'block':'none'">
+      <span><b>Registrar como gasto (Estado de Resultado)</b><br>Además de salir de caja, se registra el gasto en la cuenta contable que elijas del catálogo.</span></label>
+      <div class="form-group" id="cd-gasto-wrap" style="display:${g?'block':'none'};margin:-.1rem 0 .75rem"><label>Cuenta contable (catálogo)</label>
+        <select id="cd-gasto-cta"><option value="">— Elegí la cuenta —</option>${grupo('Gastos Administrativos',getGastosAdminCatsCompleto())}${grupo('Gastos Operativos',getGastosOperativosCatsCompleto())}${grupo('Gastos Financieros',getGastosFinancierosCatsCompleto())}</select></div>`;})():''}
     ${!esIng?(()=>{const cx=m?(contData.cuentas||[]).find(c=>c.origenCajaId===m.id):null;
       const personas=[...new Set((contData.cuentas||[]).filter(c=>/^CxC/.test(c.tipo||'')).map(c=>String(c.persona||'').trim()).filter(Boolean))].sort();
       return `<label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;background:#FFF4E6;border-radius:var(--radius);padding:.6rem .75rem;cursor:pointer;margin-bottom:.5rem">
@@ -21795,6 +21802,8 @@ function cdAbrirMov(tipo,editId){
     const sumaP=partes.reduce((s,p)=>s+p.monto,0);
     if(document.getElementById('cd-trasbanco')?.checked&&document.getElementById('cd-trasladojm')?.checked){alert('Elegí solo una: depósito/retiro de banco O traslado con Don Julio.');return;}
     if(document.getElementById('cd-cxc')?.checked&&!cdVal('cd-cxc-persona')){alert('Escribí quién debe (la persona de la cuenta por cobrar).');return;}
+    if(document.getElementById('cd-gasto')?.checked&&!cdVal('cd-gasto-cta')){alert('Elegí la cuenta contable del gasto.');return;}
+    if(document.getElementById('cd-gasto')?.checked&&document.getElementById('cd-cxc')?.checked){alert('Elegí solo una: gasto O cuenta por cobrar.');return;}
     if(Math.abs(sumaP-monto)>0.009&&!confirm(`Las formas de pago suman ${fmtD(sumaP)} y el monto es ${fmtD(monto)}.\n\n¿Guardar con el total ${fmtD(sumaP)}?`))return;
     const partesObj=partes.map(p=>{const banco=!esIng&&p.forma!=='Cash';return{forma:p.forma,col:banco?'banco':p.dest,bancoCta:banco?p.dest:'',monto:Number(p.monto.toFixed(2))};});
     const p0=partesObj[0];
@@ -21815,9 +21824,21 @@ function cdAbrirMov(tipo,editId){
     cdSincronizarFondosJM(obj);
     cdSincronizarComisionDirecta(obj);
     if(!esIng)cdSincronizarCxC(obj,document.getElementById('cd-cxc')?.checked?{tipo:cdVal('cd-cxc-tipo')||'CxC-Empleado',persona:cdVal('cd-cxc-persona')}:null);
+    if(!esIng)cdSincronizarGasto(obj,document.getElementById('cd-gasto')?.checked?cdVal('cd-gasto-cta'):'');
     await cdGuardarTodo();
   });
   cdPfCargar(tipo,m);
+}
+// Salida de caja marcada como "gasto" → crea o actualiza el gasto enlazado (origenCajaMovId) en la
+// cuenta contable elegida, así cuenta en el Estado de Resultado. Si se desmarca o se anula, se quita.
+function cdSincronizarGasto(m,cuenta){
+  contData.gastos=contData.gastos||[];
+  const i=contData.gastos.findIndex(g=>g.origenCajaMovId===m.id);
+  if(!cuenta||m.anulado){if(i>=0)contData.gastos.splice(i,1);return;}
+  const datos={fecha:m.fecha,cat:cuenta,monto:Number(m.monto||0),medio:'Cash in Hand',beneficiario:m.recibe||'',ref:m.recibo||'',
+    desc:(m.desc||'')+(m.recibo&&String(m.recibo).toLowerCase()!=='sn'?' — Recibo '+m.recibo:'')+' [Cash in Hand]',origenCajaMovId:m.id,ultimaEdicionPor:getNombreUsuario()};
+  if(i>=0)Object.assign(contData.gastos[i],datos);
+  else contData.gastos.push({id:'GCH_'+m.id,creadoPor:getNombreUsuario(),fechaRegistro:hoyLocal(),...datos});
 }
 // Salida de caja marcada como "cuenta por cobrar" (préstamo / adelanto) → crea o actualiza la CxC
 // enlazada (origenCajaId). Si se desmarca o se anula la salida y la cuenta no tiene abonos, se quita.
@@ -21982,7 +22003,7 @@ function cdEditarLinea(key,manual){
 }
 async function cdQuitarLinea(key,manual){
   if(!confirm(manual?'¿Eliminar este movimiento de la caja?':'¿Quitar esta línea de la hoja de caja?\n\nLa venta o compra NO se borra, solo deja de aparecer aquí.'))return;
-  if(manual){const m=(contData.cajaDiariaMovs||[]).find(x=>x.id===key);if(m){m.anulado=true;m.anuladoPor=getNombreUsuario();cdSincronizarFondosJM(m);cdSincronizarComisionDirecta(m);if(m.tipo==='egreso')cdSincronizarCxC(m,null);}}
+  if(manual){const m=(contData.cajaDiariaMovs||[]).find(x=>x.id===key);if(m){m.anulado=true;m.anuladoPor=getNombreUsuario();cdSincronizarFondosJM(m);cdSincronizarComisionDirecta(m);if(m.tipo==='egreso'){cdSincronizarCxC(m,null);cdSincronizarGasto(m,'');}}}
   else{
     contData.cajaDiariaAjustes=contData.cajaDiariaAjustes||[];
     const a=cdAjuste(key);if(a)a.oculta=true;else contData.cajaDiariaAjustes.push({id:key,oculta:true});
