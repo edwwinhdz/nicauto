@@ -2248,6 +2248,9 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
         <div class="form-group" style="margin:0"><label style="font-weight:700">🤝 Pagado DIRECTO al dueño del carro (USD $)</label>
           <input class="calc-input" id="mvt-directo-dueno" type="text" inputmode="decimal" step="0.01" placeholder="0.00" oninput="calcLiquidacion()">
           <div style="font-size:10px;color:var(--text3);margin-top:2px">Solo consignación. Este dinero <b>NO entra</b> a Caja, Fondos JM ni Bancos de NICAUTO: el comprador se lo pagó al dueño.</div></div>
+        <div class="form-group" style="margin:0"><label style="font-weight:700">💰 Ganancia neta NICAUTO (USD $)</label>
+          <input class="calc-input" id="mvt-gananeta" type="text" inputmode="decimal" step="0.01" placeholder="Ej. 350" oninput="calcLiquidacion()">
+          <div style="font-size:10px;color:var(--text3);margin-top:2px">Costo (a liquidar al dueño) = Precio de venta − Ganancia neta − Comisión vendedor. Norvin: $350 y comisión $150 (se pueden cambiar).</div></div>
       </div>
       <div class="form-row">
         <div class="form-group"><label>Cash recibido (USD $)</label><div style="display:flex;gap:6px"><input class="calc-input" id="mvt-cash" type="text" inputmode="decimal" step="0.01" placeholder="0.00" oninput="calcLiquidacion()" style="flex:1;min-width:90px">
@@ -5634,7 +5637,7 @@ function aplicarModoAcceso(){
     // como Jefe Operativo (Recepción, asignar pasos). Jordan sigue con el mando (Finalizar, KPI,
     // cierres de semana).
     document.querySelectorAll('.nav-btn').forEach(b=>b.style.display='none');
-    ['nb-operaciones','nb-taller','nb-chat'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='flex';});
+    ['nb-operaciones','nb-taller','nb-listaprecios','nb-chat'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='flex';});
     try{safeStorage.setItem('taller_quien_soy','Jefe Operativo');}catch(e){}
     showPage('operaciones');
   } else if(MODO==='compras'){
@@ -8007,7 +8010,8 @@ function comisionesDirectasDeMeses(meses){return getComisionesDirectas().filter(
 function comisionesDirectasAbiertas(){const cerr=mesesVentasCerrados();return getComisionesDirectas().filter(c=>!cerr.has((c.fecha||'').slice(0,7)));}
 function abrirComisionesDirectas(){
   const puede=esAdminEd()||MODO==='gerente1'||MODO==='gerente2'||MODO==='jefecomercial';
-  const lista=getComisionesDirectas().slice().sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+  const _mesHoy=hoyLocal().slice(0,7); // solo las del mes presente
+  const lista=getComisionesDirectas().filter(c=>(c.fecha||'').slice(0,7)===_mesHoy).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
   const cerr=mesesVentasCerrados();
   let ov=document.getElementById('ov-comdir');
   if(!ov){ov=document.createElement('div');ov.className='overlay';ov.id='ov-comdir';document.body.appendChild(ov);}
@@ -8068,7 +8072,7 @@ function renderVtasTotals(data){
   const mesActualVtas=mesActualLocal();
   const totReclamosVtas=(contData.gastos||[]).filter(g=>esGastoReclamo(g)&&!esCuentaDeBalanceOPatrimonio(g.cat)&&(g.fecha||'').slice(0,7)===mesActualVtas).reduce((s,g)=>s+Number(g.monto||0),0);
   const totCostosFijos=getTotalCostosFijos();
-  const totComDir=comisionesDirectasAbiertas().reduce((s,c)=>s+Number(c.monto||0),0);
+  const totComDir=comisionesDirectasDeMeses(new Set([mesActualVtas])).reduce((s,c)=>s+Number(c.monto||0),0); // solo el mes presente
   const totGanReembolso=totGan+totReembolso+totComDir;
   const totResultado=totGanReembolso-totReclamosVtas-totCostosFijos;
   // % que representa cuánto FALTA por cubrir de los costos (Reclamos + Costos Fijos) con la
@@ -12405,6 +12409,7 @@ function abrirModalVenta(id){
     const elCanjeDesc=document.getElementById('mvt-canje-desc');if(elCanjeDesc)elCanjeDesc.value=v.canjeDesc||'';
     const elCanjeValor=document.getElementById('mvt-canje-valor');if(elCanjeValor)elCanjeValor.value=parseFloat(v.canjeValor||0).toFixed(2);
     const elDirecto=document.getElementById('mvt-directo-dueno');if(elDirecto)elDirecto.value=Number(v.pagoDirectoDueno||0)?Number(v.pagoDirectoDueno).toFixed(2):'';
+    const elGN=document.getElementById('mvt-gananeta');if(elGN)elGN.value=Number(v.gananciaNetaConsig||0)?Number(v.gananciaNetaConsig).toFixed(2):'';
     const elCash=document.getElementById('mvt-cash');if(elCash)elCash.value=parseFloat(v.cash||0).toFixed(2);
     const elCashDest=document.getElementById('mvt-cash-dest');if(elCashDest)elCashDest.value=v.cashDest==='cashjulio'?'cashjulio':'cajafuerte';
     mvtCargarDepositos(v);
@@ -12471,6 +12476,9 @@ function autoFill(){
     if(!cs)return;
     document.getElementById('mvt-precio').value=parseFloat(cs.precioA||0).toFixed(2);
     document.getElementById('mvt-costo').value=parseFloat(cs.preciopactado||0).toFixed(2);
+    // Consignación: ganancia neta fija para NICAUTO (Norvin $350) y comisión del vendedor $150 por defecto
+    {const gn=document.getElementById('mvt-gananeta');if(gn)gn.value=/norvin/i.test(cs.duenio||'')?'350.00':'';
+     const cm=document.getElementById('mvt-comision');if(cm&&!(parseFloat(cm.value)>0))cm.value='150.00';}
     const resC=mvtAplicarReservas(cs);
     const ref=document.getElementById('mvt-rep-ref');
     if(ref){
@@ -12586,7 +12594,7 @@ function mvtDepNio(i){
 function totalDepositosVenta(v){return(Array.isArray(v&&v.depositos)?v.depositos:[]).reduce((s,d)=>s+Number(d.monto||0),0);}
 function calcLiquidacion(){
   const precio=parseFloat(document.getElementById('mvt-precio').value)||0;
-  const costo=parseFloat(document.getElementById('mvt-costo').value)||0;
+  let costo=parseFloat(document.getElementById('mvt-costo').value)||0;
   const anticipo=parseFloat(document.getElementById('mvt-anticipo').value)||0;
   const bancario=parseFloat(document.getElementById('mvt-bancario').value)||0;
   const canje=parseFloat(document.getElementById('mvt-canje-valor').value)||0;
@@ -12598,10 +12606,14 @@ function calcLiquidacion(){
   const directo=esConsigV?(parseFloat(document.getElementById('mvt-directo-dueno')?.value)||0):0;
   {const l=document.getElementById('liq-directo');const ll=document.getElementById('liq-directo-lbl');if(l){l.style.display=esConsigV?'':'none';ll.style.display=esConsigV?'':'none';l.textContent=directo>0?'-'+fmtD(directo):'$0.00';}}
   const saldo=precio-anticipo-bancario-canje-depositos-directo;
+  // Consignación con ganancia neta: el costo (lo que se le liquida al dueño) se calcula solo
+  const gNeta=esConsigV?(parseFloat(document.getElementById('mvt-gananeta')?.value)||0):0;
+  if(gNeta>0&&precio>0){document.getElementById('mvt-costo').value=(precio-gNeta-comision).toFixed(2);}
   const v=buscarVehiculoPropioOGer(vid);
   const reps=v?(v.reparaciones||[]).reduce((s,r)=>s+Number(r.costo),0):0;
+  if(gNeta>0&&precio>0)costo=precio-gNeta-comision;
   const costoTotal=costo+reps;
-  const ganancia=precio-costoTotal;
+  const ganancia=esConsigV?precio-costoTotal-comision:precio-costoTotal; // consignación: ganancia neta (ya sin comisión del vendedor)
   const liq=document.getElementById('mvt-liquidacion');
   if(precio>0){
     liq.style.display='block';
@@ -13088,7 +13100,7 @@ async function guardarVenta(){
   const vh=esConsig?null:buscarVehiculoPropioOGer(vehiculoId);
   const reps=vh?(vh.reparaciones||[]).reduce((s,r)=>s+Number(r.costo),0):0;
   const costoTotal=costoInput+reps;
-  const ganancia=precio-costoTotal;
+  const ganancia=String(vehiculoId).startsWith('CONSIG_')?precio-costoTotal-comision:precio-costoTotal; // consignación: neta, ya sin comisión del vendedor
 
   // Determinar forma de pago
   let pago='Contado';
@@ -13113,6 +13125,7 @@ async function guardarVenta(){
     bancario:bancario.toFixed(2),bancarioTipo,reciboBanco,banco,terceroCredito,
     depositos:depositos.map(d=>({banco:d.banco,monto:Number(d.monto.toFixed(2)),ref:d.ref})),
     canjeDesc,canjeValor:canjeValor.toFixed(2),pagoDirectoDueno:pagoDirectoDueno?pagoDirectoDueno.toFixed(2):'',
+    gananciaNetaConsig:String(vehiculoId).startsWith('CONSIG_')?(parseFloat(document.getElementById('mvt-gananeta')?.value)||0).toFixed(2):'',
     cash:cash.toFixed(2),cashDest:(document.getElementById('mvt-cash-dest')?.value==='cashjulio'?'cashjulio':'cajafuerte'),
     nombreFactura,cedulaFactura,tel1,tel2,
     costoTotal:costoTotal.toFixed(2),ganancia:ganancia.toFixed(2),ventaConfirmada,numeroControl};
@@ -21739,7 +21752,9 @@ function cdAbrirMov(tipo,editId){
       <input type="checkbox" id="cd-comdir" ${m?.comisionDirecta?'checked':''} style="width:16px;height:16px;margin-top:1px">
       <span><b>Es comisión directa (venta externa)</b><br>Se suma en Ventas → "Comisiones directas" y en el Estado de Resultado → 4002 Otros ingresos.</span>
     </label>
-    <div class="form-group" style="margin:-.4rem 0 .5rem"><label style="font-size:11px;font-weight:700">Contar como venta en Pizarra para (opcional)</label>
+    <div class="form-group" style="margin:-.4rem 0 .5rem"><label style="font-size:11px;font-weight:700">Comisión neta para NICAUTO (opcional, solo comisión directa — vacío = todo el recibo)</label>
+      <input id="cd-comneta" type="number" step="0.01" value="${m?.comisionNeta!=null?m.comisionNeta:''}" placeholder="Ej. 200"></div>
+    <div class="form-group" style="margin:0 0 .5rem"><label style="font-size:11px;font-weight:700">Contar como venta en Pizarra para (opcional)</label>
       <select id="cd-ventapiz"><option value="">— No cuenta como venta —</option>${[...new Set(clientes.filter(c=>c.rol==='vendedor'||c.rol==='comprador').map(c=>normalizarNombrePizarra(c.nombre)||c.nombre).concat(m?.ventaPizarra?[m.ventaPizarra]:[]))].filter(Boolean).sort().map(n=>`<option ${m?.ventaPizarra===n?'selected':''}>${n}</option>`).join('')}</select></div>
     <div class="form-group" style="margin:0 0 .75rem"><label style="font-size:11px;font-weight:700">Contar como compra en Pizarra para (opcional, solo comisión directa)</label>
       <select id="cd-comprapiz"><option value="">— No cuenta como compra —</option>${[...new Set(clientes.filter(c=>c.rol==='vendedor'||c.rol==='comprador').map(c=>normalizarNombrePizarra(c.nombre)||c.nombre).concat(m?.compraPizarra?[m.compraPizarra]:[]))].filter(Boolean).sort().map(n=>`<option ${m?.compraPizarra===n?'selected':''}>${n}</option>`).join('')}</select></div>`:''}
@@ -21791,6 +21806,7 @@ function cdAbrirMov(tipo,editId){
       trasladoJM:!!document.getElementById('cd-trasladojm')?.checked,
       trasladoBanco:document.getElementById('cd-trasbanco')?.checked?(document.getElementById('cd-trasbanco-cta')?.value||''):'',
       comisionDirecta:esIng&&!!document.getElementById('cd-comdir')?.checked,
+      comisionNeta:(esIng&&document.getElementById('cd-comdir')?.checked&&document.getElementById('cd-comneta')?.value!=='')?Number(document.getElementById('cd-comneta').value):null,
       ventaPizarra:esIng?(document.getElementById('cd-ventapiz')?.value||''):'',
       compraPizarra:(esIng&&document.getElementById('cd-comdir')?.checked)?(document.getElementById('cd-comprapiz')?.value||''):'',
       fjmTipo:document.getElementById('cd-trasladojm')?.checked?(document.getElementById('cd-fjmtipo')?.value||''):''};
@@ -21831,7 +21847,7 @@ function cdSincronizarComisionDirecta(m){
   const idC='CDCJ_'+m.id;
   const ex=contData.comisionesDirectas.find(c=>c.id===idC);
   if(!m.comisionDirecta||m.anulado||m.tipo!=='ingreso'){if(ex&&!ex.anulado){ex.anulado=true;ex.anuladoPor=getNombreUsuario();ex.anuladoFecha=hoyLocal();}return;}
-  const datos={fecha:m.fecha,concepto:(m.desc||'')+(m.cliente?' — '+m.cliente:'')+(m.vendedor?' ('+m.vendedor+')':''),monto:Number(Number(m.monto||0).toFixed(2)),recibo:m.recibo||'',origenCajaMovId:m.id};
+  const datos={fecha:m.fecha,concepto:(m.desc||'')+(m.cliente?' — '+m.cliente:'')+(m.vendedor?' ('+m.vendedor+')':''),monto:Number(Number(m.comisionNeta!=null&&m.comisionNeta!==''?m.comisionNeta:(m.monto||0)).toFixed(2)),recibo:m.recibo||'',origenCajaMovId:m.id};
   if(ex)Object.assign(ex,datos,{anulado:false});
   else contData.comisionesDirectas.push({id:idC,...datos,registradoPor:getNombreUsuario(),registradoFecha:hoyLocal()});
 }
@@ -30760,6 +30776,27 @@ function renderLPPorMarca(){
 }
 
 // ======================== SHOWLPTAB UPDATE ========================
+// Carlos (Jefe Operativo) ve Lista de Precios SOLO LECTURA: puede ver, imprimir y exportar,
+// pero no reservar, cambiar precios, editar, subir fotos ni nada que modifique.
+const LP_LECTURA_OK=/^(showLPTab|renderListaPrecios|renderConsig|renderCtrlClientesLP|lpToggleEstados|abrirImprimirLP|imprimir\w*|export\w*|catalogo\w*|abrirComparadorVehiculos|abrirCalculadoraCuota|verFotosVehiculo|verInfoVehiculoLP|abrirQRVehiculo|closeOv|cerrar\w*|print|focus|stopPropagation|preventDefault|getElementById|querySelector|querySelectorAll|setItem|getItem|catch|if|parseFloat|parseInt|String|Number|toggle|remove|add|calc\w*|window)$/;
+function lpSoloLecturaActiva(){
+  if(MODO!=='jefeoperativo')return false;
+  const pg=document.getElementById('page-listaprecios');
+  return !!(pg&&pg.offsetParent!==null);
+}
+function lpBloqueoLectura(e){
+  if(!lpSoloLecturaActiva())return;
+  const t=e.target;if(!t||!t.closest)return;
+  if(e.type==='click'&&t.closest('input[type=file],label[for]')&&(t.type==='file'||t.closest('input[type=file]'))){e.preventDefault();e.stopPropagation();alert('🔒 Lista de Precios: solo lectura. Podés ver, imprimir y exportar.');return;}
+  const attr=e.type==='click'?'onclick':'onchange';
+  const el=t.closest('['+attr+']');if(!el)return;
+  const nombres=(el.getAttribute(attr)||'').match(/[A-Za-z_$][\w$]*(?=\s*\()/g)||[];
+  if(nombres.every(n=>LP_LECTURA_OK.test(n)))return;
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  if(e.type==='click')alert('🔒 Lista de Precios: solo lectura. Podés ver, imprimir y exportar, pero no modificar.');
+}
+document.addEventListener('click',lpBloqueoLectura,true);
+document.addEventListener('change',lpBloqueoLectura,true);
 function showLPTab(t){
   lpTab=t;
   document.querySelectorAll('#page-listaprecios .tab-bar .tab').forEach((x,i)=>x.classList.toggle('active',['precios','clientes','consignacion','porMarca'][i]===t));
