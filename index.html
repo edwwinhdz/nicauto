@@ -21758,6 +21758,12 @@ function cdAbrirMov(tipo,editId){
       <select id="cd-ventapiz"><option value="">— No cuenta como venta —</option>${[...new Set(clientes.filter(c=>c.rol==='vendedor'||c.rol==='comprador').map(c=>normalizarNombrePizarra(c.nombre)||c.nombre).concat(m?.ventaPizarra?[m.ventaPizarra]:[]))].filter(Boolean).sort().map(n=>`<option ${m?.ventaPizarra===n?'selected':''}>${n}</option>`).join('')}</select></div>
     <div class="form-group" style="margin:0 0 .75rem"><label style="font-size:11px;font-weight:700">Contar como compra en Pizarra para (opcional, solo comisión directa)</label>
       <select id="cd-comprapiz"><option value="">— No cuenta como compra —</option>${[...new Set(clientes.filter(c=>c.rol==='vendedor'||c.rol==='comprador').map(c=>normalizarNombrePizarra(c.nombre)||c.nombre).concat(m?.compraPizarra?[m.compraPizarra]:[]))].filter(Boolean).sort().map(n=>`<option ${m?.compraPizarra===n?'selected':''}>${n}</option>`).join('')}</select></div>`:''}
+    ${!esIng?`<label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;background:#E6FCF5;border:1px solid #96F2D7;border-radius:var(--radius);padding:.6rem .75rem;cursor:pointer;margin-bottom:.5rem">
+      <input type="checkbox" id="cd-trasrend" ${m?.trasladoRendicion?'checked':''} style="width:16px;height:16px;margin-top:1px" onchange="if(this.checked&&!document.getElementById('cd-desc').value)document.getElementById('cd-desc').value='Traslado de fondos a Rendición (Jordan)';document.getElementById('cd-nio-box').style.display=this.checked?'block':'none';cdActualizarNio()">
+      <span><b>🔁 Traslado a Rendición de cuentas (Jordan)</b><br>Este monto le aparece solo a Jordan en Rendición → <b>Fondos recibidos</b>, enlazado a esta salida. No es gasto: es dinero que pasa de caja a Operaciones.</span></label>
+      <div class="form-group" id="cd-nio-box" style="display:${m?.trasladoRendicion?'block':'none'};margin:-.1rem 0 .75rem"><label>Monto que recibe la Rendición (C$ córdobas)</label>
+        <input type="number" step="0.01" id="cd-montonio" value="${m?.montoNioRend||''}" oninput="this.dataset.manual='1'" ${m?.montoNioRend?'data-manual="1"':''}>
+        <div style="font-size:10.5px;color:var(--text3);margin-top:3px">Se llena solo con el monto × ${tasaTrasladoRend()}, pero lo podés cambiar.</div></div>`:''}
     ${!esIng?(()=>{const g=m?(contData.gastos||[]).find(x=>x.origenCajaMovId===m.id):null;const sel=g?g.cat:'';
       const grupo=(t,l)=>`<optgroup label="${t}">${[...new Set(l)].map(c=>`<option ${c===sel?'selected':''}>${c}</option>`).join('')}</optgroup>`;
       return `<label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;background:#FFF5F5;border-radius:var(--radius);padding:.6rem .75rem;cursor:pointer;margin-bottom:.5rem">
@@ -21804,6 +21810,10 @@ function cdAbrirMov(tipo,editId){
     if(document.getElementById('cd-cxc')?.checked&&!cdVal('cd-cxc-persona')){alert('Escribí quién debe (la persona de la cuenta por cobrar).');return;}
     if(document.getElementById('cd-gasto')?.checked&&!cdVal('cd-gasto-cta')){alert('Elegí la cuenta contable del gasto.');return;}
     if(document.getElementById('cd-gasto')?.checked&&document.getElementById('cd-cxc')?.checked){alert('Elegí solo una: gasto O cuenta por cobrar.');return;}
+    const _trasR=!esIng&&!!document.getElementById('cd-trasrend')?.checked;
+    if(_trasR&&(document.getElementById('cd-gasto')?.checked||document.getElementById('cd-cxc')?.checked)){alert('Un traslado a Rendición no es gasto ni cuenta por cobrar: desmarcá esas casillas.');return;}
+    if(_trasR&&!(parseFloat(cdVal('cd-montonio'))>0)){alert('Escribí cuántos córdobas recibe la Rendición.');return;}
+    if(!_trasR&&m?.trasladoRendicion&&!cdRendFondoPuedeQuitar(m.id))return;
     if(Math.abs(sumaP-monto)>0.009&&!confirm(`Las formas de pago suman ${fmtD(sumaP)} y el monto es ${fmtD(monto)}.\n\n¿Guardar con el total ${fmtD(sumaP)}?`))return;
     const partesObj=partes.map(p=>{const banco=!esIng&&p.forma!=='Cash';return{forma:p.forma,col:banco?'banco':p.dest,bancoCta:banco?p.dest:'',monto:Number(p.monto.toFixed(2))};});
     const p0=partesObj[0];
@@ -21818,16 +21828,50 @@ function cdAbrirMov(tipo,editId){
       comisionNeta:(esIng&&document.getElementById('cd-comdir')?.checked&&document.getElementById('cd-comneta')?.value!=='')?Number(document.getElementById('cd-comneta').value):null,
       ventaPizarra:esIng?(document.getElementById('cd-ventapiz')?.value||''):'',
       compraPizarra:(esIng&&document.getElementById('cd-comdir')?.checked)?(document.getElementById('cd-comprapiz')?.value||''):'',
-      fjmTipo:document.getElementById('cd-trasladojm')?.checked?(document.getElementById('cd-fjmtipo')?.value||''):''};
+      fjmTipo:document.getElementById('cd-trasladojm')?.checked?(document.getElementById('cd-fjmtipo')?.value||''):'',
+      trasladoRendicion:!esIng&&!!document.getElementById('cd-trasrend')?.checked,
+      montoNioRend:(!esIng&&document.getElementById('cd-trasrend')?.checked)?Number((parseFloat(cdVal('cd-montonio'))||0).toFixed(2)):null,
+      tasaRend:(!esIng&&document.getElementById('cd-trasrend')?.checked)?(Number(m?.tasaRend)||tasaTrasladoRend()):null};
     const i=contData.cajaDiariaMovs.findIndex(x=>x.id===obj.id);
     if(i>=0)contData.cajaDiariaMovs[i]=obj;else contData.cajaDiariaMovs.push(obj);
     cdSincronizarFondosJM(obj);
     cdSincronizarComisionDirecta(obj);
     if(!esIng)cdSincronizarCxC(obj,document.getElementById('cd-cxc')?.checked?{tipo:cdVal('cd-cxc-tipo')||'CxC-Empleado',persona:cdVal('cd-cxc-persona')}:null);
     if(!esIng)cdSincronizarGasto(obj,document.getElementById('cd-gasto')?.checked?cdVal('cd-gasto-cta'):'');
+    if(!esIng)sincronizarFondoRendicionDesdeCaja(obj);
     await cdGuardarTodo();
   });
   cdPfCargar(tipo,m);
+  if(!esIng){const mt=document.getElementById('cd-monto');if(mt)mt.addEventListener('input',cdActualizarNio);}
+}
+function cdActualizarNio(){
+  const el=document.getElementById('cd-montonio');if(!el||el.dataset.manual==='1')return;
+  const usd=parseFloat(document.getElementById('cd-monto')?.value)||0;
+  el.value=usd>0?(usd*tasaTrasladoRend()).toFixed(2):'';
+}
+// ---- Enlace Cash in Hand → Rendición (fondos recibidos), igual que desde Bancos ----
+function cdRendFondoEnCerrada(movId){
+  return (contData.rendicionHistorial||[]).find(h=>!h.anulado&&(h.fondosRecibidos||[]).some(f=>f.origenCajaMovId===movId));
+}
+function cdRendFondoPuedeQuitar(movId){
+  const h=cdRendFondoEnCerrada(movId);
+  if(h){alert(`⛔ Este traslado ya está en la rendición ${fmtRDC(h.numero)}, que ya se CERRÓ. No se puede quitar ni cambiar desde Cash in Hand sin descuadrar esa rendición.`);return false;}
+  return true;
+}
+function sincronizarFondoRendicionDesdeCaja(m){
+  if(cdRendFondoEnCerrada(m.id))return;
+  const cfg=getRendicionConfig();
+  cfg.fondosRecibidos=cfg.fondosRecibidos||[];
+  const i=cfg.fondosRecibidos.findIndex(f=>f.origenCajaMovId===m.id);
+  if(!m.trasladoRendicion||m.anulado){if(i>=0){cfg.fondosBorrados=[...new Set([...(cfg.fondosBorrados||[]),cfg.fondosRecibidos[i].id])];cfg.fondosRecibidos.splice(i,1);}contData.rendicionConfig=cfg;return;}
+  const tasa=Number(m.tasaRend)||tasaTrasladoRend();
+  const montoNio=Number(m.montoNioRend)>0?Number(m.montoNioRend):Number((Number(m.monto)*tasa).toFixed(2));
+  const origen=m.col==='cashjulio'?'Cash Julio M':'Caja fuerte';
+  const f={id:i>=0?cfg.fondosRecibidos[i].id:('FCH_'+uid()),fecha:m.fecha,monto:montoNio,montoUSD:Number(m.monto),tasa,
+    nota:`💵 ${origen} (Cash in Hand) — US$ ${fmt(Number(m.monto))} → C$ ${fmtNio(montoNio)}${m.recibo?' — Recibo '+m.recibo:''}${m.desc&&!/^Traslado de fondos a Rendici/i.test(m.desc)?' — '+m.desc:''}`,
+    registradoPor:m.registradoPor||getNombreUsuario(),origenCajaMovId:m.id};
+  if(i>=0)cfg.fondosRecibidos[i]=f;else cfg.fondosRecibidos.push(f);
+  contData.rendicionConfig=cfg;
 }
 // Salida de caja marcada como "gasto" → crea o actualiza el gasto enlazado (origenCajaMovId) en la
 // cuenta contable elegida, así cuenta en el Estado de Resultado. Si se desmarca o se anula, se quita.
@@ -22003,7 +22047,7 @@ function cdEditarLinea(key,manual){
 }
 async function cdQuitarLinea(key,manual){
   if(!confirm(manual?'¿Eliminar este movimiento de la caja?':'¿Quitar esta línea de la hoja de caja?\n\nLa venta o compra NO se borra, solo deja de aparecer aquí.'))return;
-  if(manual){const m=(contData.cajaDiariaMovs||[]).find(x=>x.id===key);if(m){m.anulado=true;m.anuladoPor=getNombreUsuario();cdSincronizarFondosJM(m);cdSincronizarComisionDirecta(m);if(m.tipo==='egreso'){cdSincronizarCxC(m,null);cdSincronizarGasto(m,'');}}}
+  if(manual){const m=(contData.cajaDiariaMovs||[]).find(x=>x.id===key);if(m&&m.trasladoRendicion&&!cdRendFondoPuedeQuitar(m.id))return;if(m){m.anulado=true;m.anuladoPor=getNombreUsuario();cdSincronizarFondosJM(m);cdSincronizarComisionDirecta(m);if(m.tipo==='egreso'){cdSincronizarCxC(m,null);cdSincronizarGasto(m,'');sincronizarFondoRendicionDesdeCaja(m);}}}
   else{
     contData.cajaDiariaAjustes=contData.cajaDiariaAjustes||[];
     const a=cdAjuste(key);if(a)a.oculta=true;else contData.cajaDiariaAjustes.push({id:key,oculta:true});
