@@ -30843,7 +30843,7 @@ function renderLPPorMarca(){
 // ======================== SHOWLPTAB UPDATE ========================
 // Carlos (Jefe Operativo) ve Lista de Precios SOLO LECTURA: puede ver, imprimir y exportar,
 // pero no reservar, cambiar precios, editar, subir fotos ni nada que modifique.
-const LP_LECTURA_OK=/^(showLPTab|renderListaPrecios|renderConsig|renderCtrlClientesLP|lpToggleEstados|abrirImprimirLP|imprimir\w*|export\w*|catalogo\w*|abrirComparadorVehiculos|abrirCalculadoraCuota|verFotosVehiculo|verInfoVehiculoLP|abrirQRVehiculo|closeOv|cerrar\w*|print|focus|stopPropagation|preventDefault|getElementById|querySelector|querySelectorAll|setItem|getItem|catch|if|parseFloat|parseInt|String|Number|toggle|remove|add|calc\w*|window)$/;
+const LP_LECTURA_OK=/^(lpEjecutar|catEst\w*|forEach|map|filter|some|every|find|showLPTab|renderListaPrecios|renderConsig|renderCtrlClientesLP|lpToggleEstados|abrirImprimirLP|imprimir\w*|export\w*|catalogo\w*|abrirComparadorVehiculos|abrirCalculadoraCuota|verFotosVehiculo|verInfoVehiculoLP|abrirQRVehiculo|closeOv|cerrar\w*|print|focus|stopPropagation|preventDefault|getElementById|querySelector|querySelectorAll|setItem|getItem|catch|if|parseFloat|parseInt|String|Number|toggle|remove|add|calc\w*|window)$/;
 function lpSoloLecturaActiva(){
   if(MODO!=='jefeoperativo')return false;
   const pg=document.getElementById('page-listaprecios');
