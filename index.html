@@ -3594,6 +3594,10 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
       <div class="form-group"><label>Comisión NICAUTO (USD $)</label><input class="calc-input" id="mconsig-comision" type="text" inputmode="decimal" step="0.01" placeholder="0.00"></div>
     </div>
     <div class="form-row">
+      <div class="form-group"><label>Comprador (agente que la trajo)</label><input id="mconsig-agentecompra" list="mconsig-agentes-dl" placeholder="Ej. Norvin Orozco"><datalist id="mconsig-agentes-dl"></datalist></div>
+      <div class="form-group"><label>Comisión al comprador (USD $) — va a planilla</label><input class="calc-input" id="mconsig-comisioncomprador" type="text" inputmode="decimal" step="0.01" placeholder="0.00"></div>
+    </div>
+    <div class="form-row">
       <div class="form-group"><label>Estado</label>
         <select id="mconsig-estado"><option>Disponible</option><option>Reservado</option><option>Vendido</option><option>Retirado por el dueño</option></select>
       </div>
@@ -26838,7 +26842,8 @@ function cargarFotoGridExistenteGen(prefijo,fotos){
 function abrirModalConsig(id){
   const v=id?(contData.consignacion||[]).find(x=>x.id===id):null;
   document.getElementById('mconsig-id').value=id||'';
-  ['duenio','marca','modelo','anio','placa','color','trans','motor','km','precioA','precioB','preciopactado','comision','estado','fecha','obs','tipo','costoInicial'].forEach(f=>{const el=document.getElementById('mconsig-'+f);if(el)el.value=v?v[f]||'':'';});
+  {const dl=document.getElementById('mconsig-agentes-dl');if(dl)dl.innerHTML=[...new Set(clientes.filter(c=>c.rol==='vendedor'||c.rol==='comprador').map(c=>normalizarNombrePizarra(c.nombre)||c.nombre))].filter(Boolean).map(n=>`<option value="${n}">`).join('');}
+  ['duenio','marca','modelo','anio','placa','color','trans','motor','km','precioA','precioB','preciopactado','comision','agentecompra','comisioncomprador','estado','fecha','obs','tipo','costoInicial'].forEach(f=>{const el=document.getElementById('mconsig-'+f);if(el)el.value=v?v[f]||'':'';});
   if(!v)document.getElementById('mconsig-fecha').value=hoyLocal();
   // Si el carro todavía no tiene Tipo guardado, se propone el que se deduce del modelo (se puede cambiar).
   {const elT=document.getElementById('mconsig-tipo');if(elT&&v&&!v.tipo){const t=tipoDeducidoConsig(v);if(t)elT.value=t;}}
@@ -26858,7 +26863,7 @@ async function guardarConsig(){
   const prevC=(contData.consignacion||[]).find(x=>x.id===id)||null;
   // Se conservan los demás datos del carro (marketing, reservas, chequeo…) — antes se perdían al editar.
   const obj={...(prevC||{}),id};
-  ['duenio','marca','modelo','anio','placa','color','trans','motor','km','precioA','precioB','preciopactado','comision','estado','fecha','obs','tipo','costoInicial'].forEach(f=>{const el=document.getElementById('mconsig-'+f);if(el)obj[f]=el.value;});
+  ['duenio','marca','modelo','anio','placa','color','trans','motor','km','precioA','precioB','preciopactado','comision','agentecompra','comisioncomprador','estado','fecha','obs','tipo','costoInicial'].forEach(f=>{const el=document.getElementById('mconsig-'+f);if(el)obj[f]=el.value;});
   obj.fotos=fotoSlotsGen['consig']||[];
   if(obj.duenio)obj.duenio=String(obj.duenio).replace(/\s+/g,' ').trim();
   // vehiculoId if opened from LP
@@ -31792,6 +31797,12 @@ function comSemanalDatos(desde,hasta){
     })
     .filter(x=>!/^gerencia$/i.test(x.nombre)&&x.monto>0.004);
   comprasL=comprasL.concat(_divCompra.filter(x=>!/^gerencia$/i.test(x.nombre)));
+  // Consignación: si en la ficha se puso "Comisión al comprador", va a la planilla en la semana de ingreso
+  (contData.consignacion||[]).filter(c=>c&&String(c.agentecompra||'').trim()&&Number(c.comisioncomprador||0)>0&&enR(c.fecha)).forEach(c=>{
+    const nomA=normalizarNombrePizarra(c.agentecompra)||String(c.agentecompra).trim();
+    if(/^gerencia$/i.test(nomA))return;
+    comprasL.push({key:'CC_'+c.id,tipo:'compra',nombre:nomA,fecha:c.fecha,detalle:`${String(c.marca||'').trim()} ${String(c.modelo||'').trim()} ${c.anio||''}${c.placa?' ('+c.placa+')':''} [Consignación${c.duenio?' — '+c.duenio:''}]`,monto:Number(c.comisioncomprador)});
+  });
   // Correcciones a mano: cambios (nombre, vehículo, monto), líneas borradas y líneas agregadas
   const aj=contData.comSemanalAjustes||{};
   const ov=aj.cambios||{};
