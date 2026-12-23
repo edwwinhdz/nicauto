@@ -3026,6 +3026,7 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
           <option value="">— No registrar salida (ya se pagó por Rendición u otra vía) —</option>
           <option value="cajafuerte">💵 Cash — Caja fuerte</option>
           <option value="fondojm">💼 Cash JM (Fondos JM)</option>
+          <option value="rendicion" id="mrep-opt-rendicion">🧾 Fondo de Operaciones — Rendición de Jordan (gasto post-venta)</option>
           <optgroup label="🏦 Bancos"><option value="banco:BACJM">BAC JM</option><option value="banco:BACGO">BAC GO</option><option value="banco:LAFISE">La Fise</option><option value="banco:FICOHSA">Ficohsa</option><option value="banco:BACNIO">BAC C$</option></optgroup>
           <optgroup label="💳 Tarjetas (crea Cuenta por Pagar)"><option value="tc:TC Corporativa 1">TC Corporativa 1</option><option value="tc:TC Corporativa 2">TC Corporativa 2</option></optgroup>
         </select>
@@ -11400,6 +11401,7 @@ function editarReparacion(rid){
   document.getElementById('mrep-costo').value=rep.costo||'';
   document.getElementById('mrep-pago').value=rep.pago||'Caja (efectivo)';
   document.getElementById('mrep-factura').value=rep.factura||'';
+  repOpcionFondoOp();
   {const fe=document.getElementById('mrep-fuente');if(fe)fe.value=rep.fuentePago?(rep.fuentePago==='banco'?'banco:'+(rep.bancoPago||''):rep.fuentePago==='tc'?'tc:'+(rep.pago||'TC Corporativa 1'):rep.fuentePago):'';}
   const cxcTipoEl2=document.getElementById('mrep-cxc-tipo');if(cxcTipoEl2)cxcTipoEl2.value=rep.cxcTipo||'';
   document.getElementById('mrep-btn-guardar').innerHTML='<i class="ti ti-check"></i> Guardar corrección';
@@ -11413,6 +11415,7 @@ function cancelarEdicionReparacion(){
   document.getElementById('mrep-tipo').value='Mecánica general';
   document.getElementById('mrep-pago').value='Caja (efectivo)';
   {const fe=document.getElementById('mrep-fuente');if(fe)fe.value='';}
+  repOpcionFondoOp();
   const cxcTipoEl=document.getElementById('mrep-cxc-tipo');if(cxcTipoEl)cxcTipoEl.value='';
   document.getElementById('mrep-btn-guardar').innerHTML='<i class="ti ti-plus"></i> Agregar';
   document.getElementById('mrep-btn-cancelar').style.display='none';
@@ -11441,6 +11444,33 @@ function syncCxCReparacionConsig(v,rep){
     rep.cxcCuentaId=nueva.id;
   }
 }
+// "Fondo de Operaciones" solo aparece cuando el vehículo ya está facturado (vendido)
+function repOpcionFondoOp(){
+  const op=document.getElementById('mrep-opt-rendicion');if(!op)return;
+  const r=_repObjeto(document.getElementById('mrep-vid')?.value||repVehId);
+  const vend=!!(r&&r.obj&&estaFacturado(r.obj));
+  op.hidden=!vend;op.disabled=!vend;
+}
+// Gasto post-venta pagado del Fondo de Operaciones: crea (o actualiza) el movimiento en la Rendición
+// activa de Jordan, enlazado a la reparación (rendicionMovId), para que él registre la salida de dinero.
+function repSincronizarRendicion(v,rp){
+  contData.rendicionMovs=contData.rendicionMovs||[];
+  const tasa=tasaTrasladoRend();
+  const montoNio=Number((Number(rp.costo||0)*tasa).toFixed(2));
+  const enCerrada=rp.rendicionMovId&&(contData.rendicionHistorial||[]).some(h=>!h.anulado&&(h.movs||h.movimientos||[]).some(m=>m.id===rp.rendicionMovId));
+  if(enCerrada)return;
+  let m=rp.rendicionMovId?contData.rendicionMovs.find(x=>x.id===rp.rendicionMovId):null;
+  const datos={fecha:rp.fecha||hoyLocal(),placa:v.placa||'',desc:`[Post-venta] ${rp.desc||rp.tipo||'Gasto adicional'} — ${descVehSeg(v)}`,clasif:'Reparación',monto:montoNio,pago:'Efectivo',refBanco:'',proveedor:rp.taller||'',cuenta:'',esInversion:true,
+    origenReparacionId:rp.id,postVenta:true,pendienteJordan:m?m.pendienteJordan:true,cargadoPor:getNombreUsuario()};
+  if(m)Object.assign(m,datos);
+  else{m={id:uid(),...datos,registradoPor:getNombreUsuario()};contData.rendicionMovs.push(m);}
+  rp.rendicionMovId=m.id;rp.origen='rendicion';rp.montoOrigenCordobas=montoNio;rp.tasaUsada=tasa;rp.pago='Fondo de Operaciones (Rendición)';
+}
+async function confirmarPostVentaRendicion(id){
+  const m=(contData.rendicionMovs||[]).find(x=>x.id===id);if(!m)return;
+  m.pendienteJordan=false;m.confirmadoPor=getNombreUsuario();m.confirmadoFecha=hoyLocal();
+  await saveOne('contable',{id:'main',...contData});try{renderRendicionCuentas();}catch(e){}
+}
 async function guardarReparacion(){
   try{
     const costo=document.getElementById('mrep-costo').value;
@@ -11451,7 +11481,9 @@ async function guardarReparacion(){
     if(!r.obj.reparaciones)r.obj.reparaciones=[];
     const ridEditando=document.getElementById('mrep-rid').value;
     if(ridEditando){const rp=(r.obj.reparaciones||[]).find(x=>x.id===ridEditando);if(rp&&CAJA_COLS_SEG.includes(rp.fuentePago)&&!cajaAutorizar(`Editar reparación/costo "${rp.desc||''}" (${fmtD(Number(rp.costo||0))}) de ${descVehSeg(r.obj)} — pagada de Caja`))return;}
-    if(!ridEditando&&bloqueaCostoFacturado(r.obj,'Reparaciones',document.getElementById('mrep-desc').value,'$'+costo))return;
+    const _fvFondoOp=(document.getElementById('mrep-fuente')?.value||'')==='rendicion';
+    if(_fvFondoOp&&!estaFacturado(r.obj)){alert('El Fondo de Operaciones solo se usa para gastos de vehículos ya facturados (vendidos).');return;}
+    if(!ridEditando&&!_fvFondoOp&&bloqueaCostoFacturado(r.obj,'Reparaciones',document.getElementById('mrep-desc').value,'$'+costo))return;
     const datos={fecha:document.getElementById('mrep-fecha').value,tipo:document.getElementById('mrep-tipo').value,desc:document.getElementById('mrep-desc').value,taller:document.getElementById('mrep-taller').value,costo:parseFloat(costo),pago:document.getElementById('mrep-pago').value,factura:document.getElementById('mrep-factura').value};
     if(r.esConsig)datos.cxcTipo=document.getElementById('mrep-cxc-tipo').value||null;
     // De dónde salió el dinero → Caja fuerte (Reporte de Caja) / Fondos JM / Banco (hoja Bancos)
@@ -11459,6 +11491,7 @@ async function guardarReparacion(){
       const fv=document.getElementById('mrep-fuente')?.value||'';
       if(fv.startsWith('banco:')){datos.fuentePago='banco';datos.bancoPago=fv.slice(6);datos.pago='Banco (transferencia)';}
       else if(fv.startsWith('tc:')){datos.fuentePago='tc';datos.bancoPago='';datos.pago=fv.slice(3);}
+      else if(fv==='rendicion'){datos.fuentePago='rendicion';datos.bancoPago='';datos.pago='Fondo de Operaciones (Rendición)';}
       else if(fv){datos.fuentePago=fv;datos.bancoPago='';datos.pago='Caja (efectivo)';}
       else{datos.fuentePago='';datos.bancoPago='';}
       if(fv==='cajafuerte'&&datos.fecha){try{if(cdCierreDe(datos.fecha))alert(`⚠️ La caja del ${datos.fecha} ya está cerrada, así que esta salida NO va a aparecer en ese cierre.\n\nSi corresponde a ese día, el Administrador tiene que reabrir la caja del ${datos.fecha} y volver a cerrarla.`);}catch(e){}}
@@ -11485,6 +11518,7 @@ async function guardarReparacion(){
       repGuardada=nuevaRep;
     }
     if(r.esConsig&&repGuardada)syncCxCReparacionConsig(r.obj,repGuardada);
+    if(repGuardada&&repGuardada.fuentePago==='rendicion'){repSincronizarRendicion(r.obj,repGuardada);await saveOne('contable',{id:'main',...contData});}
     if(repGuardada){
       const vtxt=`${String(r.obj.marca||'').trim()} ${String(r.obj.modelo||'').trim()} ${r.obj.anio||''}${r.obj.placa?' — '+r.obj.placa:''}`.trim();
       if(sincronizarCxPTC('rep:'+repGuardada.id,repGuardada.fuentePago==='tc'?repGuardada.pago:'',repGuardada.costo,repGuardada.fecha,`Reparación: ${repGuardada.desc||''} — ${vtxt}`,vid))await saveOne('contable',{id:'main',...contData});
@@ -28351,7 +28385,7 @@ function renderRendicionCuentas(){
         <td style="text-align:center;font-weight:700;color:var(--text2)">${i+1}</td>
         <td style="font-size:12px">${m.fecha||'—'}${inicialesBadge(m.registradoPor)}</td>
         <td style="font-family:monospace;font-size:12px">${m.placa||'—'}</td>
-        <td style="font-size:12px">${m.desc||'—'}</td>
+        <td style="font-size:12px${m.pendienteJordan?';background:#FFF3BF':''}">${m.desc||'—'}${m.postVenta?`<div style="font-size:10px;margin-top:3px">${m.pendienteJordan?`<span class="badge badge-amber">📌 Gasto post-venta cargado por ${m.cargadoPor||'—'} desde Reparaciones — registrá la salida</span> <button class="btn btn-sm" style="padding:1px 6px;font-size:10px" onclick="confirmarPostVentaRendicion('${m.id}')"><i class="ti ti-check"></i> Registrado</button>`:`<span class="badge badge-green">✓ Post-venta registrado${m.confirmadoPor?' por '+m.confirmadoPor:''}</span>`}</div>`:''}</td>
         <td>${puede?`<select style="padding:4px;font-size:11px;width:100%" onchange="corregirCampoMovRendicionActiva('${m.id}','cuenta',this.value)">${opcionesCuentaGastoPlano(m.cuenta)}</select>`:`<div style="font-size:11.5px;font-weight:600">${m.cuenta||'—'}</div><span class="badge badge-${m.clasif==='Admón'?'blue':m.clasif==='Gastos JM'?'purple':m.clasif==='Inversión'?'green':'amber'}" style="font-size:9.5px">${m.clasif}</span>${m.esInversion?' <span class="badge badge-amber" style="font-size:9.5px">🔧 Inversión</span>':''}`}</td>
         <td style="font-weight:700;color:var(--red)">C$ ${fmtNio(m.monto)}</td>
         <td>${m.registradoContable?
