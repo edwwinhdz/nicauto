@@ -10623,7 +10623,7 @@ function filaInventario(v,idx){
     <td>${v.color}</td><td>${v.tipo}</td>
     <td><span class="badge badge-${v.trans==='Automático'?'blue':'gray'}">${v.trans||'—'}</span></td>
     <td style="color:var(--red);font-weight:500">${MODO==='vendedor'?'—':v.costo?fmtD(v.costo):'—'}</td>
-    <td>${MODO==='vendedor'?'—':totRep>0?`<span style="color:var(--amber);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px" onclick="abrirReparaciones('${v.id}')" title="Ver/editar reparaciones de este vehículo">${fmtD(totRep)}</span>`:'-'}</td>
+    <td>${MODO==='vendedor'?'—':totRep>0?`<span style="color:var(--amber);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px;${repDupAttr(v)}" onclick="abrirReparaciones('${v.id}')" title="${repDupAttr(v)?'⚠️ Tiene costos con el mismo monto: revisá si hay duplicados':'Ver/editar reparaciones de este vehículo'}">${fmtD(totRep)}</span>`:'-'}</td>
     <td style="font-weight:700;background:var(--surface2)">${MODO==='vendedor'?'—':costoTotal>0?fmtD(costoTotal):'—'}</td>
     <td style="color:var(--green);font-weight:600">${listA?pHoy(v,fmtD(listA)):'—'}</td>
     <td style="font-weight:600;${mClsA}">${margenA!==null?margenA+'%':'—'}${notaComision}</td>
@@ -10993,6 +10993,8 @@ function guardarVehiculo(){
     vals.pagacaja='';vals.pagoBancos=[];
     vals.fechaPagoCaja=vals.fechacompra||hoyLocal();
     const vPrev=vehiculos.find(v=>v.id===document.getElementById('mv-id').value);
+    if(vPrev){const fA=vehPagosCajaFirma(vPrev),fN=vehPagosCajaFirma({...vPrev,...vals});
+      if((fA||fN)&&fA!==fN&&!cajaAutorizar(`Editar el pago de compra en Caja de ${descVehSeg(vPrev)} (cambia lo que sale en Cash in Hand)`))return;}
     const usaCaja=pagos.some(p=>p.fuente==='cajafuerte'||p.fuente==='cashjulio');
     const yaEstaba=vPrev&&pagosCompraDe(vPrev).some(p=>p.fuente==='cajafuerte'||p.fuente==='cashjulio')&&(vPrev.fechacompra||vPrev.fechaPagoCaja)===vals.fechaPagoCaja;
     if(usaCaja&&!yaEstaba){try{if(cdCierreDe(vals.fechaPagoCaja))alert(`⚠️ La caja del ${vals.fechaPagoCaja} ya está cerrada, así que esta salida NO va a aparecer en ese cierre.\n\nSi corresponde a ese día, el Administrador tiene que reabrir la caja del ${vals.fechaPagoCaja} y volver a cerrarla.`);}catch(e){}}
@@ -11134,6 +11136,7 @@ function verificarCodigoSeguridadBorrado(){
   return true;
 }
 function delVehiculo(id){
+  {const vv=vehiculos.find(x=>x.id===id);if(vv&&vehPagosCajaFirma(vv)&&!cajaAutorizar(`Eliminar de Inventario ${descVehSeg(vv)} — su compra tiene pago en Caja (Cash in Hand del ${vv.fechacompra||vv.fechaPagoCaja||''})`))return;}
   if(MODO!=='admin'&&MODO!=='jefecomercial'){alert('⛔ Solo el Administrador (Edwin) puede eliminar este registro.');return;}
   if(!confirm('¿Eliminar este vehículo?'))return;
   if(MODO==='jefecomercial'&&!verificarCodigoSeguridadBorrado())return;
@@ -11280,8 +11283,15 @@ function repRegistradoPor(r){
   return '';
 }
 
+// Posibles duplicados: 2 o más reparaciones/costos del mismo carro con el mismo monto → se marcan en amarillo
+function repIdsDuplicados(reps){
+  const g={};(reps||[]).forEach(r=>{const k=Number(r.costo||0).toFixed(2);if(Number(k)>0)(g[k]=g[k]||[]).push(r.id);});
+  return new Set(Object.values(g).filter(a=>a.length>1).flat());
+}
+function repDupAttr(v){return repIdsDuplicados(v&&v.reparaciones).size?'background:#FFE066;color:#7A5A00;padding:2px 6px;border-radius:4px;':'';}
 function renderListaRep(v){
   const reps=v.reparaciones||[];
+  const _dupR=repIdsDuplicados(reps);
   const totRep=reps.reduce((s,r)=>s+Number(r.costo),0);
   const precioCompra=Number(v.costo||v.precio||v.precioA||0);
   document.getElementById('mrep-precio').textContent=fmtD(precioCompra);
@@ -11298,7 +11308,7 @@ function renderListaRep(v){
     <tbody>${[...reps].reverse().map(r=>{
       const pago=r.pago||'—';
       const origenAuto=r.origen==='rendicion'||r.origen==='gasto';
-      return`<tr>
+      return`<tr${_dupR.has(r.id)?' style="background:#FFF3BF" title="⚠️ Hay otro costo con el mismo monto en este carro: revisá si está duplicado"':''}>
       <td style="white-space:nowrap">${r.fecha||'—'}${inicialesBadge(repRegistradoPor(r))}</td>
       <td><span class="badge badge-amber" style="font-size:10px">${r.tipo||(origenAuto?'Conectado':'—')}</span></td>
       <td style="font-size:12px;max-width:200px">${r.desc||'—'}${trazaHTML({rendicionMovId:r.rendicionMovId,desc:r.desc},true)}</td>
@@ -11439,6 +11449,7 @@ async function guardarReparacion(){
     if(!r){alert('⚠️ No se encontró el vehículo al intentar guardar. Cerrá esta ventana, volvé a abrir Reparaciones desde Inventario e intentá de nuevo.');return;}
     if(!r.obj.reparaciones)r.obj.reparaciones=[];
     const ridEditando=document.getElementById('mrep-rid').value;
+    if(ridEditando){const rp=(r.obj.reparaciones||[]).find(x=>x.id===ridEditando);if(rp&&CAJA_COLS_SEG.includes(rp.fuentePago)&&!cajaAutorizar(`Editar reparación/costo "${rp.desc||''}" (${fmtD(Number(rp.costo||0))}) de ${descVehSeg(r.obj)} — pagada de Caja`))return;}
     if(!ridEditando&&bloqueaCostoFacturado(r.obj,'Reparaciones',document.getElementById('mrep-desc').value,'$'+costo))return;
     const datos={fecha:document.getElementById('mrep-fecha').value,tipo:document.getElementById('mrep-tipo').value,desc:document.getElementById('mrep-desc').value,taller:document.getElementById('mrep-taller').value,costo:parseFloat(costo),pago:document.getElementById('mrep-pago').value,factura:document.getElementById('mrep-factura').value};
     if(r.esConsig)datos.cxcTipo=document.getElementById('mrep-cxc-tipo').value||null;
@@ -11493,6 +11504,7 @@ async function delReparacion(rid){
   const r=_repObjeto(repVehId);
   if(!r)return;
   const rep=(r.obj.reparaciones||[]).find(x=>x.id===rid);
+  if(rep&&CAJA_COLS_SEG.includes(rep.fuentePago)&&!cajaAutorizar(`Eliminar reparación/costo "${rep.desc||''}" (${fmtD(Number(rep.costo||0))}) de ${descVehSeg(r.obj)} — pagada de Caja`))return;
   const conectados=[];
   if(rep?.cxcCuentaId&&(contData.cuentas||[]).find(c=>c.id===rep.cxcCuentaId)){
     conectados.push('la Cuenta por Cobrar creada a partir de este costo');
@@ -12647,6 +12659,7 @@ function calcLiquidacion(){
 // queda con estado "Anulada" y marcada como pendiente de ajuste contable hasta que el
 // Administrador confirme que ya corrigió las partidas (Débito/Crédito) generadas.
 async function anularVentaCompletada(id){
+  {const vA=ventas.find(x=>x.id===id);if(vA&&ventaAfectaCaja(vA)&&!cajaAutorizar(`Anular venta ${vA.recibo||''} del ${vA.fecha||''} (${vA.nombreFactura||'—'}) — tiene dinero en Caja`))return;}
   if(MODO!=='admin'){alert('⛔ Solo el Administrador (Edwin) puede anular una venta.');return;}
   const v=ventas.find(x=>x.id===id);
   if(!v){alert('Venta no encontrada');return;}
@@ -13036,6 +13049,7 @@ async function guardarVenta(){
   // Protección: si otra persona modificó esta venta después de que se abrió aquí (ej. agregó
   // depósitos), NO se guarda encima — eso fue lo que borró los depósitos de la RAV4 el 20/10.
   const _idEdit=document.getElementById('mvt-id').value;
+  {const vA=_idEdit?ventas.find(x=>x.id===_idEdit):null;if(vA&&ventaAfectaCaja(vA)&&!cajaAutorizar(`Editar venta/recibo ${vA.recibo||''} del ${vA.fecha||''} (${vA.nombreFactura||'—'}) — tiene dinero en Caja`))return;}
   if(_idEdit&&window._ventaAbierta&&window._ventaAbierta.id===_idEdit){
     const remoto=await obtenerFilaRemotaPorId('ventas',_idEdit);
     if(remoto&&firmaVenta(remoto)!==window._ventaAbierta.firma){
@@ -13373,6 +13387,7 @@ async function vincularVehiculoAVenta(vehiculoId){
 
 function editVenta(id){abrirModalVenta(id);}
 function delVenta(id){
+  {const vA=ventas.find(x=>x.id===id);if(vA&&ventaAfectaCaja(vA)&&!cajaAutorizar(`Eliminar venta/recibo ${vA.recibo||''} del ${vA.fecha||''} (${vA.nombreFactura||'—'}) — tiene dinero en Caja`))return;}
   if(MODO!=='admin'&&MODO!=='jefecomercial'){alert('⛔ Solo el Administrador (Edwin) puede eliminar este registro.');return;}
   if(MODO==='jefecomercial'&&!verificarCodigoSeguridadBorrado())return;
   if(!confirmDelete('venta'))return;
@@ -14908,9 +14923,12 @@ function bancosMovsDesdeCaja(){
   return res;
 }
 // Salidas automáticas por compras de vehículos pagadas por transferencia (banco elegido en la compra)
+// Carros comprados que después se pasaron a CONSIGNACIÓN: salen del inventario, pero el pago de la
+// compra (Caja fuerte, Fondos JM, bancos) sigue contando en Cash in Hand / Fondos JM / Bancos.
+function vehiculosConCompras(){return (vehiculos||[]).concat((contData&&contData.vehiculosMovidosConsig)||[]);}
 function bancosMovsDesdeCompras(){
   const res=[];
-  (vehiculos||[]).forEach(v=>{
+  vehiculosConCompras().forEach(v=>{
     const lista=pagosCompraDe(v).filter(p=>p.fuente==='banco');
     if(!lista.length)return;
     const desc=`Compra de ${(v.marca||'').trim()} ${(v.modelo||'').trim()} ${v.anio||''}${v.placa?' — '+v.placa:''}${v.nombrecomprador?' (a '+v.nombrecomprador+')':''}`;
@@ -15024,7 +15042,7 @@ function fondosJMMovsCompras(){
   const hist=(contData.fondosJMHistorial||[]).filter(h=>h&&!h.anulado);
   const desde=hist.length?hist.map(h=>h.fechaCierre||'').sort().pop():'';
   const res=[];
-  (vehiculos||[]).forEach(v=>{
+  vehiculosConCompras().forEach(v=>{
     pagosCompraDe(v).forEach((p,i)=>{
       if(p.fuente!=='fondojm'||!(Number(p.monto)>0))return;
       const f=v.fechacompra||v.fechaPagoCaja||'';
@@ -18392,7 +18410,7 @@ function calcularOperacionesConfirmadas(mes){
     const vh=buscarVehiculoPropioOGer(vt.vehiculoId);
     row.autosVentas.push(`${vh?vh.marca+' '+vh.modelo+' '+vh.anio+' — '+vh.placa:'Vehículo eliminado'}`);
   });
-  vehiculos.filter(v=>v.fechacompra&&(!mes||v.fechacompra.startsWith(mes))).forEach(v=>{
+  vehiculosConCompras().filter(v=>v.fechacompra&&(!mes||v.fechacompra.startsWith(mes))).forEach(v=>{
     const ag=v.agentecompra;
     if(!ag)return;
     const row=asegurar(normalizarNombrePizarra(ag));
@@ -19616,7 +19634,7 @@ function renderInvGer(){
     <td><span class="badge badge-${v.uso==='Gerencia'?'blue':v.uso==='Taller'?'amber':'gray'}">${v.uso}</span></td>
     <td><span class="badge badge-${v.trans==='Automático'?'blue':'gray'}">${v.trans||'—'}</span></td>
     <td style="color:var(--red);font-weight:600">${v.costo?fmtD(v.costo):'—'}</td>
-    <td>${totRep>0?`<span style="color:var(--amber);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px" onclick="abrirReparaciones('VGER_${v.id}')" title="Ver/editar reparaciones de este vehículo">${fmtD(totRep)}</span>`:'-'}</td>
+    <td>${totRep>0?`<span style="color:var(--amber);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px;${repDupAttr(v)}" onclick="abrirReparaciones('VGER_${v.id}')" title="${repDupAttr(v)?'⚠️ Tiene costos con el mismo monto: revisá si hay duplicados':'Ver/editar reparaciones de este vehículo'}">${fmtD(totRep)}</span>`:'-'}</td>
     <td style="font-weight:700;background:var(--surface2)">${costoTotal>0?fmtD(costoTotal):'—'}</td>
     <td style="color:var(--amber)">${v.gastomes?fmtD(v.gastomes)+'/mes':'—'}</td>
     <td style="font-size:12px">${v.fecha||'—'}</td>
@@ -21342,7 +21360,7 @@ function cdEgresosAuto(fecha){
   const desc=v=>`Compra de ${(v.marca||'').trim()} ${(v.modelo||'').trim()} ${v.anio||''}${v.color?' '+v.color:''}${v.placa?' — '+v.placa:''}${v.nombrecomprador?' (a '+v.nombrecomprador+')':''}`;
   // Compras con formas de pago (nuevo): una salida por cada pago de Caja fuerte / Cash Julio M
   const nuevas=[];
-  (vehiculos||[]).filter(v=>Array.isArray(v.pagosCompra)&&(v.fechacompra||v.fechaPagoCaja)===fecha).forEach(v=>{
+  vehiculosConCompras().filter(v=>Array.isArray(v.pagosCompra)&&(v.fechacompra||v.fechaPagoCaja)===fecha).forEach(v=>{
     v.pagosCompra.forEach((p,i)=>{
       if(!p||(p.fuente!=='cajafuerte'&&p.fuente!=='cashjulio')||!(Number(p.monto)>0))return;
       const l={key:'C_'+v.id+(i?'_'+i:''),fecha,auto:true,tipoLinea:'Compra',col:p.fuente,monto:Number(p.monto),recibo:v.recibo||'',desc:desc(v)+(v.pagosCompra.length>1?' (pago '+(i+1)+')':'')};
@@ -21362,7 +21380,7 @@ function cdEgresosAuto(fecha){
     const a=cdAjuste(l.key);
     nuevas.push(a?{...l,col:(a.col==='cajafuerte'||a.col==='cashjulio')?a.col:l.col,nota:a.nota||'',oculta:!!a.oculta}:l);
   });
-  return nuevas.concat((vehiculos||[]).filter(v=>!Array.isArray(v.pagosCompra)&&(v.pagacaja==='cajafuerte'||v.pagacaja==='cashjulio')&&Number(v.costo||0)>0&&(v.fechacompra||v.fechaPagoCaja)===fecha)
+  return nuevas.concat(vehiculosConCompras().filter(v=>!Array.isArray(v.pagosCompra)&&(v.pagacaja==='cajafuerte'||v.pagacaja==='cashjulio')&&Number(v.costo||0)>0&&(v.fechacompra||v.fechaPagoCaja)===fecha)
     .map(v=>{
       const l={key:'C_'+v.id,fecha,auto:true,tipoLinea:'Compra',col:v.pagacaja,monto:Number(v.costo),recibo:v.recibo||'',
         desc:`Compra de ${(v.marca||'').trim()} ${(v.modelo||'').trim()} ${v.anio||''}${v.color?' '+v.color:''}${v.placa?' — '+v.placa:''}${v.nombrecomprador?' (a '+v.nombrecomprador+')':''}`};
@@ -21387,7 +21405,7 @@ function cdDiasPendientes(fecha){
   const cerrados=new Set(cdCierres().map(c=>c.fecha));
   const dias=new Set();
   (contData.cajaDiariaMovs||[]).filter(m=>!m.anulado).forEach(m=>dias.add(m.fecha));
-  (vehiculos||[]).forEach(v=>{if(pagosCompraDe(v).some(p=>(p.fuente==='cajafuerte'||p.fuente==='cashjulio')&&Number(p.monto)>0))dias.add(v.fechacompra||v.fechaPagoCaja);});
+  vehiculosConCompras().forEach(v=>{if(pagosCompraDe(v).some(p=>(p.fuente==='cajafuerte'||p.fuente==='cashjulio')&&Number(p.monto)>0))dias.add(v.fechacompra||v.fechaPagoCaja);});
   reparacionesConPago().forEach(x=>{if(x.rep.fuentePago==='cajafuerte'&&x.rep.fecha)dias.add(x.rep.fecha);});
   (ventas||[]).forEach(v=>{if(v.fecha&&(v.estado==='Completada'||((v.estado==='Pendiente'||(v.estado==='Anulada'&&(v.devolucionReserva||v.anticipoRetenido)))&&Number(v.anticipo||0)>0)))dias.add(v.fecha);});
   diasCobrosCxC().forEach(d=>dias.add(d));
@@ -21677,6 +21695,7 @@ function renderAuxiliares(){
       <button class="btn btn-sm btn-danger" onclick="cdAbrirMov('egreso')"><i class="ti ti-minus"></i>Salida</button>`:''}
     <button class="btn btn-sm" onclick="cdRestablecerTamanos()" title="Las columnas y filas del reporte se ajustan arrastrando el borde (como en Excel). Esto vuelve todo al tamaño original."><i class="ti ti-arrows-diagonal-minimize-2"></i>Restablecer tamaño</button>
     <button class="btn btn-sm" onclick="cdImprimir('${cdFecha}')"><i class="ti ti-printer"></i>Imprimir</button>
+    ${MODO==='admin'?`<button class="btn btn-sm" onclick="verBitacoraSeguridadCaja()" title="Cambios autorizados con contraseña e intentos bloqueados (solo Edwin)"><i class="ti ti-shield-lock"></i>Seguridad${(contData.cajaSeguridadLog||[]).some(x=>/Bloq|incorr/.test(x.resultado)&&x.fecha===hoyLocal())?' 🔴':''}</button>`:''}
     <button class="btn btn-sm" style="color:var(--purple);border-color:var(--purple)" onclick="abrirReciboManual()" title="Hacer un recibo a mano (ingreso o pago) e imprimirlo"><i class="ti ti-receipt"></i>Hacer recibo</button>
     ${!h.cerrado?`<button class="btn btn-sm" style="background:var(--green);color:#fff;border-color:var(--green)" onclick="cdCerrarDia()"><i class="ti ti-lock"></i>Cerrar día</button>`
       :(esAdminEd()?`<button class="btn btn-sm" onclick="cdReabrirDia()"><i class="ti ti-lock-open"></i>Reabrir</button>`:'')}
@@ -21731,6 +21750,60 @@ function cdModal(titulo,cuerpo,onGuardar){
 const cdOpcionesCol=(sel,soloEfectivo)=>(soloEfectivo?CD_COLS.filter(c=>c.k==='cajafuerte'||c.k==='cashjulio'):CD_COLS)
   .map(c=>`<option value="${c.k}" ${c.k===sel?'selected':''}>${c.t}${c.sub?' ('+c.sub+')':''}</option>`).join('');
 const cdVal=id=>(document.getElementById(id)?.value||'').trim();
+// ======================== SEGURIDAD CASH IN HAND ========================
+// Solo Edwin (admin) puede BORRAR o EDITAR registros que tienen pago en caja (Caja fuerte / Cash Julio M),
+// y siempre con su contraseña. Cada cambio autorizado y cada intento bloqueado queda en una bitácora
+// que solo ve Edwin. La contraseña no se guarda en el código: solo su huella (hash).
+const CAJA_CLAVE_HASH='2b0kqqvca9w';
+function _cajaHash(str,seed=7180){let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36);}
+const CAJA_COLS_SEG=['cajafuerte','cashjulio'];
+function cajaSegLog(resultado,que){
+  try{
+    contData.cajaSeguridadLog=contData.cajaSeguridadLog||[];
+    contData.cajaSeguridadLog.push({id:'CSL_'+uid(),fecha:hoyLocal(),hora:new Date().toLocaleTimeString('es-NI'),usuario:getNombreUsuario(),modo:MODO,resultado,que});
+    saveOne('contable',{id:'main',...contData});
+  }catch(e){console.warn('cajaSegLog',e);}
+}
+// Devuelve true si se puede seguir. que = descripción del registro que se va a borrar/editar.
+function cajaAutorizar(que){
+  if(MODO!=='admin'){
+    cajaSegLog('⛔ Bloqueado',que);
+    alert('⛔ Solo Edwin puede modificar registros que afectan la Cash in Hand.\n\n'+que+'\n\nNo se hizo ningún cambio.');
+    return false;
+  }
+  const c=prompt('🔒 Contraseña de seguridad — Cash in Hand\n\nVas a modificar:\n'+que);
+  if(c===null)return false;
+  if(_cajaHash(String(c).trim())!==CAJA_CLAVE_HASH){cajaSegLog('❌ Contraseña incorrecta',que);alert('⛔ Contraseña incorrecta. No se hizo ningún cambio.');return false;}
+  cajaSegLog('✅ Autorizado',que);
+  return true;
+}
+function ventaAfectaCaja(v){
+  if(!v)return false;
+  if(Number(v.cash||0)>0&&CAJA_COLS_SEG.includes(v.cashDest||'cajafuerte'))return true;
+  if(Number(v.anticipo||0)>0){
+    if(Array.isArray(v.partesAnticipo)&&v.partesAnticipo.some(p=>CAJA_COLS_SEG.includes(p.col)))return true;
+    const col=v.bancoIngresoCol||(v.pago==='Efectivo'?'cajafuerte':'');
+    if(CAJA_COLS_SEG.includes(col))return true;
+  }
+  return false;
+}
+function vehPagosCajaFirma(v){
+  if(!v)return '';
+  const l=pagosCompraDe(v).filter(p=>CAJA_COLS_SEG.includes(p.fuente)&&Number(p.monto)>0);
+  if(!l.length&&!(CAJA_COLS_SEG.includes(v.pagacaja)&&Number(v.costo||0)>0))return '';
+  return JSON.stringify([v.fechacompra||v.fechaPagoCaja||'',l.map(p=>p.fuente+':'+Number(p.monto)),l.length?'':v.pagacaja+':'+Number(v.costo||0)]);
+}
+function descVehSeg(v){return v?`${String(v.marca||'').trim()} ${String(v.modelo||'').trim()} ${v.anio||''}${v.placa?' ('+v.placa+')':''}`.replace(/\s+/g,' ').trim():'Vehículo';}
+// Bitácora (solo Edwin)
+function verBitacoraSeguridadCaja(){
+  if(MODO!=='admin'){alert('⛔ Solo Edwin puede ver esta bitácora.');return;}
+  const l=(contData.cajaSeguridadLog||[]).slice().reverse();
+  let ov=document.getElementById('ov-caja-seg');
+  if(!ov){ov=document.createElement('div');ov.className='overlay';ov.id='ov-caja-seg';document.body.appendChild(ov);}
+  ov.innerHTML=`<div class="modal" style="max-width:820px"><div class="modal-head"><h3><i class="ti ti-shield-lock"></i> Bitácora de seguridad — Cash in Hand</h3><button class="btn-ghost btn" onclick="closeOv('ov-caja-seg')"><i class="ti ti-x"></i></button></div>
+  <div style="padding:1rem;max-height:65vh;overflow:auto">${l.length?`<table class="tbl" style="font-size:12px;width:100%"><thead><tr><th>Fecha</th><th>Hora</th><th>Usuario</th><th>Resultado</th><th>Qué se quiso modificar</th></tr></thead><tbody>${l.map(x=>`<tr${/Bloq|incorr/.test(x.resultado)?' style="background:#FFF5F5"':''}><td>${fmtD?x.fecha.split('-').reverse().join('/'):x.fecha}</td><td>${x.hora||''}</td><td>${x.usuario||''}</td><td style="white-space:nowrap">${x.resultado}</td><td>${String(x.que||'').replace(/</g,'&lt;')}</td></tr>`).join('')}</tbody></table>`:'<p style="color:var(--text3)">Sin registros todavía.</p>'}</div></div>`;
+  openOv('ov-caja-seg');
+}
 async function cdGuardarTodo(){await saveOne('contable',{id:'main',...contData});closeOv('ov-cajadiaria');renderAuxiliares();}
 
 function cdAbrirMov(tipo,editId){
@@ -21805,6 +21878,7 @@ function cdAbrirMov(tipo,editId){
     const monto=parseFloat(cdVal('cd-monto'));
     if(!monto||monto<=0){alert('El monto es obligatorio.');return;}
     if(!cdVal('cd-desc')){alert('La descripción es obligatoria.');return;}
+    if(m&&!cajaAutorizar(`Editar ${tipo==='ingreso'?'entrada':'salida'} de Cash in Hand del ${m.fecha}: "${m.desc||''}" — ${fmtD(Number(m.monto||0))}${Number(m.monto||0)!==monto?' → '+fmtD(monto):''}`))return;
     const partes=cdPfLeer(tipo,monto);
     if(!partes.length){alert('Elegí la forma de pago.');return;}
     if(partes.some(p=>!p.dest)){alert('En cada forma de pago elegí a dónde entra / de dónde sale.');return;}
@@ -22050,6 +22124,8 @@ function cdEditarLinea(key,manual){
   });
 }
 async function cdQuitarLinea(key,manual){
+  {const mm=manual?(contData.cajaDiariaMovs||[]).find(x=>x.id===key):null;
+   if(!cajaAutorizar(manual?`Eliminar movimiento de Cash in Hand del ${mm?.fecha||''}: "${mm?.desc||''}" — ${fmtD(Number(mm?.monto||0))}`:`Quitar línea automática de Cash in Hand (${key})`))return;}
   if(!confirm(manual?'¿Eliminar este movimiento de la caja?':'¿Quitar esta línea de la hoja de caja?\n\nLa venta o compra NO se borra, solo deja de aparecer aquí.'))return;
   if(manual){const m=(contData.cajaDiariaMovs||[]).find(x=>x.id===key);if(m&&m.trasladoRendicion&&!cdRendFondoPuedeQuitar(m.id))return;if(m){m.anulado=true;m.anuladoPor=getNombreUsuario();cdSincronizarFondosJM(m);cdSincronizarComisionDirecta(m);if(m.tipo==='egreso'){cdSincronizarCxC(m,null);cdSincronizarGasto(m,'');sincronizarFondoRendicionDesdeCaja(m);}}}
   else{
@@ -22407,6 +22483,8 @@ async function guardarEdicionReserva(vid,i,origen){
   const v=lista[vi];
   if(!v.reservas||!v.reservas[i])return;
   const r=v.reservas[i];
+  {const colR=r.bancoIngresoCol||(r.pago==='Efectivo'?'cajafuerte':'');const nuevo=document.getElementById('rese-bancoing')?.value||'';
+   if((CAJA_COLS_SEG.includes(colR)||CAJA_COLS_SEG.includes(nuevo))&&!cajaAutorizar(`Editar reserva de ${r.cliente||'—'} (recibo ${r.recibo||'—'}, ${fmtD(Number(r.monto||0))}) en ${descVehSeg(v)} — el anticipo está en Caja`))return;}
   r.cliente=document.getElementById(`rese-cliente-${i}`).value.trim();
   r.vendedor=document.getElementById(`rese-vendedor-${i}`).value.trim();
   r.celular=document.getElementById(`rese-celular-${i}`).value.trim();
@@ -28060,6 +28138,7 @@ async function eliminarRegistroDirectoGasto(id){
   if(MODO==='jefecomercial'&&!verificarCodigoSeguridadBorrado())return;
   const r=getRegistroDirectoGastos().find(x=>x.id===id);
   if(!r)return;
+  if(CAJA_COLS_SEG.includes(r.salioDe)&&!cajaAutorizar(`Eliminar gasto de Registro directo "${r.desc||r.cuenta||''}" (${fmtD(Number(r.monto||0))}) — salió de Caja`))return;
   if(!confirm('¿Eliminar este registro?'))return;
   if(r.validado&&r.gastoId){
     contData.gastos=(contData.gastos||[]).filter(g=>g.id!==r.gastoId);
