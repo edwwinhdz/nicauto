@@ -31720,19 +31720,29 @@ function renderPlanillaContable(){
     ${puede?`<button class="btn btn-primary btn-sm" onclick="plpNuevaSemana()"><i class="ti ti-plus"></i>Nueva semana</button>`:''}
   </div>
   ${!sem.length?`<div class="empty"><i class="ti ti-currency-dollar"></i><p>No hay planillas registradas</p></div>`:''}
-  ${sem.map(s=>{const t=plpTotales(s);const ab=_plpAbiertas.has(s.id);
+  ${(()=>{const abiertas=sem.filter(x=>!x.cerrada),cerr=sem.filter(x=>x.cerrada);
+    const card=s=>plpCardHTML(s,puede);
+    const meses={};cerr.forEach(x=>{const k=(x.fecha||'').slice(0,7);(meses[k]=meses[k]||[]).push(x);});
+    const nm=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    return abiertas.map(card).join('')+(cerr.length?`<h3 style="margin:1.5rem 0 .5rem;font-size:15px"><i class="ti ti-archive"></i> Historial de planillas</h3>`+Object.keys(meses).sort().reverse().map(k=>{const ls=meses[k];const tot=ls.reduce((a,x)=>a+plpTotales(x).total,0);const [y,m]=k.split('-');
+      return `<details style="margin-bottom:.75rem" ${k===Object.keys(meses).sort().reverse()[0]?'open':''}><summary style="cursor:pointer;font-weight:700;padding:6px 0">${nm[Number(m)-1]||k} ${y||''} — ${ls.length} planilla${ls.length===1?'':'s'} · Total C$ ${_fmtC(tot)}</summary>${ls.map(card).join('')}</details>`;}).join(''):'');})()}`;
+  plpActivarResize();
+}
+function plpCardHTML(s,puede){
+  {const t=plpTotales(s);const ab=_plpAbiertas.has(s.id);
     return `<div class="card" style="margin-bottom:1rem">
     <div class="card-head" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px" onclick="plpToggle('${s.id}')">
       <h3><i class="ti ti-chevron-${ab?'down':'right'}"></i> 📅 Planilla Semanal al ${_plpFecha(s.fecha)} <span style="font-weight:400;color:var(--text2);font-size:12px">— ${t.personas} personas · Total C$ ${_fmtC(t.total)} · US$ ${_fmtC(t.usd)}</span></h3>
       <div style="display:flex;gap:6px" onclick="event.stopPropagation()">
+        ${s.cerrada?`<span class="badge badge-green" title="Cerrada por ${s.cerradaPor||''} el ${s.cerradaFecha||''}"><i class="ti ti-lock"></i> Archivada</span>${MODO==='admin'?`<button class="btn btn-sm" onclick="plpReabrir('${s.id}')"><i class="ti ti-lock-open"></i>Reabrir</button>`:''}`
+          :(puede?`<button class="btn btn-sm btn-success" onclick="plpCerrar('${s.id}')" title="Guarda esta planilla en el historial y la bloquea para que no se cambie"><i class="ti ti-device-floppy"></i>Guardar en historial</button>`:'')}
         <button class="btn btn-sm" onclick="plpImprimir('${s.id}')"><i class="ti ti-printer"></i>Imprimir</button>
         <button class="btn btn-sm" onclick="plpExcel('${s.id}')"><i class="ti ti-download"></i>Excel</button>
         ${MODO==='admin'?`<button class="btn btn-sm btn-danger" onclick="plpEliminarSemana('${s.id}')"><i class="ti ti-trash"></i></button>`:''}
       </div>
     </div>
-    ${ab?plpTablaHTML(s,puede):''}
-  </div>`;}).join('')}`;
-  plpActivarResize();
+    ${ab?plpTablaHTML(s,puede&&!s.cerrada):''}
+  </div>`;}
 }
 const PLP_ANCHOS_DEF=[30,230,140,60,95,145,80,90,155,105,105,105,40];
 function plpAnchos(puede){let a=[];try{a=JSON.parse(localStorage.getItem('plpAnchos')||'[]');}catch(e){}const r=PLP_ANCHOS_DEF.map((d,i)=>Number(a[i])>15?Number(a[i]):d);return puede?r:r.slice(0,-1);}
@@ -31757,6 +31767,18 @@ function plpActivarResize(){
       th.appendChild(h);
     });
   });
+}
+async function plpCerrar(id){
+  const s=plpBuscar(id);if(!s||!plpPuede())return;const t=plpTotales(s);
+  if(!confirm(`¿Guardar en el historial la planilla al ${_plpFecha(s.fecha)}?\n\nTotal C$ ${_fmtC(t.total)} — US$ ${_fmtC(t.usd)}\n\nQueda archivada y bloqueada (solo Edwin la puede reabrir para corregir).`))return;
+  s.cerrada=true;s.cerradaPor=getNombreUsuario();s.cerradaFecha=hoyLocal();s.totalCerrado=t.total;
+  if(_plpAbiertas)_plpAbiertas.delete(id);await plpGuardar();
+}
+async function plpReabrir(id){
+  if(MODO!=='admin'){alert('⛔ Solo Edwin puede reabrir una planilla archivada.');return;}
+  const s=plpBuscar(id);if(!s||!confirm(`¿Reabrir la planilla al ${_plpFecha(s.fecha)} para editarla?`))return;
+  s.cerrada=false;s.reabiertaPor=getNombreUsuario();s.reabiertaFecha=hoyLocal();
+  _plpAbiertas=_plpAbiertas||new Set();_plpAbiertas.add(id);await plpGuardar();
 }
 function plpToggle(id){if(!_plpAbiertas)_plpAbiertas=new Set();_plpAbiertas.has(id)?_plpAbiertas.delete(id):_plpAbiertas.add(id);renderPlanillaContable();}
 function plpTablaHTML(s,puede){
