@@ -31714,7 +31714,7 @@ function renderPlanillaContable(){
   const puede=plpPuede();
   const sem=plpSemanas().slice().sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
   if(_plpAbiertas===null)_plpAbiertas=new Set(sem.length?[sem[0].id]:[]);
-  el.innerHTML=`
+  el.innerHTML=`<style>.plp-tabla td,.plp-tabla th{padding:4px 5px!important;overflow:hidden;text-overflow:ellipsis}</style>
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
     <p style="font-size:13px;color:var(--text2)">Planilla semanal de personal — archivada por semana. Pago de la semana = Salario fijo ÷ 4 + Otros ingresos − Deducciones.</p>
     ${puede?`<button class="btn btn-primary btn-sm" onclick="plpNuevaSemana()"><i class="ti ti-plus"></i>Nueva semana</button>`:''}
@@ -31732,38 +31732,68 @@ function renderPlanillaContable(){
     </div>
     ${ab?plpTablaHTML(s,puede):''}
   </div>`;}).join('')}`;
+  plpActivarResize();
+}
+const PLP_ANCHOS_DEF=[30,230,140,60,95,145,80,90,155,105,105,105,40];
+function plpAnchos(puede){let a=[];try{a=JSON.parse(localStorage.getItem('plpAnchos')||'[]');}catch(e){}const r=PLP_ANCHOS_DEF.map((d,i)=>Number(a[i])>15?Number(a[i]):d);return puede?r:r.slice(0,-1);}
+function plpGuardarAnchos(a){try{localStorage.setItem('plpAnchos',JSON.stringify(a));}catch(e){}}
+function plpRestablecerAnchos(){try{localStorage.removeItem('plpAnchos');}catch(e){}renderPlanillaContable();}
+function plpActivarResize(){
+  document.querySelectorAll('#cont-planilla table.plp-tabla').forEach(tb=>{
+    const cols=[...tb.querySelectorAll('colgroup col')];
+    tb.querySelectorAll('thead th').forEach((th,ci)=>{
+      if(th.querySelector('.plp-rz'))return;
+      th.style.position='relative';
+      const h=document.createElement('div');h.className='plp-rz';
+      h.style.cssText='position:absolute;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;z-index:2';
+      h.addEventListener('dblclick',e=>{e.stopPropagation();const a=plpAnchos(true);a[ci]=PLP_ANCHOS_DEF[ci];plpGuardarAnchos(a);renderPlanillaContable();});
+      h.addEventListener('mousedown',e=>{
+        e.preventDefault();e.stopPropagation();
+        const x0=e.clientX,w0=cols[ci]?parseFloat(cols[ci].style.width):th.offsetWidth;let w=w0;
+        const mm=ev=>{w=Math.max(20,w0+ev.clientX-x0);if(cols[ci])cols[ci].style.width=w+'px';tb.style.width=cols.reduce((s2,c)=>s2+parseFloat(c.style.width),0)+'px';};
+        const mu=()=>{document.removeEventListener('mousemove',mm);document.removeEventListener('mouseup',mu);const a=plpAnchos(true);a[ci]=Math.round(w);plpGuardarAnchos(a);};
+        document.addEventListener('mousemove',mm);document.addEventListener('mouseup',mu);
+      });
+      th.appendChild(h);
+    });
+  });
 }
 function plpToggle(id){if(!_plpAbiertas)_plpAbiertas=new Set();_plpAbiertas.has(id)?_plpAbiertas.delete(id):_plpAbiertas.add(id);renderPlanillaContable();}
 function plpTablaHTML(s,puede){
   const t=plpTotales(s);const dis=puede?'':'disabled';
-  const inp=(i,campo,val,w,num)=>`<input ${dis} value="${String(val??'').replace(/"/g,'&quot;')}" ${num?'type="text" inputmode="decimal"':''} onchange="plpSet('${s.id}',${i},'${campo}',this.value)" style="width:${w}px;font-size:12px;padding:3px 5px;border:1px solid var(--border);border-radius:4px;${num?'text-align:right':''}">`;
+  const inp=(i,campo,val,w,num)=>`<input ${dis} value="${String(val??'').replace(/"/g,'&quot;')}" ${num?'type="text" inputmode="decimal"':''} onchange="plpSet('${s.id}',${i},'${campo}',this.value)" style="width:100%;box-sizing:border-box;min-width:0;font-size:12px;padding:3px 5px;border:1px solid var(--border);border-radius:4px;${num?'text-align:right':''}">`;
   return `<div style="padding:.5rem 1rem 1rem">
     <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;font-size:12px;flex-wrap:wrap">
       <label>Fecha (al): <input type="date" ${dis} value="${s.fecha||''}" onchange="plpSetSemana('${s.id}','fecha',this.value)" style="font-size:12px;padding:3px"></label>
       <label>Tipo de cambio: <input ${dis} type="text" inputmode="decimal" value="${s.tasa||36.5}" onchange="plpSetSemana('${s.id}','tasa',this.value)" style="width:60px;font-size:12px;padding:3px"></label>
     </div>
-    <div style="overflow-x:auto"><table class="tbl" style="font-size:12px;min-width:1100px">
-    <thead><tr><th>#</th><th>Nombre</th><th>Notas</th><th style="text-align:right">Salario fijo</th><th>Paga</th><th style="text-align:right">Otros ing.</th><th style="text-align:right">Deducciones</th><th>Pago con</th>
+    <div style="overflow-x:auto"><table class="tbl plp-tabla" style="font-size:12px;table-layout:fixed;width:${plpAnchos(puede).reduce((a,b)=>a+b,0)}px">
+    <colgroup>${plpAnchos(puede).map(w=>`<col style="width:${w}px">`).join('')}</colgroup>
+    <thead><tr><th>#</th><th>Nombre</th><th>Cargo</th><th>Notas</th><th style="text-align:right">Salario fijo</th><th>Paga</th><th style="text-align:right">Otros ing.</th><th style="text-align:right">Deducciones</th><th>Pago con</th>
       ${PLP_PAGOS.map(p=>`<th style="text-align:right;background:${p[2]}">${p[1]}</th>`).join('')}${puede?'<th></th>':''}</tr></thead>
     <tbody>${(s.lineas||[]).map((l,i)=>{const pg=plpPagoLinea(l);return `<tr>
       <td style="color:var(--text3)">${i+1}</td>
       <td>${inp(i,'nombre',l.nombre,230)}</td>
+      <td>${inp(i,'cargo',l.cargo,140)}</td>
       <td>${inp(i,'notas',l.notas,60)}</td>
       <td>${inp(i,'salario',l.salario||'',90,1)}</td>
-      <td><select ${dis} onchange="plpSet('${s.id}',${i},'frecuencia',this.value)" style="font-size:11px;padding:3px;width:140px;min-width:140px">
+      <td><select ${dis} onchange="plpSet('${s.id}',${i},'frecuencia',this.value)" style="font-size:11px;padding:3px;width:100%;min-width:0;box-sizing:border-box">
         ${[['semanal','Semanal (÷4)'],['quincena','Quincena (completo)'],['nopaga','No paga esta semana']].map(([k,tx])=>`<option value="${k}" ${(l.frecuencia||'semanal')===k?'selected':''}>${tx}</option>`).join('')}</select></td>
       <td>${inp(i,'otros',l.otros||'',70,1)}</td>
       <td>${inp(i,'deducciones',l.deducciones||'',80,1)}</td>
-      <td><select ${dis} onchange="plpSet('${s.id}',${i},'pagoCon',this.value)" style="font-size:11px;padding:3px;width:150px;min-width:150px"><option value="">—</option>${PLP_PAGOS.map(p=>`<option value="${p[0]}" ${l.pagoCon===p[0]?'selected':''}>${p[1]}</option>`).join('')}</select></td>
+      <td><select ${dis} onchange="plpSet('${s.id}',${i},'pagoCon',this.value)" style="font-size:11px;padding:3px;width:100%;min-width:0;box-sizing:border-box"><option value="">—</option>${PLP_PAGOS.map(p=>`<option value="${p[0]}" ${l.pagoCon===p[0]?'selected':''}>${p[1]}</option>`).join('')}</select></td>
       ${PLP_PAGOS.map(p=>`<td style="text-align:right;font-weight:700;background:${p[2]}55">${l.pagoCon===p[0]&&pg?_fmtC(pg):''}</td>`).join('')}
       ${puede?`<td><button class="btn btn-sm" title="Quitar línea" onclick="plpQuitarLinea('${s.id}',${i})" style="padding:2px 6px"><i class="ti ti-x"></i></button></td>`:''}
     </tr>`;}).join('')}</tbody>
     <tfoot><tr style="font-weight:800;background:var(--surface2)">
-      <td></td><td>TOTAL PLANILLA — ${t.personas} personas</td><td></td><td></td><td></td>
+      <td></td><td>TOTAL PLANILLA — ${t.personas} personas</td><td></td><td></td><td></td><td></td>
       <td style="text-align:right">${_fmtC(t.otros)}</td><td style="text-align:right">${_fmtC(t.ded)}</td><td></td>
       ${PLP_PAGOS.map(p=>`<td style="text-align:right;background:${p[2]}">${_fmtC(t[p[0]])}</td>`).join('')}${puede?'<td></td>':''}
     </tr></tfoot></table></div>
-    ${puede?`<button class="btn btn-sm" style="margin-top:8px" onclick="plpAgregarLinea('${s.id}')"><i class="ti ti-plus"></i>Agregar persona</button>`:''}
+    <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
+    ${puede?`<button class="btn btn-sm" onclick="plpAgregarLinea('${s.id}')"><i class="ti ti-plus"></i>Agregar persona</button>`:''}
+    <button class="btn btn-sm" onclick="plpRestablecerAnchos()" title="Vuelve las columnas al tamaño original"><i class="ti ti-arrows-diagonal-minimize-2"></i>Restablecer tamaño</button>
+    <span style="font-size:11px;color:var(--text3)">↔ Arrastrá el borde derecho del encabezado de una columna para hacerla más angosta o más ancha (como en Excel). Doble clic en el borde la regresa a su tamaño.</span></div>
     <div style="display:flex;justify-content:flex-end;gap:2rem;margin-top:10px;font-size:14px">
       <div><b>TOTAL PLANILLA C$</b> <span style="background:#FFE066;padding:3px 10px;border-radius:4px;font-weight:800">${_fmtC(t.total)}</span></div>
       <div><b>Total Planilla USD</b> <span style="font-weight:800">${_fmtC(t.usd)}</span></div>
@@ -31778,7 +31808,7 @@ async function plpSet(id,i,campo,val){
   s.editadoPor=getNombreUsuario();s.editadoFecha=hoyLocal();await plpGuardar();
 }
 async function plpSetSemana(id,campo,val){if(!plpPuede())return;const s=plpBuscar(id);if(!s)return;s[campo]=campo==='tasa'?(parseFloat(val)||36.5):val;await plpGuardar();}
-async function plpAgregarLinea(id){const s=plpBuscar(id);if(!s)return;s.lineas.push({nombre:'',notas:'',salario:0,otros:0,deducciones:0,frecuencia:'semanal',pagoCon:'bac'});await plpGuardar();}
+async function plpAgregarLinea(id){const s=plpBuscar(id);if(!s)return;s.lineas.push({nombre:'',cargo:'',notas:'',salario:0,otros:0,deducciones:0,frecuencia:'semanal',pagoCon:'bac'});await plpGuardar();}
 async function plpQuitarLinea(id,i){const s=plpBuscar(id);if(!s)return;if(!confirm(`¿Quitar a "${s.lineas[i].nombre||'esta línea'}" de esta semana?`))return;s.lineas.splice(i,1);await plpGuardar();}
 async function plpNuevaSemana(){
   if(!plpPuede())return;
@@ -31787,7 +31817,7 @@ async function plpNuevaSemana(){
   const f=prompt('Fecha de la planilla (al) — formato AAAA-MM-DD:',sug);if(!f)return;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(f)){alert('Fecha no válida. Usá AAAA-MM-DD.');return;}
   if(plpSemanas().some(x=>x.fecha===f)){alert('Ya existe una planilla con esa fecha.');return;}
-  const lineas=ult?ult.lineas.map(l=>({nombre:l.nombre,notas:'',salario:l.salario,otros:0,deducciones:0,frecuencia:l.frecuencia==='quincena'?'nopaga':(l.frecuencia==='nopaga'&&l.esQuincenal)?'quincena':'semanal',esQuincenal:!!l.esQuincenal,pagoCon:l.pagoCon})):[];
+  const lineas=ult?ult.lineas.map(l=>({nombre:l.nombre,cargo:l.cargo||'',notas:'',salario:l.salario,otros:0,deducciones:0,frecuencia:l.frecuencia==='quincena'?'nopaga':(l.frecuencia==='nopaga'&&l.esQuincenal)?'quincena':'semanal',esQuincenal:!!l.esQuincenal,pagoCon:l.pagoCon})):[];
   const n={id:'PLP_'+uid(),fecha:f,tasa:ult?ult.tasa:36.5,lineas,creadoPor:getNombreUsuario(),creadoFecha:hoyLocal()};
   plpSemanas().push(n);_plpAbiertas=new Set([n.id]);await plpGuardar();
 }
@@ -31802,9 +31832,9 @@ function plpImprimir(id){
   const w=window.open('','_blank');if(!w){alert('Permití las ventanas emergentes para imprimir.');return;}
   w.document.write(`<!DOCTYPE html><html><head><title>Planilla al ${_plpFecha(s.fecha)}</title><style>@page{size:landscape;margin:10mm}body{font-family:Arial,sans-serif;font-size:11px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px}th{background:#f1f3f5}.n{text-align:right}.tot td{font-weight:700;background:#f1f3f5}</style></head><body>
   ${encabezadoNicautoHTML('Planilla Semanal al '+_plpFecha(s.fecha),'')}
-  <table><thead><tr><th>#</th><th>Nombre</th><th>Notas</th><th>Salario fijo</th><th>Otros ing.</th><th>Deducciones</th>${PLP_PAGOS.map(p=>`<th style="background:${p[2]};-webkit-print-color-adjust:exact;print-color-adjust:exact">${p[1]}</th>`).join('')}<th style="width:110px">Firma</th></tr></thead>
-  <tbody>${ls.map((l,i)=>{const pg=plpPagoLinea(l);return `<tr><td>${i+1}</td><td>${l.nombre}</td><td>${l.notas||''}</td><td class="n">${_fmtC(l.salario)}</td><td class="n">${Number(l.otros)?_fmtC(l.otros):''}</td><td class="n">${Number(l.deducciones)?_fmtC(l.deducciones):''}</td>${PLP_PAGOS.map(p=>`<td class="n">${l.pagoCon===p[0]&&pg?_fmtC(pg):''}</td>`).join('')}<td></td></tr>`;}).join('')}
-  <tr class="tot"><td>${t.personas}</td><td>TOTAL PLANILLA</td><td></td><td></td><td class="n">${_fmtC(t.otros)}</td><td class="n">${_fmtC(t.ded)}</td>${PLP_PAGOS.map(p=>`<td class="n">${_fmtC(t[p[0]])}</td>`).join('')}<td></td></tr></tbody></table>
+  <table><thead><tr><th>#</th><th>Nombre</th><th>Cargo</th><th>Notas</th><th>Salario fijo</th><th>Otros ing.</th><th>Deducciones</th>${PLP_PAGOS.map(p=>`<th style="background:${p[2]};-webkit-print-color-adjust:exact;print-color-adjust:exact">${p[1]}</th>`).join('')}<th style="width:110px">Firma</th></tr></thead>
+  <tbody>${ls.map((l,i)=>{const pg=plpPagoLinea(l);return `<tr><td>${i+1}</td><td>${l.nombre}</td><td>${l.cargo||''}</td><td>${l.notas||''}</td><td class="n">${_fmtC(l.salario)}</td><td class="n">${Number(l.otros)?_fmtC(l.otros):''}</td><td class="n">${Number(l.deducciones)?_fmtC(l.deducciones):''}</td>${PLP_PAGOS.map(p=>`<td class="n">${l.pagoCon===p[0]&&pg?_fmtC(pg):''}</td>`).join('')}<td></td></tr>`;}).join('')}
+  <tr class="tot"><td>${t.personas}</td><td>TOTAL PLANILLA</td><td></td><td></td><td></td><td class="n">${_fmtC(t.otros)}</td><td class="n">${_fmtC(t.ded)}</td>${PLP_PAGOS.map(p=>`<td class="n">${_fmtC(t[p[0]])}</td>`).join('')}<td></td></tr></tbody></table>
   <p style="text-align:right;font-size:13px;margin-top:10px"><b>TOTAL PLANILLA C$ ${_fmtC(t.total)}</b> &nbsp;&nbsp; Total Planilla USD ${_fmtC(t.usd)} (T/C ${s.tasa||36.5})</p>
   <div style="display:flex;justify-content:space-around;margin-top:50px"><div style="border-top:1px solid #333;width:220px;text-align:center;padding-top:4px">Gerencia de Finanzas</div><div style="border-top:1px solid #333;width:220px;text-align:center;padding-top:4px">Autorizado</div></div>
   </body></html>`);
@@ -31812,8 +31842,8 @@ function plpImprimir(id){
 }
 async function plpExcel(id){
   const s=plpBuscar(id);if(!s)return;const t=plpTotales(s);
-  const rows=(s.lineas||[]).filter(l=>String(l.nombre||'').trim()).map((l,i)=>{const pg=plpPagoLinea(l);const r={'#':i+1,'Nombre':l.nombre,'Notas':l.notas||'','Salario fijo':Number(l.salario||0),'Otros ing.':Number(l.otros||0),'Deducciones':Number(l.deducciones||0)};PLP_PAGOS.forEach(p=>{r[p[1]]=l.pagoCon===p[0]?pg:'';});return r;});
-  const tot={'#':t.personas,'Nombre':'TOTAL PLANILLA','Notas':'','Salario fijo':'','Otros ing.':t.otros,'Deducciones':t.ded};PLP_PAGOS.forEach(p=>{tot[p[1]]=t[p[0]];});rows.push(tot);
+  const rows=(s.lineas||[]).filter(l=>String(l.nombre||'').trim()).map((l,i)=>{const pg=plpPagoLinea(l);const r={'#':i+1,'Nombre':l.nombre,'Cargo':l.cargo||'','Notas':l.notas||'','Salario fijo':Number(l.salario||0),'Otros ing.':Number(l.otros||0),'Deducciones':Number(l.deducciones||0)};PLP_PAGOS.forEach(p=>{r[p[1]]=l.pagoCon===p[0]?pg:'';});return r;});
+  const tot={'#':t.personas,'Nombre':'TOTAL PLANILLA','Cargo':'','Notas':'','Salario fijo':'','Otros ing.':t.otros,'Deducciones':t.ded};PLP_PAGOS.forEach(p=>{tot[p[1]]=t[p[0]];});rows.push(tot);
   rows.push({'#':'','Nombre':'TOTAL PLANILLA C$','Notas':'','Salario fijo':t.total});rows.push({'#':'','Nombre':'Total Planilla USD','Notas':'','Salario fijo':Math.round(t.usd*100)/100});
   await exportarExcelConFormato(rows,'planilla_'+(s.fecha||''),'Planilla','Planilla Semanal al '+_plpFecha(s.fecha));
 }
