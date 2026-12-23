@@ -12265,6 +12265,9 @@ function renderVtas(){
       return(vh?.tipo||'Otro')===window._vtaFiltroCategoria;
     });
   }
+  // Orden: de la más antigua a la más reciente — las últimas facturadas quedan AL FINAL de la lista
+  {const _ts=v=>{const m=String(v.id||'').match(/(\d{13})/);return m?Number(m[1]):0;};
+   data=data.slice().sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')||_ts(a)-_ts(b));}
   // Cuadro de vehículos con financiamiento (banco), clickeable para desplegar la lista.
   const boxFin=document.getElementById('vta-financiados');
   if(boxFin){
