@@ -7155,6 +7155,9 @@ function renderInvTotals(data){
           <div style="font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.03em">${e}</div>
           <div style="font-size:24px;font-weight:800;color:${colorEstado(e)}">${conteo[e]}</div>
           <div style="font-size:11px;color:var(--text3)">carro${conteo[e]===1?'':'s'}</div>
+          ${e==='Disponible'?(()=>{const cc={};data.filter(v=>estadoInv(v)==='Disponible').forEach(v=>{const t=v.tipo||'Otro';cc[t]=(cc[t]||0)+1;});
+            const ks=Object.keys(cc).sort((x,y)=>cc[y]-cc[x]);
+            return ks.length?`<div style="margin-top:5px;padding-top:5px;border-top:1px dashed var(--border);font-size:10.5px;line-height:1.5;color:var(--text2);text-align:left">${ks.map(k=>`<div style="display:flex;justify-content:space-between;gap:8px"><span>${k}</span><b>${cc[k]}</b></div>`).join('')}</div>`:'';})():''}
         </div>`).join('')}
         <div onclick="filtrarInvPorEstadoClick('')" style="cursor:pointer;background:var(--surface);border:2px solid var(--text);border-radius:var(--radius);padding:.75rem 1.25rem;min-width:140px;text-align:center">
           <div style="font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.03em">Total (ver todos)</div>
