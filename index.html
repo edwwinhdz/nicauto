@@ -487,6 +487,7 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
         <option value="jefecomercial">Vacante</option>
         <option value="taller">Taller</option>
         <option value="marketing">Denis</option>
+        <option value="doc">DOC (solo lectura)</option>
       </select>
     </div>
     <div id="login-nombre-div" style="margin-bottom:1rem;display:none">
@@ -3860,6 +3861,37 @@ body.vtas-limitada #caja-correccion-cierre,body.vtas-limitada #historial-cierres
 <script>
 // ======================== SUPABASE CONFIG ========================
 const SB_URL='https://cxcuewgfeubmedwniwtl.supabase.co';
+// ======================== USUARIO DE SOLO LECTURA (DOC) ========================
+// Ve todos los módulos (como Gerencia) pero NO puede guardar, modificar ni borrar nada:
+// 1) cualquier escritura a la base de datos se bloquea aquí (red de seguridad), y
+// 2) los botones de guardar/borrar/registrar/anular se bloquean antes de ejecutarse.
+function esSoloLectura(){try{const r=sessionStorage.getItem('nicauto_modo_raw');if(r)return r==='doc';}catch(e){}try{return _memStorage.nicauto_modo_raw==='doc';}catch(e){return false;}}
+let _slUltimoClick=0,_slUltimoAviso=0;
+function avisoSoloLectura(forzar){
+  const ahora=Date.now();
+  if((forzar||ahora-_slUltimoClick<4000)&&ahora-_slUltimoAviso>3000){_slUltimoAviso=ahora;setTimeout(()=>alert('👁 Usuario de SOLO LECTURA: puede consultar todo, pero no se permite guardar, modificar ni borrar. No se guardó ningún cambio.'),0);}
+}
+(function(){
+  const _f=window.fetch.bind(window);
+  window.fetch=function(u,o){
+    try{
+      const m=String((o&&o.method)||(u&&u.method)||'GET').toUpperCase();
+      if(esSoloLectura()&&String(u&&u.url||u).startsWith(SB_URL)&&m!=='GET'&&m!=='HEAD'){avisoSoloLectura();return Promise.reject(new Error('Usuario de solo lectura: escritura bloqueada'));}
+    }catch(e){}
+    return _f(u,o);
+  };
+  const BLOQ=/^(guardar|save|del[A-Z]|eliminar|borrar|anular|registrar|aprobar|rechazar|denegar|validar|devolver|pasar[A-Z]|confirmar|subir|asignar|marcar|reabrir|plp(Set|SetSemana|Nueva|Agregar|Quitar|Cerrar|Reabrir|Eliminar)|cdQuitar|cdGuardar|nuev[oa]|agregar|crear|enviar|liquidar|facturar|completar|resetear|reiniciar|sembrar|importar|restaurar|forzar|bloquear|desbloquear|cambiarEstado|cambiarPrecio|aplicar|cancelarCuenta|cancelarReserva|quitar|mover|renombrar|editarCodigo|toggleComDir|duplicar|copiar[A-Z].*Semana)/;
+  const chk=e=>{
+    if(!esSoloLectura())return;
+    if(e.type==='click')_slUltimoClick=Date.now();
+    const t=e.target;if(!t||!t.closest)return;
+    if(e.type==='click'&&(t.type==='file'||t.closest('input[type=file]'))){e.preventDefault();e.stopPropagation();avisoSoloLectura(true);return;}
+    const attr=e.type==='click'?'onclick':'onchange';const el=t.closest('['+attr+']');if(!el)return;
+    const nombres=(el.getAttribute(attr)||'').match(/[A-Za-z_$][\w$]*(?=\s*\()/g)||[];
+    if(nombres.some(n=>BLOQ.test(n))){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();if(e.type==='click')avisoSoloLectura(true);}
+  };
+  document.addEventListener('click',chk,true);document.addEventListener('change',chk,true);
+})();
 // Fecha de HOY y MES ACTUAL en hora LOCAL (la del navegador de quien usa el sistema, en la
 // práctica la de Nicaragua). ANTES se usaba new Date().toISOString(), que siempre da la fecha en
 // hora universal (UTC) — como Nicaragua está 6 horas detrás, el sistema cambiaba de "día" a eso
@@ -5077,7 +5109,8 @@ const USERS={
   'legal':      {pass:'Geraldvenadito', modo:'legal',        label:'Gerald Vado',        nombre:'Gerald Vado'},
   'jefecomercial': {pass:'Vacante9594',   modo:'jefecomercial', label:'Vacante',        nombre:'Vacante'},
   'taller':     {pass:'taller2026',     modo:'taller',        label:'Taller',             nombre:'Taller'},
-  'marketing':  {pass:'Denis2026',      modo:'marketing',     label:'Denis',              nombre:'Denis'}
+  'marketing':  {pass:'Denis2026',      modo:'marketing',     label:'Denis',              nombre:'Denis'},
+  'doc':        {pass:'DocLectura2026', modo:'gerente2',      label:'DOC (solo lectura)', nombre:'DOC (solo lectura)', soloLectura:true}
 };
 
 // Almacenamiento seguro con respaldo en memoria.
@@ -5688,6 +5721,11 @@ function aplicarModoAcceso(){
   } else {
     document.body.classList.remove('no-delete');
     window._canDelete=true;
+  }
+  if(esSoloLectura()){
+    document.body.classList.add('no-delete');window._canDelete=false;
+    const bdg=document.getElementById('user-badge');if(bdg)bdg.textContent='👁 DOC — solo lectura';
+    ['btn-usuarios-conectados','btn-entrar-como'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display='none';});
   }
 }
 
@@ -20583,7 +20621,8 @@ const TODOS_USUARIOS=[
   {key:'compras',   nombre:'Alonso Hasbani',     rol:'Compras'},
   {key:'compras2',  nombre:'Norvin Orozco',      rol:'Compras'},
   {key:'legal',     nombre:'Gerald Vado',        rol:'Legal'},
-  {key:'taller',    nombre:'Taller',             rol:'Taller'}
+  {key:'taller',    nombre:'Taller',             rol:'Taller'},
+  {key:'doc',       nombre:'DOC (solo lectura)', rol:'Solo lectura'}
 ];
 
 
@@ -32004,8 +32043,9 @@ function plpPuede(){return esAdminEd()||MODO==='gerente1'||MODO==='gerente2';}
 function plpSemanas(){contData.planillaPersonal=contData.planillaPersonal||[];return contData.planillaPersonal;}
 function plpPagoLinea(l){
   const sal=Number(l.salario||0),ot=Number(l.otros||0),de=Number(l.deducciones||0);
+  if(l.pagoManual!=null&&l.pagoManual!==''&&!isNaN(Number(l.pagoManual)))return Math.round(Number(l.pagoManual)*100)/100; // monto puesto a mano
   if(l.frecuencia==='nopaga')return 0;
-  const base=l.frecuencia==='quincena'?sal:sal/4;
+  const base=l.frecuencia==='quincena'?sal/2:sal/4; // salario fijo = MENSUAL: semana ÷4, quincena ÷2
   return Math.round((base+ot-de)*100)/100;
 }
 function plpTotales(s){
@@ -32024,7 +32064,7 @@ function renderPlanillaContable(){
   if(_plpAbiertas===null)_plpAbiertas=new Set(sem.length?[sem[0].id]:[]);
   el.innerHTML=`<style>.plp-tabla td,.plp-tabla th{padding:4px 5px!important;overflow:hidden;text-overflow:ellipsis}</style>
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
-    <p style="font-size:13px;color:var(--text2)">Planilla semanal de personal — archivada por semana. Pago de la semana = Salario fijo ÷ 4 + Otros ingresos − Deducciones.</p>
+    <p style="font-size:13px;color:var(--text2)">Planilla semanal de personal — archivada por semana. Salario fijo = mensual. Pago = Salario ÷ 4 (semanal) o ÷ 2 (quincena) + Otros ingresos − Deducciones.</p>
     ${puede?`<button class="btn btn-primary btn-sm" onclick="plpNuevaSemana()"><i class="ti ti-plus"></i>Nueva semana</button>`:''}
   </div>
   ${!sem.length?`<div class="empty"><i class="ti ti-currency-dollar"></i><p>No hay planillas registradas</p></div>`:''}
@@ -32108,11 +32148,13 @@ function plpTablaHTML(s,puede){
       <td>${inp(i,'notas',l.notas,60)}</td>
       <td>${inp(i,'salario',l.salario||'',90,1)}</td>
       <td><select ${dis} onchange="plpSet('${s.id}',${i},'frecuencia',this.value)" style="font-size:11px;padding:3px;width:100%;min-width:0;box-sizing:border-box">
-        ${[['semanal','Semanal (÷4)'],['quincena','Quincena (completo)'],['nopaga','No paga esta semana']].map(([k,tx])=>`<option value="${k}" ${(l.frecuencia||'semanal')===k?'selected':''}>${tx}</option>`).join('')}</select></td>
+        ${[['semanal','Semanal (÷4)'],['quincena','Quincena (÷2)'],['nopaga','No paga esta semana']].map(([k,tx])=>`<option value="${k}" ${(l.frecuencia||'semanal')===k?'selected':''}>${tx}</option>`).join('')}</select></td>
       <td>${inp(i,'otros',l.otros||'',70,1)}</td>
       <td>${inp(i,'deducciones',l.deducciones||'',80,1)}</td>
       <td><select ${dis} onchange="plpSet('${s.id}',${i},'pagoCon',this.value)" style="font-size:11px;padding:3px;width:100%;min-width:0;box-sizing:border-box"><option value="">—</option>${PLP_PAGOS.map(p=>`<option value="${p[0]}" ${l.pagoCon===p[0]?'selected':''}>${p[1]}</option>`).join('')}</select></td>
-      ${PLP_PAGOS.map(p=>`<td style="text-align:right;font-weight:700;background:${p[2]}55">${l.pagoCon===p[0]&&pg?_fmtC(pg):''}</td>`).join('')}
+      ${PLP_PAGOS.map(p=>{const man=l.pagoManual!=null&&l.pagoManual!=='';
+        if(l.pagoCon===p[0]&&puede)return `<td style="text-align:right;background:${man?'#FFE066':p[2]+'55'}" title="${man?'Monto puesto a mano — borralo para volver al cálculo automático':'Podés escribir otro monto para este caso'}"><input type="text" inputmode="decimal" value="${pg?pg.toFixed(2):''}" onchange="plpSet('${s.id}',${i},'pagoManual',this.value)" style="width:100%;box-sizing:border-box;min-width:0;text-align:right;font-weight:700;font-size:12px;padding:3px 5px;border:1px solid ${man?'#E67700':'var(--border)'};border-radius:4px;background:transparent">${man?`<a style="font-size:10px;cursor:pointer;color:#7A5A00" onclick="plpSet('${s.id}',${i},'pagoManual','')">↺ automático</a>`:''}</td>`;
+        return `<td style="text-align:right;font-weight:700;background:${man&&l.pagoCon===p[0]?'#FFE066':p[2]+'55'}">${l.pagoCon===p[0]&&pg?_fmtC(pg):''}</td>`;}).join('')}
       ${puede?`<td><button class="btn btn-sm" title="Quitar línea" onclick="plpQuitarLinea('${s.id}',${i})" style="padding:2px 6px"><i class="ti ti-x"></i></button></td>`:''}
     </tr>`;}).join('')}</tbody>
     <tfoot><tr style="font-weight:800;background:var(--surface2)">
@@ -32133,7 +32175,8 @@ function plpBuscar(id){return plpSemanas().find(x=>x.id===id);}
 async function plpGuardar(){await saveOne('contable',{id:'main',...contData});renderPlanillaContable();}
 async function plpSet(id,i,campo,val){
   if(!plpPuede())return;const s=plpBuscar(id);if(!s||!s.lineas[i])return;
-  s.lineas[i][campo]=['salario','otros','deducciones'].includes(campo)?(parseFloat(String(val).replace(/,/g,''))||0):val;
+  if(campo==='pagoManual'){const t=String(val).replace(/,/g,'').trim();s.lineas[i].pagoManual=t===''?null:(parseFloat(t)||0);}
+  else s.lineas[i][campo]=['salario','otros','deducciones'].includes(campo)?(parseFloat(String(val).replace(/,/g,''))||0):val;
   if(campo==='frecuencia'){if(val==='quincena')s.lineas[i].esQuincenal=true;else if(val==='semanal')s.lineas[i].esQuincenal=false;}
   s.editadoPor=getNombreUsuario();s.editadoFecha=hoyLocal();await plpGuardar();
 }
