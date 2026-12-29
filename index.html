@@ -13128,7 +13128,6 @@ async function guardarVenta(){
   // Protección: si otra persona modificó esta venta después de que se abrió aquí (ej. agregó
   // depósitos), NO se guarda encima — eso fue lo que borró los depósitos de la RAV4 el 20/10.
   const _idEdit=document.getElementById('mvt-id').value;
-  {const vA=_idEdit?ventas.find(x=>x.id===_idEdit):null;if(vA&&ventaAfectaCaja(vA)&&!cajaAutorizar(`Editar venta/recibo ${vA.recibo||''} del ${vA.fecha||''} (${vA.nombreFactura||'—'}) — tiene dinero en Caja`))return;}
   if(_idEdit&&window._ventaAbierta&&window._ventaAbierta.id===_idEdit){
     const remoto=await obtenerFilaRemotaPorId('ventas',_idEdit);
     if(remoto&&firmaVenta(remoto)!==window._ventaAbierta.firma){
@@ -13213,6 +13212,14 @@ async function guardarVenta(){
 
   const id=document.getElementById('mvt-id').value||uid();
   const ventaExistente=ventas.find(v=>v.id===id);
+  // Seguridad Cash in Hand: solo pide contraseña (y solo Edwin) si al editar cambia lo que mueve la CAJA
+  // (fecha, estado, efectivo, a dónde entró o el anticipo). Cambiar comisión, dividirla, notas, etc. queda libre.
+  if(ventaExistente&&ventaAfectaCaja(ventaExistente)){
+    const _cdN=(document.getElementById('mvt-cash-dest')?.value==='cashjulio'?'cashjulio':'cajafuerte');
+    const fA=JSON.stringify([ventaExistente.fecha||'',ventaExistente.estado||'',Number(ventaExistente.cash||0).toFixed(2),Number(ventaExistente.cash||0)>0?(ventaExistente.cashDest||'cajafuerte'):'',Number(ventaExistente.anticipo||0).toFixed(2)]);
+    const fN=JSON.stringify([fecha||'',estado||'',Number(cash||0).toFixed(2),Number(cash||0)>0?_cdN:'',Number(anticipo||0).toFixed(2)]);
+    if(fA!==fN&&!cajaAutorizar(`Editar venta/recibo ${ventaExistente.recibo||''} del ${ventaExistente.fecha||''} (${ventaExistente.nombreFactura||'—'}) — cambia el dinero que entró a Caja`))return;
+  }
   const numeroControl=esVentaNueva?siguienteNumeroControl():(ventaExistente?.numeroControl||siguienteNumeroControl());
   saveOne('contable',{id:'main',...contData}); // guarda el contador global de inmediato
   const obj={id,compradorId,vendedorId,vehiculoId,
