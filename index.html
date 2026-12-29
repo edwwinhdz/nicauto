@@ -15599,11 +15599,52 @@ function auxqbDest(d){
   if(d==='cajafuerte')return 'Caja fuerte';if(d==='cashjulio'||d==='fondojm')return 'Cash Julio M (Fondos JM)';if(d==='canje')return 'Canje';
   const b=(typeof BANCOS_CTAS!=='undefined'?BANCOS_CTAS:[]).find(x=>x.k===d||x.k===String(d).toUpperCase());return b?b.t:String(d);
 }
+// Líneas de UNA cuenta: origen + cada cobro/pago + ajuste de cuadre (si el saldo guardado no cuadra)
+function auxqbLineasCuenta(c,esCxC){
+  const L=[];const monto=Number(c.monto||0);
+  L.push({fecha:c.fecha||'',orden:0,tipo:esCxC?'Cuenta por cobrar':'Cuenta por pagar',num:c.recibo||c.reciboOrigen||'',concepto:c.desc||'',split:c.vehId?'Vehículo':'',debe:esCxC?monto:0,haber:esCxC?0:monto,ctaId:c.id,origen:true});
+  let pagado=0;
+  (c.historialPagos||[]).forEach((p,i)=>{
+    const m=Number(p.monto||0);pagado+=m;
+    const formas=(p.formas||[]).filter(f=>Number(f.monto)>0);
+    const split=formas.length>1?'-SPLIT- '+formas.map(f=>auxqbDest(f.dest)).join(' / '):formas.length?auxqbDest(formas[0].dest):(p.ajuste?'Ajuste':'— sin movimiento de caja');
+    L.push({fecha:p.fecha||c.fecha||'',orden:1+i,tipo:p.ajuste?'Ajuste':(esCxC?'Cobro':'Pago'),num:p.recibo||'',concepto:p.nota||p.motivo||(p.ajuste?'Ajuste':(esCxC?'Abono / cobro':'Abono / pago'))+(c.desc?' — '+c.desc:''),split,debe:esCxC?0:m,haber:esCxC?m:0,ctaId:c.id});
+  });
+  const dif=Math.round((monto-pagado-Number(c.saldo||0))*100)/100;
+  if(Math.abs(dif)>=0.01){
+    const ult=(c.historialPagos||[]).map(p=>p.fecha).filter(Boolean).sort().pop()||c.fechaCancelacion||c.fecha||'';
+    L.push({fecha:ult,orden:999,tipo:'Ajuste',num:c.reciboCancelacion||'',concepto:'Ajuste de saldo'+(c.estado==='Pagada'?' (cancelación)':'')+(c.desc?' — '+c.desc:''),split:'Ajuste',
+      debe:esCxC?(dif<0?-dif:0):(dif>0?dif:0),haber:esCxC?(dif>0?dif:0):(dif<0?-dif:0),ctaId:c.id});
+  }
+  return L;
+}
+// Historial completo (estilo QuickBooks) de un grupo de cuentas de una persona, con saldo corrido
+function auxqbHistorialPersonaHTML(lista,esCxC,acciones){
+  const L=[];lista.forEach(c=>L.push(...auxqbLineasCuenta(c,esCxC)));
+  L.sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')||(a.ctaId===b.ctaId?a.orden-b.orden:0));
+  let sal=0,de=0,ha=0;
+  const fm=n=>n?Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'';
+  const fs=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const filas=L.map(l=>{de+=l.debe;ha+=l.haber;sal+=esCxC?(l.debe-l.haber):(l.haber-l.debe);
+    return `<tr><td>${l.tipo}</td><td style="white-space:nowrap">${l.fecha?l.fecha.split('-').reverse().join('/'):''}</td><td>${l.num||''}</td><td>${String(l.concepto||'').replace(/</g,'&lt;')}</td><td>${l.split||''}</td><td style="text-align:right">${fm(l.debe)}</td><td style="text-align:right">${fm(l.haber)}</td><td style="text-align:right;font-weight:600">${fs(Math.round(sal*100)/100)}</td><td style="white-space:nowrap">${l.origen&&acciones?acciones(l.ctaId):''}</td></tr>`;}).join('');
+  return `<table style="width:100%;font-size:11.5px;border-collapse:collapse" class="tbl">
+    <thead><tr style="background:#F1F3F5"><th>Tipo</th><th>Fecha</th><th>Núm.</th><th>Concepto</th><th>Contrapartida</th><th style="text-align:right">Débito</th><th style="text-align:right">Crédito</th><th style="text-align:right">Saldo</th><th></th></tr></thead>
+    <tbody>${filas}<tr style="font-weight:800;border-top:2px solid #495057"><td colspan="5" style="text-align:right">Total</td><td style="text-align:right">${fs(de)}</td><td style="text-align:right">${fs(ha)}</td><td style="text-align:right;color:${Math.abs(sal)<0.01?'#2B8A3E':'#C92A2A'}">${fs(Math.round(sal*100)/100)}</td><td></td></tr></tbody></table>`;
+}
+function togglePersonaCuenta(key){window._ctaPersAbierta=window._ctaPersAbierta||{};window._ctaPersAbierta[key]=!window._ctaPersAbierta[key];renderCuentas();}
 function auxqbDatos(lado){
   const esCxC=lado==='cxc';
   const cuentas=(contData.cuentas||[]).filter(c=>c&&String(c.tipo||'').startsWith(esCxC?'CxC':'CxP')&&!c.anulado);
   const subs={};
   cuentas.forEach(c=>{
+    const cod=c.cuentaContable||AUXQB_COD[c.tipo]||(esCxC?'1100':'2100');
+    const sk=cod+'|'+c.tipo;
+    const sub=subs[sk]=subs[sk]||{cod,tipo:c.tipo,nombre:(NOMBRE_TIPO_CUENTA[c.tipo]||c.tipo),personas:{}};
+    const pk=String(c.persona||'(sin nombre)').trim().replace(/\s+/g,' ').toLowerCase();
+    const per=sub.personas[pk]=sub.personas[pk]||{nombre:String(c.persona||'(sin nombre)').trim(),lineas:[]};
+    per.lineas.push(...auxqbLineasCuenta(c,esCxC));
+  });
+  if(false)cuentas.forEach(c=>{
     const cod=c.cuentaContable||AUXQB_COD[c.tipo]||(esCxC?'1100':'2100');
     const sk=cod+'|'+c.tipo;
     const sub=subs[sk]=subs[sk]||{cod,tipo:c.tipo,nombre:(NOMBRE_TIPO_CUENTA[c.tipo]||c.tipo),personas:{}};
@@ -15815,24 +15856,22 @@ function renderCuentas(){
     window._ecGrupos=window._ecGrupos||{};
     const filaSub=g=>{const kEC=tipo+'|'+g.nombre;window._ecGrupos[kEC]={nombre:g.nombre,tipo,ids:g.filas.map(c=>c.id)};
       return `<tr style="background:var(--surface2);font-size:12px"><td></td><td style="font-weight:700">Subtotal ${g.nombre} <span style="font-weight:400;color:var(--text3)">(${g.filas.length})</span>${/^CxC/.test(String(tipo))?` <button class="btn btn-sm" onclick="event.stopPropagation();elegirMonedaEstadoCuenta('${kEC.replace(/'/g,"\\'").replace(/"/g,'&quot;')}')" title="Imprimir estado de cuenta de esta persona" style="padding:2px 8px;font-size:11px;margin-left:6px;color:var(--purple);border-color:var(--purple)"><i class="ti ti-printer"></i> Estado de cuenta</button>`:''}</td><td></td>${celdasTot(g.filas,700)}<td style="font-weight:800;text-align:right">${fmtD(pendDe(g.filas))}</td><td colspan="4"></td></tr>`;};
-    // Agrupado por MES (el mes actual abierto, los anteriores cerrados como historial); dentro de cada
-    // mes, por persona con su subtotal.
-    window._ctaMesAbierto=window._ctaMesAbierto||{};
-    const MNc=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
-    const mesHoy=hoyLocal().slice(0,7);
-    const meses=[...new Set(filas.map(c=>String(c.fecha||'').slice(0,7)))].sort((a,b)=>b.localeCompare(a));
-    const cuerpoMes=meses.map(mk=>{
-      const fm=filas.filter(c=>String(c.fecha||'').slice(0,7)===mk);
-      // Abierto por defecto: el mes actual y los meses que todavía tienen cuentas PENDIENTES (para poder pagarlas).
-      const _tienePend=fm.some(c=>c.estado!=='Pagada'&&!c.anulado&&Number(c.saldo||0)>0.004);
-      const key=tipo+'|'+mk;const ab=(key in window._ctaMesAbierto)?window._ctaMesAbierto[key]:(mk===mesHoy||_tienePend);
-      const lab=/^\d{4}-\d{2}$/.test(mk)?MNc[parseInt(mk.slice(5),10)-1]+' '+mk.slice(0,4):'Sin fecha';
-      const pend=pendDe(fm);const nPend=fm.filter(c=>c.estado!=='Pagada').length;
-      const head=`<tr onclick="toggleMesCuenta('${key}')" style="cursor:pointer"><td colspan="10" style="background:${mk===mesHoy?'var(--blue)':'#475569'};color:#fff;font-weight:800;padding:6px 10px;font-size:12px">${ab?'▾':'▸'} 📅 ${lab}${mk===mesHoy?' · MES ACTUAL':''}<span style="float:right;font-weight:600">${fm.length} mov. · ${nPend} pendiente${nPend===1?'':'s'} · ${fmtD(pend)}</span></td></tr>`;
-      if(!ab)return head;
-      const gm=[];const ix={};fm.forEach(c=>{const k=normP(c.persona);if(ix[k]===undefined){ix[k]=gm.length;gm.push({nombre:(c.persona||'—').trim()||'—',filas:[]});}gm[ix[k]].filas.push(c);});
-      if(!filasForzadas)gm.sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
-      return head+gm.map(g=>g.filas.map(c=>tblRows(c)+filasAbonosCxC(c,10)).join('')+filaSub(g)).join('');
+    // Por PERSONA (pedido de Edwin, estilo QuickBooks): una fila por persona con sus totales; al dar clic
+    // se abre TODO su historial desde el inicio (origen, cobros/pagos, ajustes) con saldo corrido.
+    window._ctaPersAbierta=window._ctaPersAbierta||{};
+    const _puedeP=esAdminEd()||MODO==='coordinador';
+    const accionesCta=id=>{const c=filas.find(x=>x.id===id);if(!c)return '';
+      return `<span onclick="event.stopPropagation()">${c.estado==='Pendiente Validación'&&_puedeP?`<button class="btn btn-sm btn-success" style="padding:1px 5px" onclick="validarCxCRendicion('${c.id}')" title="Validar"><i class="ti ti-check"></i></button>`:''}${c.estado!=='Pagada'&&_puedeP?`<button class="btn btn-sm btn-success" style="padding:1px 5px" onclick="registrarPagoCuenta('${c.id}')" title="Registrar pago"><i class="ti ti-cash"></i></button>`:''}<button class="btn btn-sm" style="padding:1px 5px" onclick="abrirModalCuenta('${c.id}')" title="${_puedeP?'Editar':'Ver'}"><i class="ti ti-${_puedeP?'edit':'eye'}"></i></button>${MODO==='admin'?`<button class="btn btn-sm btn-danger" style="padding:1px 5px" onclick="delCuenta('${c.id}')"><i class="ti ti-trash"></i></button>`:''}</span>`;};
+    const cuerpoMes=grupos.map(g=>{
+      filaSub(g);
+      const key=tipo+'|'+normP(g.nombre);const ab=!!window._ctaPersAbierta[key];const kq=key.replace(/'/g,"\\'").replace(/"/g,'&quot;');
+      const pend=g.filas.filter(c=>c.estado!=='Pagada'&&!c.anulado&&Number(c.saldo||0)>0.004);
+      const kEC=(tipo+'|'+g.nombre).replace(/'/g,"\\'").replace(/"/g,'&quot;');
+      const bPago=_puedeP&&pend.length?`<button class="btn btn-sm btn-success" style="padding:2px 8px;font-size:11px" onclick="event.stopPropagation();${pend.length===1?`registrarPagoCuenta('${pend[0].id}')`:`elegirCuentaAPagar('${pend.map(c=>c.id).join(',')}')`}" title="Registrar pago / cancelar"><i class="ti ti-cash"></i> Registrar pago</button>`:'';
+      const bEC=/^CxC/.test(String(tipo))?`<button class="btn btn-sm" onclick="event.stopPropagation();elegirMonedaEstadoCuenta('${kEC}')" title="Imprimir estado de cuenta" style="padding:2px 8px;font-size:11px;color:var(--purple);border-color:var(--purple)"><i class="ti ti-file-invoice"></i> Estado de cuenta</button>`:'';
+      const pd=pendDe(g.filas);
+      return `<tr onclick="togglePersonaCuenta('${kq}')" style="cursor:pointer;background:var(--surface2);font-size:12px"><td colspan="3"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>${ab?'▾':'▸'} ${g.nombre}</b><span style="color:var(--text3)">(${g.filas.length} cuenta${g.filas.length===1?'':'s'}${pend.length?' · '+pend.length+' pendiente'+(pend.length===1?'':'s'):''})</span>${bPago}${bEC}</div></td>${celdasTot(g.filas,700)}<td style="text-align:right;font-weight:800;color:${pd>0.004?'var(--red)':'var(--green)'}">${fmtD(pd)}</td><td colspan="4" style="font-size:11px;color:var(--text3)">${ab?'clic para cerrar':'clic para ver todo el historial'}</td></tr>`
+        +(ab?`<tr><td colspan="10" style="padding:6px 10px 12px 24px;background:#fff">${auxqbHistorialPersonaHTML(g.filas.filter(c=>!c.anulado),!esCxPT,accionesCta)}</td></tr>`:'');
     }).join('');
     // Resumen por persona (todos los meses) para ver el saldo de cada uno sin abrir el historial
     // En el resumen por persona: botón 💵 para registrar el pago directo (sin abrir el mes).
