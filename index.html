@@ -15588,6 +15588,128 @@ const NOMBRE_TIPO_CUENTA={'CxC-Cliente':'CxC — Clientes','CxC-Banco':'CxC — 
   'CxP-TCCorporativo1':'CxP — TC Corporativa 1','CxP-TCCorporativo2':'CxP — TC Corporativa 2','CxP-Reserva':'CxP — Reservas de clientes','CxP-ReservaFlotante':'CxP — Reservas flotantes'};
 const TIPOS_CXC_REP=['CxC-Cliente','CxC-Banco','CxC-Empleado','CxC-Tercero','CxC-Inversor'];
 const TIPOS_CXP_REP=['CxP-Inversor','CxP-Otra','CxP-Prestamo','CxP-Interes','CxP-Tarjeta','CxP-TCCorporativo1','CxP-TCCorporativo2','CxP-Reserva','CxP-ReservaFlotante'];
+
+// ======================== AUXILIAR CxC / CxP (estilo QuickBooks "Account QuickReport") ========================
+// Solo LEE las cuentas: no cambia ningún dato. Cada persona abre con TODO su historial desde el inicio:
+// origen de la cuenta, cada cobro/pago (con su contrapartida) y ajustes, con saldo corrido.
+const AUXQB_COD={'CxC-Cliente':'1103','CxC-Banco':'1104','CxC-Tercero':'1105','CxC-Inversor':'1106','CxC-Empleado':'1107',
+  'CxP-Reserva':'2101','CxP-ReservaFlotante':'2101','CxP-Inversor':'2102','CxP-Otra':'2103','CxP-Prestamo':'2104','CxP-Tarjeta':'2105','CxP-TCCorporativo1':'2106','CxP-TCCorporativo2':'2107','CxP-Interes':'2110'};
+function auxqbDest(d){
+  if(!d)return '';
+  if(d==='cajafuerte')return 'Caja fuerte';if(d==='cashjulio'||d==='fondojm')return 'Cash Julio M (Fondos JM)';if(d==='canje')return 'Canje';
+  const b=(typeof BANCOS_CTAS!=='undefined'?BANCOS_CTAS:[]).find(x=>x.k===d||x.k===String(d).toUpperCase());return b?b.t:String(d);
+}
+function auxqbDatos(lado){
+  const esCxC=lado==='cxc';
+  const cuentas=(contData.cuentas||[]).filter(c=>c&&String(c.tipo||'').startsWith(esCxC?'CxC':'CxP')&&!c.anulado);
+  const subs={};
+  cuentas.forEach(c=>{
+    const cod=c.cuentaContable||AUXQB_COD[c.tipo]||(esCxC?'1100':'2100');
+    const sk=cod+'|'+c.tipo;
+    const sub=subs[sk]=subs[sk]||{cod,tipo:c.tipo,nombre:(NOMBRE_TIPO_CUENTA[c.tipo]||c.tipo),personas:{}};
+    const pk=String(c.persona||'(sin nombre)').trim().replace(/\s+/g,' ').toLowerCase();
+    const per=sub.personas[pk]=sub.personas[pk]||{nombre:String(c.persona||'(sin nombre)').trim(),lineas:[]};
+    const monto=Number(c.monto||0);
+    // Origen: en CxC es DÉBITO (nos deben), en CxP es CRÉDITO (debemos)
+    per.lineas.push({fecha:c.fecha||'',orden:0,tipo:esCxC?'Cuenta por cobrar':'Cuenta por pagar',num:c.recibo||c.reciboOrigen||'',concepto:c.desc||'',split:c.vehId?'Vehículo':'',debe:esCxC?monto:0,haber:esCxC?0:monto,ctaId:c.id});
+    let pagado=0;
+    (c.historialPagos||[]).forEach((p,i)=>{
+      const m=Number(p.monto||0);pagado+=m;
+      const formas=(p.formas||[]).filter(f=>Number(f.monto)>0);
+      const split=formas.length>1?'-SPLIT- '+formas.map(f=>auxqbDest(f.dest)).join(' / '):formas.length?auxqbDest(formas[0].dest):(p.ajuste?'Ajuste':'— sin movimiento de caja');
+      per.lineas.push({fecha:p.fecha||c.fecha||'',orden:1+i,tipo:p.ajuste?'Ajuste':(esCxC?'Cobro':'Pago'),num:p.recibo||'',concepto:p.nota||p.motivo||(p.ajuste?'Ajuste':(esCxC?'Abono / cobro':'Abono / pago'))+(c.desc?' — '+c.desc:''),split,debe:esCxC?0:m,haber:esCxC?m:0,ctaId:c.id});
+    });
+    // Si el saldo guardado no cuadra con monto − pagos, se muestra la diferencia como ajuste (no se cambia nada)
+    const dif=Math.round((monto-pagado-Number(c.saldo||0))*100)/100;
+    if(Math.abs(dif)>=0.01){
+      const ult=(c.historialPagos||[]).map(p=>p.fecha).filter(Boolean).sort().pop()||c.fechaCancelacion||c.fecha||'';
+      per.lineas.push({fecha:ult,orden:999,tipo:'Ajuste',num:c.reciboCancelacion||'',concepto:'Ajuste de saldo'+(c.estado==='Pagada'?' (cancelación)':'')+(c.desc?' — '+c.desc:''),split:'Ajuste',
+        debe:esCxC?(dif<0?-dif:0):(dif>0?dif:0),haber:esCxC?(dif>0?dif:0):(dif<0?-dif:0),ctaId:c.id});
+    }
+  });
+  // Ordenar, calcular saldo corrido y totales
+  const lista=Object.values(subs).sort((a,b)=>a.cod.localeCompare(b.cod)||a.nombre.localeCompare(b.nombre));
+  const tot={debe:0,haber:0};
+  lista.forEach(sub=>{
+    sub.debe=0;sub.haber=0;
+    sub.pers=Object.values(sub.personas).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+    sub.pers.forEach(per=>{
+      per.lineas.sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')||(a.ctaId===b.ctaId?a.orden-b.orden:0));
+      let sal=0;per.debe=0;per.haber=0;
+      per.lineas.forEach(l=>{per.debe+=l.debe;per.haber+=l.haber;sal+=esCxC?(l.debe-l.haber):(l.haber-l.debe);l.saldo=Math.round(sal*100)/100;});
+      per.saldo=Math.round(sal*100)/100;sub.debe+=per.debe;sub.haber+=per.haber;
+    });
+    sub.saldo=esCxC?sub.debe-sub.haber:sub.haber-sub.debe;tot.debe+=sub.debe;tot.haber+=sub.haber;
+  });
+  tot.saldo=esCxC?tot.debe-tot.haber:tot.haber-tot.debe;
+  return {lado,esCxC,lista,tot,titulo:esCxC?'1100 · CUENTAS POR COBRAR':'2100 · CUENTAS POR PAGAR'};
+}
+let _auxqbLado='cxc',_auxqbAbiertos=new Set(),_auxqbFiltro='',_auxqbSoloSaldo=false;
+function abrirAuxiliarQB(lado){
+  _auxqbLado=lado||'cxc';_auxqbAbiertos=new Set();_auxqbFiltro='';_auxqbSoloSaldo=false;
+  let ov=document.getElementById('ov-auxqb');
+  if(!ov){ov=document.createElement('div');ov.className='overlay';ov.id='ov-auxqb';document.body.appendChild(ov);}
+  ov.innerHTML=`<div class="modal" style="max-width:1200px;width:96vw">
+    <div class="modal-head"><h3><i class="ti ti-notebook"></i> Auxiliar — <span id="auxqb-tit"></span></h3><button class="btn-ghost btn" onclick="closeOv('ov-auxqb')"><i class="ti ti-x"></i></button></div>
+    <div style="padding:.75rem 1rem;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--border)">
+      <select onchange="_auxqbLado=this.value;_auxqbAbiertos=new Set();renderAuxiliarQB()" style="width:auto"><option value="cxc" ${_auxqbLado==='cxc'?'selected':''}>Cuentas por Cobrar</option><option value="cxp" ${_auxqbLado==='cxp'?'selected':''}>Cuentas por Pagar</option></select>
+      <input placeholder="Buscar persona…" oninput="_auxqbFiltro=this.value;renderAuxiliarQB()" style="width:200px">
+      <label style="font-size:12px;display:flex;align-items:center;gap:4px"><input type="checkbox" style="width:auto" onchange="_auxqbSoloSaldo=this.checked;renderAuxiliarQB()"> Solo con saldo</label>
+      <button class="btn btn-sm" onclick="auxqbTodos(true)"><i class="ti ti-arrows-maximize"></i>Abrir todos</button>
+      <button class="btn btn-sm" onclick="auxqbTodos(false)"><i class="ti ti-arrows-minimize"></i>Cerrar todos</button>
+      <span style="flex:1"></span>
+      <button class="btn btn-sm" onclick="imprimirAuxiliarQB()"><i class="ti ti-printer"></i>Imprimir</button>
+      <button class="btn btn-sm" onclick="exportarAuxiliarQB()"><i class="ti ti-download"></i>Excel</button>
+    </div>
+    <div id="auxqb-body" style="padding:0 1rem 1rem;max-height:70vh;overflow:auto"></div></div>`;
+  openOv('ov-auxqb');renderAuxiliarQB();
+}
+function auxqbFiltrar(d){
+  const q=String(_auxqbFiltro||'').trim().toLowerCase();
+  d.lista.forEach(sub=>{sub.vis=sub.pers.filter(p=>(!q||p.nombre.toLowerCase().includes(q))&&(!_auxqbSoloSaldo||Math.abs(p.saldo)>=0.01));});
+  return d.lista.filter(s=>s.vis.length);
+}
+function auxqbTodos(abrir){const d=auxqbDatos(_auxqbLado);_auxqbAbiertos=new Set();if(abrir)auxqbFiltrar(d).forEach(s=>s.vis.forEach(p=>_auxqbAbiertos.add(s.cod+'|'+s.tipo+'|'+p.nombre)));renderAuxiliarQB();}
+function auxqbToggle(k){_auxqbAbiertos.has(k)?_auxqbAbiertos.delete(k):_auxqbAbiertos.add(k);renderAuxiliarQB();}
+const _aq=n=>n?Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'';
+const _aqS=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const _aqF=f=>f?f.split('-').reverse().join('/'):'';
+function auxqbTablaHTML(d,subs,todoAbierto){
+  const th='<tr style="background:#F1F3F5"><th style="width:110px">Tipo</th><th style="width:80px">Fecha</th><th style="width:70px">Núm.</th><th>Nombre</th><th>Concepto</th><th style="width:160px">Contrapartida</th><th style="text-align:right;width:95px">Débito</th><th style="text-align:right;width:95px">Crédito</th><th style="text-align:right;width:100px">Saldo</th></tr>';
+  return `<table class="tbl auxqb" style="width:100%;font-size:12px;border-collapse:collapse">
+  <thead>${th}</thead><tbody>
+  ${subs.map(sub=>`<tr><td colspan="9" style="font-weight:800;background:#E7F5FF;padding:6px">${sub.cod} · ${sub.nombre}</td></tr>
+    ${sub.vis.map(p=>{const k=sub.cod+'|'+sub.tipo+'|'+p.nombre;const ab=todoAbierto||_auxqbAbiertos.has(k);
+      return `<tr style="cursor:pointer;background:#FAFAFA" onclick="auxqbToggle('${k.replace(/'/g,"\\'")}')"><td colspan="6" style="font-weight:700;padding-left:14px">${todoAbierto?'':`<i class="ti ti-chevron-${ab?'down':'right'}"></i> `}${p.nombre} <span style="font-weight:400;color:#868E96;font-size:11px">(${p.lineas.length} mov.)</span></td>
+        <td style="text-align:right">${_aq(p.debe)}</td><td style="text-align:right">${_aq(p.haber)}</td><td style="text-align:right;font-weight:800;color:${Math.abs(p.saldo)<0.01?'#2B8A3E':'#C92A2A'}">${Number(p.saldo).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
+      ${ab?p.lineas.map(l=>`<tr><td style="padding-left:24px">${l.tipo}</td><td>${_aqF(l.fecha)}</td><td>${l.num||''}</td><td>${p.nombre}</td><td>${String(l.concepto||'').replace(/</g,'&lt;')}</td><td>${l.split||''}</td><td style="text-align:right">${_aq(l.debe)}</td><td style="text-align:right">${_aq(l.haber)}</td><td style="text-align:right">${Number(l.saldo).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`).join('')
+        +`<tr style="font-weight:700;border-top:2px solid #495057"><td colspan="6" style="text-align:right">Total ${p.nombre}</td><td style="text-align:right">${_aq(p.debe)}</td><td style="text-align:right">${_aq(p.haber)}</td><td style="text-align:right">${Number(p.saldo).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`:''}`;}).join('')}
+    <tr style="font-weight:800;background:#E7F5FF"><td colspan="6">Total ${sub.cod} · ${sub.nombre}</td><td style="text-align:right">${_aq(sub.vis.reduce((a,p)=>a+p.debe,0))}</td><td style="text-align:right">${_aq(sub.vis.reduce((a,p)=>a+p.haber,0))}</td><td style="text-align:right">${_aqS(sub.vis.reduce((a,p)=>a+p.saldo,0))}</td></tr>`).join('')}
+  <tr style="font-weight:900;background:#DEE2E6"><td colspan="6">Total ${d.titulo}</td><td style="text-align:right">${_aq(subs.reduce((a,s)=>a+s.vis.reduce((x,p)=>x+p.debe,0),0))}</td><td style="text-align:right">${_aq(subs.reduce((a,s)=>a+s.vis.reduce((x,p)=>x+p.haber,0),0))}</td><td style="text-align:right">${_aqS(subs.reduce((a,s)=>a+s.vis.reduce((x,p)=>x+p.saldo,0),0))}</td></tr>
+  </tbody></table>`;
+}
+function renderAuxiliarQB(){
+  const el=document.getElementById('auxqb-body');if(!el)return;
+  const d=auxqbDatos(_auxqbLado);const subs=auxqbFiltrar(d);
+  const t=document.getElementById('auxqb-tit');if(t)t.textContent=d.titulo+' (todo el historial)';
+  el.innerHTML=subs.length?`<p style="font-size:11px;color:var(--text3);margin:.5rem 0">Clic en una persona para ver todo su historial desde el inicio. ${d.esCxC?'En CxC: el débito sube el saldo (nos deben) y el crédito lo baja (nos pagaron).':'En CxP: el crédito sube el saldo (debemos) y el débito lo baja (pagamos).'}</p>`+auxqbTablaHTML(d,subs,false):'<p style="padding:1rem;color:var(--text3)">No hay cuentas.</p>';
+}
+function imprimirAuxiliarQB(){
+  const d=auxqbDatos(_auxqbLado);const subs=auxqbFiltrar(d);
+  const w=window.open('','_blank');if(!w){alert('Permití las ventanas emergentes para imprimir.');return;}
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Auxiliar ${d.titulo}</title><style>body{font-family:Arial,sans-serif;font-size:10.5px;padding:.5rem;-webkit-print-color-adjust:exact;print-color-adjust:exact}table{border-collapse:collapse;width:100%}td,th{padding:3px 5px;border-bottom:1px solid #DEE2E6;text-align:left}th{border-bottom:2px solid #495057}@media print{@page{size:landscape;margin:8mm}}</style></head><body>
+  ${encabezadoNicautoHTML('Account QuickReport — '+d.titulo,'Todas las transacciones · al '+new Date().toLocaleDateString('es-NI'))}
+  ${auxqbTablaHTML(d,subs,true)}</body></html>`);
+  w.document.close();w.onload=()=>{w.focus();w.print();};
+}
+async function exportarAuxiliarQB(){
+  const d=auxqbDatos(_auxqbLado);const subs=auxqbFiltrar(d);
+  const rows=[['Cuenta','Tipo','Fecha','Núm.','Nombre','Concepto','Contrapartida','Débito','Crédito','Saldo']];
+  subs.forEach(sub=>{sub.vis.forEach(p=>{p.lineas.forEach(l=>rows.push([sub.cod+' · '+sub.nombre,l.tipo,l.fecha,l.num||'',p.nombre,l.concepto||'',l.split||'',l.debe||'',l.haber||'',l.saldo]));
+      rows.push(['','','','','Total '+p.nombre,'','',p.debe,p.haber,p.saldo]);});
+    rows.push(['Total '+sub.cod+' · '+sub.nombre,'','','','','','',sub.vis.reduce((a,p)=>a+p.debe,0),sub.vis.reduce((a,p)=>a+p.haber,0),sub.vis.reduce((a,p)=>a+p.saldo,0)]);});
+  await exportarExcelConFormato(rows,'auxiliar_'+d.lado+'_nicauto','Auxiliar','Auxiliar '+d.titulo);
+}
 function cuentasParaReporte(tipos){
   // Solo las que tienen saldo pendiente (las pagadas o en cero no se imprimen)
   return(contData.cuentas||[]).filter(c=>tipos.includes(c.tipo)&&c.estado!=='Pagada'&&Number(c.saldo||0)>0.005)
@@ -15748,7 +15870,7 @@ function renderCuentas(){
     <div class="stat-card"><div class="stat-label"><i class="ti ti-arrow-down-circle"></i>Total CxP (pendiente)</div><div class="stat-value stat-red">${fmtD(totalCxP)}</div></div>
   </div>
   <div class="section-header" style="margin-top:.5rem"><h3 style="font-size:15px;font-weight:700;color:var(--green)"><i class="ti ti-arrow-up-circle"></i> Cuentas por Cobrar</h3>
-    <div style="display:flex;gap:6px"><button class="btn btn-sm" onclick="imprimirCuentas(TIPOS_CXC_REP,'Cuentas por Cobrar')"><i class="ti ti-printer"></i>Imprimir todas</button><button class="btn btn-sm" onclick="exportarCuentas(TIPOS_CXC_REP,'Cuentas por Cobrar')"><i class="ti ti-download"></i>Excel todas</button></div></div>
+    <div style="display:flex;gap:6px"><button class="btn btn-sm btn-primary" onclick="abrirAuxiliarQB('cxc')" title="Auxiliar estilo QuickBooks: todo el historial de cada persona con débito, crédito y saldo"><i class="ti ti-notebook"></i>Auxiliar</button><button class="btn btn-sm" onclick="imprimirCuentas(TIPOS_CXC_REP,'Cuentas por Cobrar')"><i class="ti ti-printer"></i>Imprimir todas</button><button class="btn btn-sm" onclick="exportarCuentas(TIPOS_CXC_REP,'Cuentas por Cobrar')"><i class="ti ti-download"></i>Excel todas</button></div></div>
   ${resumenMayor(MAYOR_CXC,'var(--green)')}
   ${tablaTipo('CxC-Cliente','CxC — Clientes','<i class="ti ti-user"></i>')}
   ${tablaCxCBancos(c=>tblRows(c)+filasAbonosCxC(c,12))}
@@ -15757,7 +15879,7 @@ function renderCuentas(){
   ${cxcInversorFilas.length?tablaTipo('CxC-Inversor','CxC — Inversores','<i class="ti ti-briefcase"></i>',cxcInversorFilas):''}
 
   <div class="section-header" style="margin-top:1.5rem"><h3 style="font-size:15px;font-weight:700;color:var(--red)"><i class="ti ti-arrow-down-circle"></i> Cuentas por Pagar</h3>
-    <div style="display:flex;gap:6px"><button class="btn btn-sm" onclick="imprimirCuentas(TIPOS_CXP_REP,'Cuentas por Pagar')"><i class="ti ti-printer"></i>Imprimir todas</button><button class="btn btn-sm" onclick="exportarCuentas(TIPOS_CXP_REP,'Cuentas por Pagar')"><i class="ti ti-download"></i>Excel todas</button></div></div>
+    <div style="display:flex;gap:6px"><button class="btn btn-sm btn-primary" onclick="abrirAuxiliarQB('cxp')" title="Auxiliar estilo QuickBooks: todo el historial de cada persona con débito, crédito y saldo"><i class="ti ti-notebook"></i>Auxiliar</button><button class="btn btn-sm" onclick="imprimirCuentas(TIPOS_CXP_REP,'Cuentas por Pagar')"><i class="ti ti-printer"></i>Imprimir todas</button><button class="btn btn-sm" onclick="exportarCuentas(TIPOS_CXP_REP,'Cuentas por Pagar')"><i class="ti ti-download"></i>Excel todas</button></div></div>
   ${resumenMayor(MAYOR_CXP,'var(--red)')}
   ${tablaTipo('CxP-Inversor','CxP — Inversores <span style="font-size:10px;font-weight:400">(orden fijo: RMI, JMI, HG)</span>','<i class="ti ti-briefcase"></i>',cxpInversorFilas)}
   ${tablaTipo('CxP-Otra','CxP — Proveedores','<i class="ti ti-truck-delivery"></i>')}
