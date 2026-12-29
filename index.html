@@ -19676,6 +19676,55 @@ async function editarCodigoCuentaCatalogo(clave,codigoActual){
   await saveOne('contable',{id:'main',...contData});
   renderCatalogo();
 }
+
+// ======================== CATÁLOGO DE CUENTAS — VISTA QUICKBOOKS ========================
+window._catAbiertos=window._catAbiertos||new Set(['1000','1100','2000','2100','3000','4000','5000','6000','7000']);
+function catToggle(code){const s=window._catAbiertos;s.has(code)?s.delete(code):s.add(code);renderCatalogoQB();}
+function catTodos(abrir){window._catAbiertos=new Set();if(abrir){const rec=ns=>ns.forEach(n=>{if(n.hijos.length){window._catAbiertos.add(n.code);rec(n.hijos);}});rec(window._catArbol||[]);}renderCatalogoQB();}
+function renderCatalogoQB(){
+  const el=document.getElementById('cont-catalogo');if(!el)return;
+  const raices=window._catArbol||[];const ed=esAdminEd();
+  const q=String(window._catBuscar||'').trim().toLowerCase();
+  const coincide=n=>!q||(n.code+' '+n.name).toLowerCase().includes(q)||n.hijos.some(coincide);
+  const fm=v=>Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  let i=0;
+  const fila=(n,nivel)=>{
+    if(!coincide(n))return '';
+    const tieneH=n.hijos.length>0;const ab=q?true:window._catAbiertos.has(n.code);
+    const bg=(i++%2)?'#EEF4FB':'#fff';
+    const esRaiz=nivel===0;
+    const acc=ed?(n.personalizada?`<i class="ti ti-pencil" title="Editar cuenta" style="cursor:pointer;color:var(--blue)" onclick="event.stopPropagation();editarCuentaPersonalizada('${n.code}')"></i>`
+      :n.persona?`<i class="ti ti-notebook" title="Ver auxiliar" style="cursor:pointer;color:var(--blue)" onclick="event.stopPropagation();abrirAuxiliarQB('${n.lado}');_auxqbFiltro='${n.persona.replace(/'/g,"\\'")}';_auxqbAbiertos=new Set();renderAuxiliarQB();auxqbTodos(true)"></i>`
+      :`<i class="ti ti-pencil" title="Cambiar nombre" style="cursor:pointer;color:var(--text3)" onclick="event.stopPropagation();renombrarCuentaCatalogo('${n.code}','${String(n.name).replace(/'/g,"\\'")}')"></i>`):'';
+    const r=`<tr style="background:${bg};${tieneH?'cursor:pointer;':''}" ${tieneH?`onclick="catToggle('${n.code}')"`:''}>
+      <td style="padding:4px 8px 4px ${10+nivel*18}px;${esRaiz?'font-weight:800':tieneH?'font-weight:700':''}">${tieneH?`<span style="display:inline-block;width:12px;color:var(--text3)">${ab?'▾':'▸'}</span>`:'<span style="display:inline-block;width:12px;color:var(--text3)">◆</span>'} ${n.code} · ${n.name}</td>
+      <td style="padding:4px 8px;color:var(--text2);border-left:1px solid #DEE2E6">${n.tipo}</td>
+      <td style="padding:4px 8px;text-align:right;border-left:1px solid #DEE2E6;${esRaiz?'font-weight:800':''};color:${n.bal<0?'var(--red)':'inherit'}">${fm(n.bal)}</td>
+      <td style="padding:4px 8px;text-align:center;border-left:1px solid #DEE2E6">${acc}</td></tr>`;
+    return r+(tieneH&&ab?n.hijos.map(h=>fila(h,nivel+1)).join(''):'');
+  };
+  el.innerHTML=`<div class="card">
+    <div class="card-head" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><h3><i class="ti ti-list-tree"></i> Catálogo de Cuentas</h3>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <input placeholder="Buscar cuenta o código…" value="${String(window._catBuscar||'').replace(/"/g,'&quot;')}" oninput="window._catBuscar=this.value;renderCatalogoQB();const x=document.getElementById('cat-q');if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length);}" id="cat-q" style="width:200px">
+        <button class="btn btn-sm" onclick="catTodos(true)"><i class="ti ti-arrows-maximize"></i>Abrir todo</button>
+        <button class="btn btn-sm" onclick="catTodos(false)"><i class="ti ti-arrows-minimize"></i>Cerrar todo</button>
+        <button class="btn btn-sm" onclick="imprimirCatalogoQB()"><i class="ti ti-printer"></i>Imprimir</button>
+        ${ed?`<button class="btn btn-sm btn-primary" onclick="abrirModalCuentaPersonalizada()"><i class="ti ti-plus"></i>Nueva cuenta</button>`:''}
+        <button class="btn btn-sm" onclick="window._catVista='clasica';renderCatalogo()" title="Ver el catálogo con el formato anterior">Vista anterior</button>
+      </div></div>
+    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px">
+      <thead><tr style="background:#F1F3F5;font-size:11px;color:var(--text2);text-transform:uppercase"><th style="text-align:left;padding:6px 8px">Nombre</th><th style="text-align:left;padding:6px 8px;width:150px">Tipo</th><th style="text-align:right;padding:6px 8px;width:150px">Balance total</th><th style="width:50px"></th></tr></thead>
+      <tbody>${raices.map(n=>fila(n,0)).join('')}</tbody></table></div>
+    <p style="font-size:11px;color:var(--text3);padding:.5rem 1rem">▸ Clic en una cuenta para abrir sus subcuentas. ✏️ cambia el nombre de una cuenta o edita una cuenta creada por usted. 📒 en una persona abre su auxiliar con todo el historial.</p></div>`;
+}
+function imprimirCatalogoQB(){
+  const raices=window._catArbol||[];const fm=v=>Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const filas=[];const rec=(ns,nv)=>ns.forEach(n=>{filas.push(`<tr><td style="padding-left:${6+nv*16}px;${nv===0?'font-weight:800':nv===1?'font-weight:700':''}">${n.code} · ${n.name}</td><td>${n.tipo}</td><td style="text-align:right">${fm(n.bal)}</td></tr>`);rec(n.hijos,nv+1);});rec(raices,0);
+  const w=window.open('','_blank');if(!w){alert('Permití las ventanas emergentes para imprimir.');return;}
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Catálogo de Cuentas</title><style>body{font-family:Arial,sans-serif;font-size:11px}table{border-collapse:collapse;width:100%}td,th{padding:3px 6px;border-bottom:1px solid #E9ECEF;text-align:left}tr:nth-child(even) td{background:#EEF4FB}th{background:#F1F3F5}</style></head><body>${encabezadoNicautoHTML('Catálogo de Cuentas','al '+new Date().toLocaleDateString('es-NI'))}<table><thead><tr><th>Nombre</th><th>Tipo</th><th style="text-align:right">Balance total</th></tr></thead><tbody>${filas.join('')}</tbody></table></body></html>`);
+  w.document.close();w.onload=()=>{w.focus();w.print();};
+}
 function renderCatalogo(){
   const vtasC=ventas.filter(v=>v.estado==='Completada');
   const ing=vtasC.reduce((s,v)=>s+Number(v.precio),0);
@@ -19735,7 +19784,65 @@ function renderCatalogo(){
   const activosPersNoCorrientes=cuentasPers.filter(c=>c.tipo==='activo'&&c.mayor!=='1100'&&!esOtroAct(c));
   const activosPersOtros=cuentasPers.filter(c=>c.tipo==='activo'&&esOtroAct(c)&&!c.esMayor);
   const totalActivosPersCorr=activosPersCorrientes.reduce((s,c)=>s+saldoRealCuentaPersonalizada(c),0);
-  document.getElementById('cont-catalogo').innerHTML=`
+  // ===== Vista estilo QuickBooks (Chart of Accounts): árbol con código · nombre, tipo y balance total =====
+  if(window._catVista!=='clasica'){
+    const N=(code,name,tipo,bal,extra)=>({code:String(code),name:nombresPers[code]||name,tipo,bal:Number(bal||0),hijos:[],...(extra||{})});
+    const pendDeTipos=ts=>(contData.cuentas||[]).filter(c=>ts.includes(c.tipo)&&c.estado!=='Pagada'&&!c.anulado);
+    // Subcuenta de CxC/CxP con una cuenta por persona (como 110101 · Ramón… en QuickBooks)
+    const conPersonas=(code,name,tipo,tiposCta)=>{
+      const nodo=N(code,name,tipo,0,{tiposCta});
+      const per={};(contData.cuentas||[]).filter(c=>tiposCta.includes(c.tipo)&&!c.anulado&&!(c.tipo==='CxP-Otra'&&c.cuentaContable)).forEach(c=>{const k=String(c.persona||'(sin nombre)').trim().replace(/\s+/g,' ');const kk=k.toLowerCase();(per[kk]=per[kk]||{nombre:k,saldo:0});if(c.estado!=='Pagada')per[kk].saldo+=Number(c.saldo||0);});
+      Object.values(per).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).forEach((p,i)=>nodo.hijos.push(N(code+String(i+1).padStart(2,'0'),p.nombre,tipo,p.saldo,{persona:p.nombre,lado:String(tiposCta[0]).startsWith('CxC')?'cxc':'cxp'})));
+      nodo.bal=nodo.hijos.reduce((a,h)=>a+h.bal,0);return nodo;
+    };
+    const pers=c=>N(c.codigo,c.nombre,{activo:'Otro activo',pasivo:'Pasivo',ingreso:'Ingreso',gasto:'Gasto'}[c.tipo]||c.tipo,(c.tipo==='activo'||c.tipo==='gasto')?saldoRealCuentaPersonalizada(c):Number(c.saldo||0),{personalizada:true});
+    const codigoGer=(contData.codigosCuentasCatalogo&&contData.codigosCuentasCatalogo.gerTaller)||codigoLibre1200('1202');
+    const nombreGer=(contData.nombresCuentasCatalogo&&contData.nombresCuentasCatalogo.gerTaller)||'Inventario Gerencia / Taller';
+    const corr=N('1100','Activos Corrientes','Activo corriente',0);
+    corr.hijos.push(N('1101','Caja (efectivo)','Caja',saldoCaja),N('1102','Bancos','Banco',saldoBanco),
+      conPersonas('1103','CxC — Clientes','Activo corriente',['CxC-Cliente']),conPersonas('1104','CxC — Bancos','Activo corriente',['CxC-Banco']),
+      conPersonas('1105','CxC — Terceros','Activo corriente',['CxC-Tercero']),conPersonas('1106','CxC — Inversores','Activo corriente',['CxC-Inversor']),
+      conPersonas('1107','CxC — Empleados','Activo corriente',['CxC-Empleado']),
+      ...activosPersCorrientes.filter(sueltas).map(pers),N('1201','Inventario de vehículos','Inventario',valorInv),N(codigoGer,nombreGer,'Inventario',valorInvGer));
+    const noCorr=N('1200','Activos No Corrientes','Activo fijo',0);noCorr.hijos.push(...activosPersNoCorrientes.filter(sueltas).map(pers));
+    const otrosAct=N('1300','Otros Activos (Diferidos)','Otro activo',0);otrosAct.hijos.push(...activosPersOtros.map(pers));
+    const act=N('1000','ACTIVOS','Activo',0);act.hijos.push(corr,noCorr,otrosAct);
+    const pc=N('2100','Pasivos Corrientes','Pasivo corriente',0);
+    pc.hijos.push(conPersonas('2101','CxP — Reservas clientes','Pasivo corriente',['CxP-Reserva']),conPersonas('2102','CxP — Inversores','Pasivo corriente',['CxP-Inversor']),
+      conPersonas('2103','CxP — Otras cuentas por pagar','Pasivo corriente',['CxP-Otra']),conPersonas('2104','Préstamos bancarios','Pasivo corriente',['CxP-Prestamo']),
+      conPersonas('2105','Tarjetas de crédito','Pasivo corriente',['CxP-Tarjeta']),conPersonas('2106','TC Corporativa 1','Pasivo corriente',['CxP-TCCorporativo1','CxP-TCCorporativo']),
+      conPersonas('2107','TC Corporativa 2','Pasivo corriente',['CxP-TCCorporativo2']),
+      N('2109','Comisiones por pagar','Pasivo corriente',(ventas||[]).filter(v=>v.estado==='Completada'&&(v.fecha||'')>=INICIO_BG).reduce((s,v)=>s+Number(v.comision||0),0)),
+      conPersonas('2110','Intereses por pagar','Pasivo corriente',['CxP-Interes']),
+      ...cuentasPers.filter(c=>c.tipo==='pasivo').filter(sueltas).map(pers));
+    // La 2103 no incluye las CxP-Otra que tienen su propia cuenta contable (ej. 2108 Don Julio)
+    const pas=N('2000','PASIVOS','Pasivo',0);pas.hijos.push(pc);
+    const pat=N('3000','PATRIMONIO / CAPITAL','Patrimonio',0);pat.hijos.push(N('3001','Capital contable','Patrimonio',capitalContable),N('3002','Utilidad del período','Patrimonio',utilNeta));
+    const ingN=N('4000','INGRESOS','Ingreso',0);ingN.hijos.push(N('4001','Ingresos por ventas de vehículos','Ingreso',ing),
+      N('4002','Otros ingresos','Ingreso',(contData.recibos||[]).filter(r=>r.tipo==='Ingreso'&&r.cat==='Otro ingreso').reduce((s,r)=>s+r.monto,0)+getComisionesDirectas().reduce((s,c)=>s+Number(c.monto||0),0)),
+      ...cuentasPers.filter(c=>c.tipo==='ingreso').filter(sueltas).map(pers));
+    const cosN=N('5000','COSTOS','Costo',0);cosN.hijos.push(N('5001','Costo de venta de vehículos','Costo',cos),N('5002','Comisiones de vendedores','Costo',com));
+    const g6=N('6000','GASTOS OPERATIVOS','Gasto',0);
+    [['6002','Alquiler oficina / local'],['6003','Salarios y prestaciones'],['6004','Servicios básicos'],['6005','Publicidad y marketing'],['6006','Otros gastos administrativos','Otros gastos admin.'],['6008','Gastos Operativos',null,totGastosOp],['6009','Reclamos de clientes',null,totReclamos],
+     ['6010','Insumos de taller'],['6011','Insumos de alistamiento'],['6012','Mantenimiento de equipos'],['6013','Combustible y lubricantes'],['6014','Viáticos'],['6015','Vigilancia'],['6016','Café y gaseosa para oficina'],['6017','Papelería de oficina'],['6018','Publicidad'],['6019','Legal'],['6020','Insumos de limpieza'],['6021','Oficial UAF'],['6022','Cumpleaños y desayunos']]
+      .forEach(([c,n,catN,v])=>g6.hijos.push(N(c,n,'Gasto',v!=null?v:sumCat(catN||n))));
+    g6.hijos.push(...gastosPersOperativos.filter(sueltas).map(pers));
+    const g7=N('7000','GASTOS NO OPERATIVOS','Gasto',0);
+    const sg=cs=>(contData.gastos||[]).filter(g=>cs.includes(g.cat)).reduce((s,g)=>s+g.monto,0);
+    g7.hijos.push(N('7001','Intereses de préstamo','Gasto',sg(['Intereses de préstamo'])),N('7002','Intereses tarjeta crédito','Gasto',sg(['Intereses tarjeta crédito'])),N('7003','Comisiones bancarias','Gasto',sg(['Comisiones bancarias'])),
+      N('7004','Otros gastos no operativos','Gasto',sg(['Multas / penalidades','Pérdida en venta de activo','Otros gastos no operativos'])),...gastosPersNoOperativos.filter(sueltas).map(pers));
+    // Subcuentas personalizadas con cuenta padre: se cuelgan debajo de su padre
+    const raices=[act,pas,pat,ingN,cosN,g6,g7];
+    const buscar=(ns,code)=>{for(const n of ns){if(n.code===code)return n;const r=buscar(n.hijos,code);if(r)return r;}return null;};
+    cuentasPers.filter(c=>!sueltas(c)).forEach(c=>{const padre=buscar(raices,c.cuentaPadre);if(padre&&!buscar(padre.hijos,c.codigo))padre.hijos.push(pers(c));});
+    // Balance de cada padre = suma de sus hijos (si tiene)
+    const sumar=n=>{if(n.hijos.length){const s2=n.hijos.reduce((a,h)=>a+sumar(h),0);if(!n.personalizada||Math.abs(n.bal)<0.005)n.bal=s2;}return n.bal;};
+    raices.forEach(sumar);
+    window._catArbol=raices;
+    renderCatalogoQB();
+    return;
+  }
+  document.getElementById('cont-catalogo').innerHTML=`<div style="text-align:right;margin-bottom:.5rem"><button class="btn btn-sm" onclick="window._catVista='qb';renderCatalogo()"><i class="ti ti-list-tree"></i>Vista QuickBooks</button></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
     <div class="card">
       <div class="cat-group-title">1000 — ACTIVOS</div>
